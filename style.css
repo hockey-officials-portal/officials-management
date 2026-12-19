@@ -32,3 +32,44 @@ table.matrix{border-collapse:collapse;width:100%;min-width:320px;font-size:12px;
 .cloud-login{max-width:460px;margin:36px auto;padding:0 14px}.cloud-login form{display:grid;gap:12px}.cloud-login input{width:100%}.cloud-login #login-error:empty{display:none}#cloud-status{overflow-wrap:anywhere}
 
 .feedback-match{border-top:1px solid var(--line);padding:15px 0}.feedback-match:last-child{padding-bottom:0}.feedback-match h3{font-size:17px;overflow-wrap:anywhere}.feedback-people{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:10px 0 12px}.feedback-people div{padding:8px 10px;background:var(--soft);border-radius:8px;min-width:0}.feedback-people dt{font-size:11px;color:var(--muted)}.feedback-people dd{margin:3px 0 0;font-weight:600;overflow-wrap:anywhere}
+
+.apo-colour{font-family:"Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif;font-weight:700;display:block;text-align:center;min-width:0;overflow-wrap:anywhere;border:1px solid #ddd;border-bottom:0;padding:0 1mm;line-height:1.15}
+.apo-colour.apo-unmapped{border:1px dashed #999}
+@media print{
+ #cloud-login,header,#cloud-app> :not(#print-report),#toast{display:none!important}
+ #cloud-app{padding:0!important;margin:0!important;max-width:none!important}
+ #print-report{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#000!important;background:#fff!important}
+ #print-report.appointment-print{font-family:"Noto Serif CJK JP","Yu Mincho","Hiragino Mincho ProN",serif;font-size:10pt;line-height:1.25}
+ .appointment-sheet{width:100%;break-after:page;page-break-after:always;min-height:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .appointment-sheet:last-child{break-after:auto;page-break-after:auto}
+ .apo-heading{display:flex;gap:4mm;align-items:baseline;justify-content:space-between;margin:0 0 2mm}
+ .apo-heading h1{font-size:16pt;font-weight:500;line-height:1.25;margin:0;letter-spacing:0;text-decoration:underline;text-underline-offset:2pt}
+ .apo-issue{font:700 10pt sans-serif;white-space:nowrap}
+ .apo-tournament{font-size:13pt;margin:0 0 1mm;overflow-wrap:anywhere}
+ .apo-meta{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:3mm;align-items:end;font-size:12pt;margin:0 0 3mm}
+ .apo-meta strong{font-size:11pt;text-align:center;font-weight:500;text-decoration:underline;overflow-wrap:anywhere}
+ .apo-meta span:last-child{font-size:10pt;text-align:right;overflow-wrap:anywhere}
+ table.apo-table{width:100%;border-collapse:collapse;table-layout:fixed;border:1.8pt solid #000;font-size:10pt}
+ .apo-table th,.apo-table td{border:.8pt solid #000;text-align:center;vertical-align:middle;padding:1.2mm .7mm;overflow-wrap:anywhere}
+ .apo-table th{font-weight:400;font-size:9.5pt;height:9mm;background:#fff;line-height:1.15}
+ .apo-game{height:29.5mm;break-inside:avoid;page-break-inside:avoid}
+ .apo-table td.apo-teams{padding:.6mm 1.5mm}
+ .apo-number{font-size:11pt}.apo-draft-cell{display:block;font-size:8pt;color:#8b2b00}
+ .apo-kind span{display:block}
+ .apo-team-grid,.apo-team-head{display:grid;grid-template-columns:minmax(0,1fr) 11mm minmax(0,1fr);align-items:stretch}
+ .apo-team-grid strong{font-size:10.5pt;font-weight:500;display:flex;align-items:center;justify-content:center;min-height:6mm;padding-bottom:.7mm;overflow-wrap:anywhere}
+ .apo-part{display:flex;align-items:center;justify-content:center;font-size:7pt;line-height:1.1}
+ .apo-colour{font-size:9pt;min-height:4.7mm;display:flex;align-items:center;justify-content:center}
+ .apo-table td.apo-stack{padding:0}
+ .apo-stack>div{min-height:14.1mm;display:flex;align-items:center;justify-content:center;padding:.6mm .7mm}
+ .apo-stack>div+div{border-top:.45pt solid #777}
+ .apo-stack>.apo-role{min-height:27mm}
+ .apo-role{position:relative;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:.6mm;max-width:100%;line-height:1.25}
+ .apo-role-tag{font-size:7.5pt;flex:0 0 auto}.apo-name{font-size:11pt;min-width:0;overflow-wrap:anywhere}
+ .apo-kana{font-size:6.5pt;display:block;width:100%;text-align:center}
+ .apo-um-line{border-top:.45pt solid #aaa;font-size:7pt;margin-top:1mm;padding-top:1mm;overflow-wrap:anywhere}
+ .apo-footer{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin:4mm 7mm 0;font-size:11pt}
+ .apo-signline{border-bottom:1.4pt solid #000;min-height:7mm;padding:.5mm 1mm;overflow-wrap:anywhere}
+ .apo-signline i{display:inline-block;width:14mm;font-style:italic}
+ .apo-td{align-self:end;min-height:9mm}.apo-page{text-align:right;font-size:8pt;margin-top:1mm}
+}

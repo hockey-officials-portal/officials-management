@@ -221,8 +221,8 @@ function uniformDescription(g,side){const u=normalizeGameUniforms(g)[side];retur
 function hasUniform(g){return uniformSides.some(side=>Object.values(normalizeGameUniforms(g)[side].colors).some(Boolean))}
 function uniformPublicHtml(g){return hasUniform(g)?'<div class="uniform-summary">'+uniformSides.map(side=>'<div><strong>'+esc(tname(g['team'+side]))+'</strong>：'+esc(uniformDescription(g,side))+'</div>').join('')+'</div>':''}
 function renderAppointments(){const list=gamesFor();if(!list.some(g=>g.id===selectedGame)){selectedGame=list.find(g=>g.status==='draft')?.id||list[0]?.id||'';draftSlots=selectedGame?{...game(selectedGame).slots}:blankSlots();draftUniforms=selectedGame?normalizeGameUniforms(game(selectedGame)):null}const g=game(selectedGame);if(g&&(!draftUniforms||uniformSides.some(side=>draftUniforms[side].teamId!==g['team'+side])))draftUniforms=normalizeGameUniforms(g);
- $('#appointments').innerHTML='<div class="panel"><div class="sectionhead"><h2>アポイント一覧</h2><div class="row wrap"><button id="appt-export">CSV</button><button id="appt-print">印刷 / PDF</button></div></div>'+list.map(x=>'<div class="appcard '+(x.id===selectedGame?'selected':'')+'"><div><strong>'+esc(gameTitle(x))+'</strong> '+badge(stateLabel(x.status),x.status==='published'?'ok':'warn')+'<div class="muted">'+esc(x.date+' '+x.time+' / '+x.stage)+'</div><div>'+appointmentRoles.map(k=>'<span class="rolechip">'+rolesText[k]+'：'+esc(oname(x.slots[k]))+'</span>').join('')+'<span class="muted">担当UM：'+esc(oname(x.slots.um))+'</span></div>'+uniformPublicHtml(x)+'</div><button data-select-game="'+x.id+'">選択</button></div>').join('')+'</div>'+(g?'<div class="panel" id="appt-editor"><div class="sectionhead"><h2>'+esc(gameTitle(g))+'</h2>'+badge(stateLabel(g.status),g.status==='published'?'ok':'warn')+'</div><div class="muted">'+esc(g.date+' '+g.time+' / '+g.duration+'分 / '+g.stage+(g.venue?' / '+g.venue:''))+'</div>'+apptUniformEditor(g)+'<div class="divider"></div><h3>競技役員</h3><div class="subgrid">'+appointmentRoles.map(k=>selectField('slot-'+k,rolesText[k],db().officials.filter(p=>p.active&&p.type===slotType(k)),draftSlots[k],'未定')).join('')+'</div><div class="divider"></div>'+selectField('slot-um',rolesText.um,db().officials.filter(p=>p.active&&p.type==='UM'),draftSlots.um,'未定')+'<div id="appt-warning"></div><div id="appt-comparison"></div><div class="formactions"><button id="suggest-pair">ペア候補提案</button><button id="save-appt">仮登録</button><button id="publish-appt" class="primary">確定・公開</button>'+(g.status==='published'?'<button id="open-linked-feedback" class="secondary">ゲーム評価へ</button>':'')+'</div><small>ドラッグした候補を各役割の欄にドロップすることもできます（PC）。スマートフォンは選択欄を利用してください。</small><div class="chips">'+db().officials.filter(p=>p.active).map(p=>'<button draggable="true" data-drag-official="'+esc(p.id)+'">'+esc(p.name)+'　'+esc(p.type)+' / '+esc(gradeText(p.type,p.grade))+'</button>').join('')+'</div></div>':'');
- $$('[data-select-game]').forEach(b=>b.onclick=()=>chooseGame(b.dataset.selectGame));$('#appt-export').onclick=()=>{const rows=[['大会','試合番号','日付','開始','会場','チームA','チームB','ステージ',...uniformSides.flatMap(side=>uniformParts.map(([k,l])=>'チーム'+side+' '+l)),...mgRoles.map(k=>rolesText[k]),'状態'],...list.map(g=>[tourname(g.tid),g.number,g.date,g.time,g.venue||'',tname(g.teamA),tname(g.teamB),g.stage,...uniformSides.flatMap(side=>uniformParts.map(([k])=>normalizeGameUniforms(g)[side].colors[k])),...mgRoles.map(k=>oname(g.slots[k])),stateLabel(g.status)])];download('appointment-'+dateStamp()+'.csv','\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8')};$('#appt-print').onclick=()=>{const rows=list.map(g=>'<tr><td>'+esc(g.number)+'</td><td>'+esc(g.date+' '+g.time+(g.venue?' / '+g.venue:''))+'</td><td>'+esc(tname(g.teamA)+' vs '+tname(g.teamB))+'</td><td>'+esc(uniformDescription(g,'A'))+'</td><td>'+esc(uniformDescription(g,'B'))+'</td>'+mgRoles.map(k=>'<td>'+esc(oname(g.slots[k]))+'</td>').join('')+'<td>'+stateLabel(g.status)+'</td></tr>').join('');printContent('<h1>アポイント表</h1><h2>'+esc(tourname(currentTid))+'</h2><table class="matrix"><thead><tr><th>試合</th><th>日程・会場</th><th>対戦</th><th>チームA ユニフォーム</th><th>チームB ユニフォーム</th>'+mgRoles.map(k=>'<th>'+rolesText[k]+'</th>').join('')+'<th>状態</th></tr></thead><tbody>'+rows+'</tbody></table>')};if(!g)return;bindUniformEditor(g);
+ $('#appointments').innerHTML='<div class="panel"><div class="sectionhead"><h2>アポイント一覧</h2><div class="row wrap"><button id="appt-export">CSV</button><button id="appt-print">印刷 / PDF</button></div></div><div id="appt-print-options" hidden></div>'+list.map(x=>'<div class="appcard '+(x.id===selectedGame?'selected':'')+'"><div><strong>'+esc(gameTitle(x))+'</strong> '+badge(stateLabel(x.status),x.status==='published'?'ok':'warn')+'<div class="muted">'+esc(x.date+' '+x.time+' / '+x.stage)+'</div><div>'+appointmentRoles.map(k=>'<span class="rolechip">'+rolesText[k]+'：'+esc(oname(x.slots[k]))+'</span>').join('')+'<span class="muted">担当UM：'+esc(oname(x.slots.um))+'</span></div>'+uniformPublicHtml(x)+'</div><button data-select-game="'+x.id+'">選択</button></div>').join('')+'</div>'+(g?'<div class="panel" id="appt-editor"><div class="sectionhead"><h2>'+esc(gameTitle(g))+'</h2>'+badge(stateLabel(g.status),g.status==='published'?'ok':'warn')+'</div><div class="muted">'+esc(g.date+' '+g.time+' / '+g.duration+'分 / '+g.stage+(g.venue?' / '+g.venue:''))+'</div>'+apptUniformEditor(g)+'<div class="divider"></div><h3>競技役員</h3><div class="subgrid">'+appointmentRoles.map(k=>selectField('slot-'+k,rolesText[k],db().officials.filter(p=>p.active&&p.type===slotType(k)),draftSlots[k],'未定')).join('')+'</div><div class="divider"></div>'+selectField('slot-um',rolesText.um,db().officials.filter(p=>p.active&&p.type==='UM'),draftSlots.um,'未定')+'<div id="appt-warning"></div><div id="appt-comparison"></div><div class="formactions"><button id="suggest-pair">ペア候補提案</button><button id="save-appt">仮登録</button><button id="publish-appt" class="primary">確定・公開</button>'+(g.status==='published'?'<button id="open-linked-feedback" class="secondary">ゲーム評価へ</button>':'')+'</div><small>ドラッグした候補を各役割の欄にドロップすることもできます（PC）。スマートフォンは選択欄を利用してください。</small><div class="chips">'+db().officials.filter(p=>p.active).map(p=>'<button draggable="true" data-drag-official="'+esc(p.id)+'">'+esc(p.name)+'　'+esc(p.type)+' / '+esc(gradeText(p.type,p.grade))+'</button>').join('')+'</div></div>':'');
+ $$('[data-select-game]').forEach(b=>b.onclick=()=>chooseGame(b.dataset.selectGame));$('#appt-export').onclick=()=>{const rows=[['大会','試合番号','日付','開始','会場','チームA','チームB','ステージ',...uniformSides.flatMap(side=>uniformParts.map(([k,l])=>'チーム'+side+' '+l)),...mgRoles.map(k=>rolesText[k]),'状態'],...list.map(g=>[tourname(g.tid),g.number,g.date,g.time,g.venue||'',tname(g.teamA),tname(g.teamB),g.stage,...uniformSides.flatMap(side=>uniformParts.map(([k])=>normalizeGameUniforms(g)[side].colors[k])),...mgRoles.map(k=>oname(g.slots[k])),stateLabel(g.status)])];download('appointment-'+dateStamp()+'.csv','\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8')};$('#appt-print').onclick=()=>openAppointmentPrint(list);if(!g)return;bindUniformEditor(g);
  for(const k of mgRoles){const el=$('#slot-'+k);el.onchange=()=>{draftSlots[k]=el.value;renderApptStats(g)};el.ondragover=e=>e.preventDefault();el.ondrop=e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(official(id)?.type===slotType(k)){el.value=id;draftSlots[k]=id;renderApptStats(g)}}}
  $$('[data-drag-official]').forEach(b=>b.ondragstart=e=>e.dataTransfer.setData('text/plain',b.dataset.dragOfficial));
  $('#suggest-pair').onclick=()=>{const best=recommendation(g);if(!best)return mgNotice('条件を満たすペアが見つかりません');draftSlots=best.slots;renderAppointments();mgNotice('候補を提案しました。確定前に確認してください')};$('#save-appt').onclick=()=>saveAppt(g,'draft');$('#publish-appt').onclick=()=>saveAppt(g,'published');if(g.status==='published')$('#open-linked-feedback').onclick=()=>newFeedback(g);renderApptStats(g)}
@@ -231,7 +231,97 @@ function renderApptStats(g){const c=checks(g,draftSlots);$('#appt-warning').inne
  $('#appt-comparison').innerHTML='<div class="stats">'+stat('今大会のペア（今回含む）',pair===null?'—':(pair+1)+'回目')+stat('UMP 1 担当（今回含む）',a?list.filter(x=>x.id!==g.id&&onField(x,a)).length+1:'—')+stat('UMP 2 担当（今回含む）',b?list.filter(x=>x.id!==g.id&&onField(x,b)).length+1:'—')+'</div><div class="scrolltable"><table class="matrix"><tr><th>担当数（既公開→今回）</th><th>'+esc(tname(g.teamA))+'</th><th>'+esc(tname(g.teamB))+'</th><th>当日</th></tr>'+[a,b].filter(Boolean).map(id=>'<tr><th>'+esc(oname(id))+'</th>'+[g.teamA,g.teamB].map(tid=>{const n=countTeam(id,tid,list,g.id);return '<td class="'+(n>=2?'high':'')+'">'+n+' → '+(n+1)+'</td>'}).join('')+'<td>'+list.filter(x=>x.id!==g.id&&x.date===g.date&&onField(x,id)).length+' → '+(list.filter(x=>x.id!==g.id&&x.date===g.date&&onField(x,id)).length+1)+'</td></tr>').join('')+'</table></div><small>集計：確定・公開済みのアポイント。編集中の試合を除いて計算し、今回分を加算表示。連続担当は同じ大会・同じ日の前後の開始時間枠を、仮登録・公開済みを含めて判定します（TO〜VUの全役割）。</small>'}
 function saveAppt(g,status){if(getLinked(g))return mgNotice('ゲーム評価が作成済みのためアポイント変更はできません');if(mode==='um'&&(draftSlots.um!==actor||(g.slots.um?g.slots.um!==actor:!(tour(g.tid)?.ums||[]).includes(actor))))return mgNotice('担当大会の試合に自身をUMとして指定してください');const c=checks(g,draftSlots,status==='published');if(c.errors.length)return mgNotice('エラーを解消してください');if(status==='published'&&c.warnings.length&&!confirm('警告があります。確認のうえ公開しますか？'))return;if(g.status==='published'&&status==='draft'&&!confirm('公開を取り消し、仮登録に戻しますか？'))return;
  g.slots={...draftSlots};g.uniformSelection=committedUniforms(g);g.status=status;g.updated=new Date().toISOString();g.revision=(g.revision||0)+1;if(status==='published'){for(const id of new Set(Object.values(g.slots).filter(Boolean)))db().notifications.unshift({id:uid(),official:id,game:g.id,revision:g.revision,text:'アポイント公開：'+gameTitle(g),at:g.updated})}mgSave('アポイント '+stateLabel(status),gameTitle(g));renderAppointments();mgNotice(stateLabel(status)+'しました')}
-function printContent(content){$('#print-report').innerHTML=content;window.print()}
+// Appointment sheets: a separate printed page for each date/venue, up to four games.
+const apptPrintColorMap={
+ '白':'#ffffff','ホワイト':'#ffffff','white':'#ffffff',
+ '黒':'#111111','ブラック':'#111111','black':'#111111',
+ '赤':'#f00000','レッド':'#f00000','red':'#f00000',
+ '青':'#0753c5','ブルー':'#0753c5','blue':'#0753c5',
+ '紺':'#21396b','紺色':'#21396b','ネイビー':'#21396b','navy':'#21396b',
+ '黄':'#ffeb00','イエロー':'#ffeb00','yellow':'#ffeb00',
+ '緑':'#16843b','グリーン':'#16843b','green':'#16843b',
+ '黄緑':'#b2df39','ライム':'#b2df39','lime':'#b2df39',
+ '紫':'#82449e','パープル':'#82449e','purple':'#82449e',
+ 'オレンジ':'#ff9000','橙':'#ff9000','orange':'#ff9000',
+ 'ピンク':'#ff94df','桃':'#ff94df','pink':'#ff94df',
+ '水色':'#91d9f6','ライトブルー':'#91d9f6','skyblue':'#91d9f6',
+ '灰':'#a5a5a5','灰色':'#a5a5a5','グレー':'#a5a5a5','gray':'#a5a5a5','grey':'#a5a5a5',
+ '茶':'#8c5838','茶色':'#8c5838','ブラウン':'#8c5838','brown':'#8c5838',
+ 'えんじ':'#821b39','エンジ':'#821b39','臙脂':'#821b39','maroon':'#821b39',
+ '金':'#d5ae38','ゴールド':'#d5ae38','銀':'#c4c8ce','シルバー':'#c4c8ce',
+ 'ベージュ':'#e8d7b6','クリーム':'#fff3c7'
+};
+function apptColor(value){
+ const v=String(value||'').trim(),key=v.toLowerCase().replace(/\s+/g,'');
+ let color=Object.prototype.hasOwnProperty.call(apptPrintColorMap,key)?apptPrintColorMap[key]:null;
+ if(!color&&key.endsWith('色')&&Object.prototype.hasOwnProperty.call(apptPrintColorMap,key.slice(0,-1)))color=apptPrintColorMap[key.slice(0,-1)];
+ if(/^#[0-9a-f]{6}$/i.test(v))color=v;
+ else if(/^#[0-9a-f]{3}$/i.test(v))color='#'+v.slice(1).split('').map(c=>c+c).join('');
+ if(!color){return {background:'#fff',ink:'#111',known:!v}}
+ const [r,g,b]=[1,3,5].map(i=>{const x=parseInt(color.slice(i,i+2),16)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});
+ return {background:color,ink:.2126*r+.7152*g+.0722*b>.179?'#111':'#fff',known:true};
+}
+function apptUniformCell(value){
+ const color=apptColor(value);return '<span class="apo-colour'+(!color.known?' apo-unmapped':'')+'" style="background-color:'+color.background+';color:'+color.ink+'">'+esc(value||'—')+'</span>';
+}
+function apptDateLabel(date){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return date||'日程未設定';
+ const d=new Date(date+'T12:00:00+09:00');
+ return Number.isNaN(d.getTime())?date:new Intl.DateTimeFormat('ja-JP-u-ca-japanese',{era:'long',year:'numeric',month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).format(d);
+}
+function apptPrintGroups(list,filters={}){
+ const out=new Map();
+ for(const g of list){
+  const date=g.date||'',venue=g.venue||'';
+  if(filters.date&&date!==filters.date||filters.venue!==undefined&&filters.venue!==null&&venue!==filters.venue||!filters.includeDraft&&g.status!=='published')continue;
+  const key=JSON.stringify([date,venue]);
+  if(!out.has(key))out.set(key,{key,date,venue,games:[]});
+  out.get(key).games.push(g);
+ }
+ return [...out.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.venue.localeCompare(b.venue,'ja')).map(x=>({...x,games:x.games.sort((a,b)=>(a.time||'').localeCompare(b.time||'')||String(a.number).localeCompare(String(b.number),'ja',{numeric:true}))}));
+}
+function apptRole(g,k,prefix=''){
+ const p=official(g.slots?.[k]);
+ return '<div class="apo-role">'+(prefix?'<span class="apo-role-tag">'+esc(prefix)+'</span>':'')+(p?.kana?'<span class="apo-kana">'+esc(p.kana)+'</span>':'')+'<span class="apo-name">'+esc(p?.name||'—')+'</span></div>';
+}
+function apptPrintTeams(g,tournament){
+ const a=normalizeGameUniforms(g).A.colors,b=normalizeGameUniforms(g).B.colors;
+ const kind=g.category||tournament?.category||'',bottom=kind.includes('女子')&&!kind.includes('男子')?'スコート':kind.includes('男子')&&!kind.includes('女子')?'パンツ':'パンツ等';
+ return '<div class="apo-team-grid"><strong>'+esc(tname(g.teamA))+'</strong><span class="apo-part">－</span><strong>'+esc(tname(g.teamB))+'</strong>'+[['shirt','シャツ'],['bottom',bottom],['socks','ソックス'],['gk','GK']].map(([k,label])=>apptUniformCell(a[k])+'<span class="apo-part">'+label+'</span>'+apptUniformCell(b[k])).join('')+'</div>';
+}
+function apptDefaultUM(group){return [...new Set(group.games.map(g=>g.slots?.um).filter(Boolean))].map(oname).join('、')}
+function buildAppointmentPrint(groups,options={}){
+ const t=tour(currentTid),sheets=[];
+ for(const group of groups){
+  const chunks=[];for(let i=0;i<group.games.length;i+=4)chunks.push(group.games.slice(i,i+4));
+  const staff=options.staff?.[group.key]||{};
+  const um=staff.um??apptDefaultUM(group);
+  const multipleUM=new Set(group.games.map(g=>g.slots?.um).filter(Boolean)).size>1;
+  for(const [i,games] of chunks.entries()){
+   const draft=games.some(g=>g.status!=='published');
+   const rows=games.map(g=>'<tr class="apo-game"><td class="apo-number">'+esc(g.number)+(g.status==='published'?'':'<span class="apo-draft-cell">仮</span>')+'</td><td>'+esc(g.time||'—')+'</td><td class="apo-kind"><span>'+esc(g.category||t?.category||'—')+'</span><span>'+esc(g.stage||'')+'</span></td><td class="apo-teams">'+apptPrintTeams(g,t)+'</td><td>'+apptRole(g,'to')+'</td><td class="apo-stack"><div>'+apptRole(g,'sjg','S：')+'</div><div>'+apptRole(g,'tjg','T：')+'</div></td><td class="apo-stack"><div>'+apptRole(g,'ump1')+'</div><div>'+apptRole(g,'ump2')+'</div></td><td class="apo-stack apo-ru">'+(g.slots?.su?'<div>'+apptRole(g,'ru','RU')+'</div><div>'+apptRole(g,'su','SU')+'</div>':apptRole(g,'ru'))+'</td><td class="apo-vu">'+apptRole(g,'vu')+(multipleUM?'<div class="apo-um-line">UM：'+esc(oname(g.slots?.um))+'</div>':'')+'</td></tr>').join('');
+   sheets.push('<section class="appointment-sheet"><div class="apo-heading"><h1>TO／ジャッジ／アンパイア／アポイントメントシート</h1><span class="apo-issue">'+(draft?'案（仮登録を含む）':'確定')+'</span></div><div class="apo-tournament">大会名：'+esc(t?.name||'')+'</div><div class="apo-meta"><span>日　程：'+esc(apptDateLabel(group.date))+'</span><strong>'+esc(group.venue||'会場未設定')+'</strong><span>'+esc(options.organizer||'')+'</span></div><table class="apo-table"><colgroup>'+[3.5,5,6.5,29,11,12,12,10.5,10.5].map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr><th>試合<br>No.</th><th>時間</th><th>種別</th><th><div class="apo-team-head"><span>チーム名</span><span></span><span>チーム名</span></div></th><th>テクニカル<br>オフィサー</th><th>ジャッジ</th><th>アンパイア</th><th>リザーブ<br>アンパイア／SU</th><th>ビデオ<br>アンパイア</th></tr></thead><tbody>'+rows+'</tbody></table><div class="apo-footer"><div><div class="apo-signline"><i>PM：</i>'+esc(staff.pm||'')+'</div><div class="apo-signline"><i>UM：</i>'+esc(um)+'</div></div><div class="apo-signline apo-td"><i>TD：</i>'+esc(staff.td||'')+'</div></div><div class="apo-page">'+(i+1)+' / '+chunks.length+'</div></section>');
+  }
+ }
+ return sheets.join('');
+}
+function openAppointmentPrint(list){
+ const box=$('#appt-print-options');box.hidden=!box.hidden;if(box.hidden)return;
+ if(!list.length){box.innerHTML='<p class="notice">印刷できる試合がありません。</p>';return}
+ const dates=[...new Set(list.map(g=>g.date).filter(Boolean))].sort(),venues=[...new Set(list.map(g=>g.venue||''))].sort();
+ const edits=new Map();
+ box.innerHTML='<fieldset class="master-fieldset"><legend>アポイントメントシート 印刷設定</legend><div class="subgrid"><label>日程<select id="apo-date"><option value="">全日程</option>'+dates.map(d=>'<option value="'+esc(d)+'">'+esc(apptDateLabel(d))+'</option>').join('')+'</select></label><label>会場<select id="apo-venue"><option value="*">全会場</option>'+venues.map((v,i)=>'<option value="'+i+'">'+esc(v||'会場未設定')+'</option>').join('')+'</select></label></div><label>主催者名（任意・印刷のみ）<input id="apo-organizer" placeholder="主催団体名"></label><label class="flag"><input id="apo-draft" type="checkbox"> 仮登録を含める（案として印刷）</label><p class="muted">A4横・日付と会場別・1ページ最大4試合。PM・UM・TD欄は出力用に編集できます。</p><div id="apo-footer-fields"></div><div class="formactions"><button id="apo-cancel">閉じる</button><button class="primary" id="apo-run-print">印刷／PDFへ</button></div></fieldset>';
+ const filtered=()=>apptPrintGroups(list,{date:$('#apo-date').value,venue:$('#apo-venue').value==='*'?null:venues[Number($('#apo-venue').value)],includeDraft:$('#apo-draft').checked});
+ let prior=[];
+ const remember=()=>{prior.forEach((g,i)=>{const pm=$('#apo-pm-'+i),um=$('#apo-um-'+i),td=$('#apo-td-'+i);if(pm&&um&&td)edits.set(g.key,{pm:pm.value,um:um.value,td:td.value})})};
+ const render=()=>{remember();prior=filtered();$('#apo-footer-fields').innerHTML=prior.length?prior.map((g,i)=>{const v=edits.get(g.key)||{um:apptDefaultUM(g)};return '<div class="listrow"><strong>'+esc(apptDateLabel(g.date)+' ／ '+(g.venue||'会場未設定'))+'（'+g.games.length+'試合）</strong><div class="subgrid">'+inputField('apo-pm-'+i,'PM',v.pm||'')+inputField('apo-um-'+i,'UM',v.um??'')+inputField('apo-td-'+i,'TD',v.td||'')+'</div></div>'}).join(''):'<p class="notice">条件に合う試合がありません。</p>';$('#apo-run-print').disabled=!prior.length};
+ for(const id of ['apo-date','apo-venue','apo-draft'])$('#'+id).onchange=render;
+ $('#apo-cancel').onclick=()=>{box.hidden=true};
+ $('#apo-run-print').onclick=()=>{if(window.cloudPending?.())return mgNotice('クラウド保存済みを確認してから印刷してください');remember();const groups=filtered();if(!groups.length)return mgNotice('印刷対象の試合がありません');printContent(buildAppointmentPrint(groups,{organizer:$('#apo-organizer').value,staff:Object.fromEntries(edits)}),true)};
+ render();
+}
+function setPrintFormat(appointment){const el=$('#print-report');el.classList.toggle('appointment-print',appointment);$('#print-page-style').textContent=appointment?'@page { size: A4 landscape; margin: 10mm 13mm; }':''}
+function printContent(content,appointment=false){setPrintFormat(appointment);$('#print-report').innerHTML=content;window.print()}
 function reportFor(tid,id){return db().tournamentReports.find(r=>r.tid===tid&&r.official===id)}
 function goalFor(tid,id){return db().tournamentGoals.find(r=>r.tid===tid&&r.official===id)}
 function goalLocked(tid,id){return ['submitted','approved','published'].includes(reportFor(tid,id)?.status)}
