@@ -41,7 +41,7 @@ async function validSession(){if(!cloudSession)throw Error('再ログインし�
 async function rpc(name,body={}){await validSession();return request('/rest/v1/rpc/'+name,body)}
 function rehydrate(snapshot){
  if(!snapshot||!['admin','chief','um','umpire'].includes(snapshot.role)||!Array.isArray(snapshot.rows))throw Error('データ形式が不正です');
- const existing=state.active,oldTid=currentTid,oldView=view;
+ const existing=state.active,oldTid=currentTid,oldView=view,wasReady=cloudReady;
  const m=fresh();state={theme:state.theme||'light',matches:[],management:emptyManagement(),active:m.id};
  cloudVersions.clear();
  for(const r of snapshot.rows){
@@ -66,7 +66,7 @@ function rehydrate(snapshot){
  $('#demo-role').disabled=true;$('#demo-person').disabled=true;
  theme();refreshPortal();
  // Keep previous view on explicit refresh, but never open a locked or non-linked evaluation.
- const target=roleViews[mode].includes(oldView)&&oldView!=='dashboard'&&window.allowView(oldView)?oldView:mode==='umpire'?'mypage':'dashboard';
+ const target=wasReady&&['live','review'].includes(oldView)&&roleViews[mode].includes('match-picker')&&(state.active!==existing||!window.allowView(oldView))?'match-picker':wasReady&&roleViews[mode].includes(oldView)&&oldView!=='dashboard'&&window.allowView(oldView)?oldView:mode==='umpire'?'mypage':'dashboard';
  show(target);
  // Hide old demo/local restore actions throughout authenticated mode.
  $('#new-match').hidden=true;$('#import-json').hidden=true;$('#import-json').onclick=null;$('#import-file').onchange=null;$('#management-restore').hidden=true;$('#management-restore').onclick=null;$('#preview-api').hidden=true;$('#api-preview').hidden=true;

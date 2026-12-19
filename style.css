@@ -30,3 +30,5 @@ table.matrix{border-collapse:collapse;width:100%;min-width:320px;font-size:12px;
 .goal-detail{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}.goal-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 14px}
 
 .cloud-login{max-width:460px;margin:36px auto;padding:0 14px}.cloud-login form{display:grid;gap:12px}.cloud-login input{width:100%}.cloud-login #login-error:empty{display:none}#cloud-status{overflow-wrap:anywhere}
+
+.feedback-match{border-top:1px solid var(--line);padding:15px 0}.feedback-match:last-child{padding-bottom:0}.feedback-match h3{font-size:17px;overflow-wrap:anywhere}.feedback-people{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:10px 0 12px}.feedback-people div{padding:8px 10px;background:var(--soft);border-radius:8px;min-width:0}.feedback-people dt{font-size:11px;color:var(--muted)}.feedback-people dd{margin:3px 0 0;font-weight:600;overflow-wrap:anywhere}

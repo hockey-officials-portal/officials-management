@@ -56,14 +56,18 @@ const stateLabel=s=>({draft:'仮登録',published:'公開済み',submitted:'承�
 const gameTitle=g=>'Game '+g.number+'　'+tname(g.teamA)+' vs '+tname(g.teamB);
 function mgSave(){persist(false)}
 function mgNotice(s){if(/保存しました|登録しました|公開しました|提出しました|承認しました|差戻ししました/.test(s)&&window.cloudPending?.())toast('送信待ちです。画面上部で保存完了を確認してください');else toast(s)}
-const roleViews={guest:[],admin:['dashboard','master','appointments','live','review','history','tournament-review','analytics','promotion','approval','mypage'],um:['dashboard','appointments','live','review','history','tournament-review','analytics'],chief:['dashboard','approval','analytics','promotion'],umpire:['dashboard','tournament-goals','my-game-review','mypage']};
+const roleViews={guest:[],admin:['dashboard','master','appointments','match-picker','live','review','history','tournament-review','analytics','promotion','approval','mypage'],um:['dashboard','appointments','match-picker','live','review','history','tournament-review','analytics'],chief:['dashboard','approval','analytics','promotion'],umpire:['dashboard','tournament-goals','my-game-review','mypage']};
 window.visibleMatch=m=>!!m?.appointmentId&&(mode==='admin'||mode==='um'&&game(m.appointmentId)?.slots.um===actor);
-window.allowView=v=>roleViews[mode].includes(v)&&(!['live','review'].includes(v)||window.visibleMatch(match())&&!['submitted','approved','published'].includes(match().approval));
+const feedbackLocked=m=>['submitted','approved','published'].includes(m?.approval);
+const isAssignedForFeedback=g=>!!g&&(mode==='admin'||mode==='um'&&g.slots?.um===actor);
+const canEditFeedback=g=>isAssignedForFeedback(g)&&g.status==='published'&&!!g.slots?.um&&!!g.slots?.ump1&&!!g.slots?.ump2&&!feedbackLocked(getLinked(g));
+window.allowView=v=>roleViews[mode].includes(v)&&(!['live','review'].includes(v)||window.visibleMatch(match())&&game(match()?.appointmentId)?.tid===currentTid&&canEditFeedback(game(match()?.appointmentId)));
+window.selectMatchTournament=m=>{const g=game(m?.appointmentId);if(g){currentTid=g.tid;$('#current-tournament').value=g.tid}};
 function setRole(){mgNotice('権限はログインアカウントにより決まります')}
 function refreshPortal(){$('#demo-role').value=mode;$('#demo-person-wrap').hidden=true;$('#demo-person').innerHTML=opt(db().officials.filter(x=>x.active&&x.type===(mode==='umpire'?'UMP':'UM')),actor);if(!tour(currentTid))currentTid=db().tournaments[0]?.id;$('#current-tournament').innerHTML=opt(db().tournaments,currentTid);$$('[data-view]').forEach(x=>x.hidden=!roleViews[mode].includes(x.dataset.view))}
 $('#demo-role').onchange=e=>setRole(e.target.value);
 $('#demo-person').onchange=()=>{};
-$('#current-tournament').onchange=e=>{currentTid=e.target.value;selectedGame='';draftUniforms=null;editMasterId='';show(roleViews[mode].includes(view)?view:'dashboard')};
+$('#current-tournament').onchange=e=>{currentTid=e.target.value;selectedGame='';draftUniforms=null;editMasterId='';show(['live','review'].includes(view)&&roleViews[mode].includes('match-picker')?'match-picker':roleViews[mode].includes(view)?view:'dashboard')};
 function gamesFor(tid=currentTid){return db().games.filter(g=>g.tid===tid).sort((a,b)=>(a.date+a.time+a.number).localeCompare(b.date+b.time+b.number))}
 function scopedGames(s=scope,tid=currentTid){return db().games.filter(g=>g.status==='published'&&(s==='all'||s==='year'&&tour(g.tid)?.year===tour(tid)?.year||s==='tournament'&&g.tid===tid))}
 const isPair=(g,a,b)=>[g.slots.ump1,g.slots.ump2].includes(a)&&[g.slots.ump1,g.slots.ump2].includes(b)&&a!==b;
@@ -91,11 +95,29 @@ function checks(g,slots,strict=false){const errors=[],warnings=[],t=tour(g.tid),
  if(slots.ump1&&slots.ump2&&countPair(slots.ump1,slots.ump2,scopedGames('tournament',g.tid),g.id)>=2)warnings.push('同じペアで今回3回以上のアポイント');
  return {errors:[...new Set(errors)],warnings:[...new Set(warnings)]}}
 function getLinked(g){return state.matches.find(m=>m.appointmentId===g.id)}
-function newFeedback(g){if(!['admin','um'].includes(mode))return;if(g.status!=='published'){mgNotice('アポイントを公開してから評価を入力してください');return}if(mode==='um'&&g.slots.um!==actor){mgNotice('担当UMの試合のみ入力できます');return}
+function newFeedback(g, target='live'){if(!g||!isAssignedForFeedback(g)){mgNotice('担当UMの試合のみ入力できます');return}if(g.status!=='published'){mgNotice('アポイントを公開してから評価を入力してください');return}if(!canEditFeedback(g)){mgNotice(feedbackLocked(getLinked(g))?'提出済みです。修正は差戻し後に行えます':'担当UMと両アンパイアを設定してください');return}
  let m=getLinked(g);if(!m){m=fresh();m.appointmentId=g.id;m.officialIds=[g.slots.ump1,g.slots.ump2];m.approval='draft';m.meta={tournament:tourname(g.tid),number:g.number,date:g.date,venue:g.venue||'',teamA:tname(g.teamA),teamB:tname(g.teamB),um:oname(g.slots.um),umpA:oname(g.slots.ump1),umpB:oname(g.slots.ump2)};state.matches.push(m);mgSave('試合評価作成',gameTitle(g))}
- openMatch(m.id)}
+ openMatch(m.id,target)}
+function feedbackStatus(g,m){
+ if(g.status!=='published')return ['アポイント未公開','warn'];
+ if(!g.slots?.um||!g.slots?.ump1||!g.slots?.ump2)return ['役員未設定','warn'];
+ if(!m)return ['未入力',''];
+ if(m.approval==='submitted')return ['提出済み・承認待ち','warn'];
+ if(m.approval==='approved')return ['承認済み','ok'];
+ if(m.approval==='published')return ['評価公開済み','ok'];
+ if(m.approval==='returned')return ['差戻し・再入力可','warn'];
+ return ['入力中',''];
+}
+function renderMatchPicker(){
+ const list=gamesFor().filter(isAssignedForFeedback);
+ const open=list.filter(canEditFeedback);
+ $('#match-picker').innerHTML='<div class="panel"><div class="sectionhead"><h2>'+ (mode==='um'?'担当試合一覧':'試合一覧')+'</h2>'+badge('入力可能 '+open.length+'件')+'</div><h3>'+esc(tourname(currentTid))+'</h3><p class="muted">対象大会：画面上部で切替できます。公開済みのアポイントから入力・再開してください。</p>'+
+ (list.length?list.map(g=>{const m=getLinked(g),[status,tone]=feedbackStatus(g,m),allowed=canEditFeedback(g);return '<article class="feedback-match"><div class="sectionhead"><strong>'+esc('Game '+g.number)+'</strong>'+badge(status,tone)+'</div><h3>'+esc(tname(g.teamA)+' vs '+tname(g.teamB))+'</h3><p class="muted">'+esc([g.date,g.time,g.venue||'会場未設定'].filter(Boolean).join(' / '))+'</p><dl class="feedback-people"><div><dt>UMP1</dt><dd>'+esc(oname(g.slots?.ump1))+'</dd></div><div><dt>UMP2</dt><dd>'+esc(oname(g.slots?.ump2))+'</dd></div><div><dt>担当UM</dt><dd>'+esc(oname(g.slots?.um))+'</dd></div></dl>'+(allowed?'<div class="row wrap"><button class="primary" data-input-game="'+esc(g.id)+'">'+(m?'入力を再開':'入力開始')+'</button>'+(m?'<button data-review-game="'+esc(g.id)+'">試合後評価</button>':'')+'</div>':'<p class="muted">'+(feedbackLocked(m)?'評価の修正には差戻しが必要です。':'アポイント公開・必要な役員設定後に入力できます。')+'</p>')+'</article>'}).join(''):'<div class="notice">'+(mode==='um'?'この大会にあなたが担当する試合はありません。管理者に担当UMのアポイントを確認してください。':'この大会に試合が登録されていません。')+'</div>')+'</div>';
+ $$('[data-input-game]').forEach(b=>b.onclick=()=>newFeedback(game(b.dataset.inputGame)));
+ $$('[data-review-game]').forEach(b=>b.onclick=()=>newFeedback(game(b.dataset.reviewGame),'review'));
+}
 function mgDashboard(){const list=gamesFor(), published=list.filter(g=>g.status==='published'), done=published.filter(g=>getLinked(g)?.status==='complete'), sub=state.matches.filter(m=>m.approval==='submitted').length+db().tournamentReports.filter(r=>r.status==='submitted').length;
- $('#dashboard').innerHTML='<div class="panel"><h2>'+esc(tourname(currentTid))+'</h2><div class="stats">'+stat('試合',list.length)+stat('アポ公開済',published.length)+stat('ゲーム評価提出',done.length)+stat('承認待ち',sub)+'</div><div class="dashboard-links">'+roleViews[mode].filter(x=>x!=='dashboard').map(v=>'<button data-jump="'+v+'">'+esc($('[data-view="'+v+'"]').textContent)+' →</button>').join('')+'</div></div><div class="panel"><h2>今大会の試合・アポイント</h2>'+list.map(g=>'<div class="listrow"><h3>'+esc(gameTitle(g))+' '+badge(stateLabel(g.status),g.status==='published'?'ok':'warn')+'</h3><small>'+esc(g.date+' '+g.time+' / '+oname(g.slots.ump1)+'・'+oname(g.slots.ump2))+'</small><div class="row">'+(roleViews[mode].includes('appointments')?'<button data-appt="'+g.id+'">アポイント</button>':'')+(g.status==='published'&&['admin','um'].includes(mode)&&(mode!=='um'||g.slots.um===actor)?'<button data-feedback="'+g.id+'">ゲーム評価</button>':'')+'</div></div>').join('')+'</div>';bindCommon()}
+ $('#dashboard').innerHTML='<div class="panel"><h2>'+esc(tourname(currentTid))+'</h2><div class="stats">'+stat('試合',list.length)+stat('アポ公開済',published.length)+stat('ゲーム評価提出',done.length)+stat('承認待ち',sub)+'</div><div class="dashboard-links">'+roleViews[mode].filter(x=>!['dashboard','live'].includes(x)).map(v=>'<button data-jump="'+v+'">'+esc($('[data-view="'+v+'"]').textContent)+' →</button>').join('')+'</div></div><div class="panel"><h2>今大会の試合・アポイント</h2>'+list.map(g=>'<div class="listrow"><h3>'+esc(gameTitle(g))+' '+badge(stateLabel(g.status),g.status==='published'?'ok':'warn')+'</h3><small>'+esc(g.date+' '+g.time+' / '+oname(g.slots.ump1)+'・'+oname(g.slots.ump2))+'</small><div class="row">'+(roleViews[mode].includes('appointments')?'<button data-appt="'+g.id+'">アポイント</button>':'')+(g.status==='published'&&['admin','um'].includes(mode)&&(mode!=='um'||g.slots.um===actor)?'<button data-feedback="'+g.id+'">ゲーム評価</button>':'')+'</div></div>').join('')+'</div>';bindCommon()}
 function bindCommon(){$$('[data-jump]').forEach(el=>el.onclick=()=>show(el.dataset.jump));$$('[data-appt]').forEach(el=>el.onclick=()=>{selectedGame=el.dataset.appt;draftSlots={...game(selectedGame).slots};draftUniforms=normalizeGameUniforms(game(selectedGame));show('appointments')});$$('[data-feedback]').forEach(el=>el.onclick=()=>newFeedback(game(el.dataset.feedback)))}
 function inputField(id,label,value='',type='text'){return '<label>'+label+'<input id="'+id+'" type="'+type+'" value="'+esc(value)+'"></label>'}
 function selectField(id,label,options,value,empty=''){return '<label>'+label+'<select id="'+id+'">'+opt(options,value,empty)+'</select></label>'}
@@ -258,8 +280,8 @@ function renderPromotion(){
  $('#promotion-person').onchange=e=>{promotionPerson=e.target.value;renderPromotion()};
  $('#promotion-save').onclick=()=>{if(!p)return;const r={official:p.id,status:$('#promotion-status').value,note:$('#promotion-note').value,updated:new Date().toISOString()};if(record)Object.assign(record,r);else db().promotions.push(r);mgSave('昇格検討',p.name);renderPromotion();mgNotice('保存しました')};
 }
-function activeBanner(){fields();const m=match(),g=m.appointmentId?game(m.appointmentId):null;$('#active-game-banner').innerHTML=g?'<div class="panel"><strong>アポイント連携：'+esc(gameTitle(g))+'</strong><div class="muted">試合情報・アンパイア・担当UMを自動取得しました。</div>'+(m.returnReason?'<p class="notice">差戻し理由：'+esc(m.returnReason)+'</p>':'')+'<button data-appt="'+g.id+'">アポイントに戻る</button></div>':'<div class="notice">単独のゲーム評価です。アポイントから開くと試合情報が自動入力されます。</div>';bindCommon()}
-const managementViews={dashboard:mgDashboard,master:renderMaster,appointments:renderAppointments,'tournament-review':renderTournamentReview,'tournament-goals':renderTournamentGoals,approval:renderApproval,analytics:renderAnalytics,promotion:renderPromotion,mypage:renderMyPage,'my-game-review':renderMyGameReview};
+function activeBanner(){fields();const m=match(),g=m.appointmentId?game(m.appointmentId):null;$('#active-game-banner').innerHTML=g?'<div class="panel"><strong>アポイント連携：'+esc(gameTitle(g))+'</strong><div class="muted">試合情報・アンパイア・担当UMを自動取得しました。</div>'+(m.returnReason?'<p class="notice">差戻し理由：'+esc(m.returnReason)+'</p>':'')+'<div class="row wrap"><button data-jump="match-picker">担当試合一覧に戻る</button><button data-appt="'+g.id+'">アポイントに戻る</button></div></div>':'<div class="notice">単独のゲーム評価です。アポイントから開くと試合情報が自動入力されます。</div>';bindCommon()}
+const managementViews={dashboard:mgDashboard,master:renderMaster,appointments:renderAppointments,'match-picker':renderMatchPicker,'tournament-review':renderTournamentReview,'tournament-goals':renderTournamentGoals,approval:renderApproval,analytics:renderAnalytics,promotion:renderPromotion,mypage:renderMyPage,'my-game-review':renderMyGameReview};
 window.renderManagement=v=>{if(v==='dashboard'&&mode==='umpire'){show('mypage');return}if(managementViews[v])managementViews[v]();else if(v==='live')activeBanner();if(v==='history')$('#mg-backup-panel').hidden=mode!=='admin'};
 // Complete backup includes management tables, preserving original v1 game backup import.
 const fullBackupButton=document.createElement('button');fullBackupButton.textContent='全システムJSON出力';fullBackupButton.id='management-backup';fullBackupButton.onclick=()=>download('officials-management-'+dateStamp()+'.json',JSON.stringify({format:2,state},null,2),'application/json');

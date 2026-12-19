@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.0 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.1 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -17,7 +17,7 @@ select a.role,u.email from hockey_private.accounts a join auth.users u on u.id=a
 ```
 4. Authentication の設定でアプリの自由登録（Allow new users to sign up）・匿名ログインを無効にする。Email/Password は有効。Site URL は公開先URLに設定する。hockey_private スキーマを Data API の Exposed schemas に追加しない。
 5. ZIPを解凍し、以前のGitHubリポジトリに全ファイルを上書き。setup.sql は Supabase の SQL Editor 用でありリポジトリへのアップロードは不要。index.html はコードを一体化している。
-6. https://hockey-officials-portal.github.io/officials-management/?v=30 を開き、登録した管理者でログイン。クラウド取得済みと表示されることを確認。空のDBでは「架空データを登録」ボタンが表示されるので押してクラウド保存済みを待つ。
+6. https://hockey-officials-portal.github.io/officials-management/?v=31 を開き、登録した管理者でログイン。クラウド取得済みと表示されることを確認。空のDBでは「架空データを登録」ボタンが表示されるので押してクラウド保存済みを待つ。
 7. 架空データで試す場合は、Authentication > Users で別々の UM、審判部長、アンパイアA、アンパイアBのログインを作る（自分が管理できるテスト用メール・パスワードを使用）。以下のSQLのメールを作ったユーザーのものに置換して実行。初回架空データでは u1=A、u2=B、um1=UM甲。実際の利用者にはマスターの「役員ID」で紐付ける。
 ```sql
 insert into hockey_private.accounts(user_id,role,official_id)
@@ -55,3 +55,9 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - ローカルVer.2.5のデータは自動移行しない。先に旧版で全システムJSONを保管。本人確認・権限を保つため、クラウド版の無条件復元・単独試合評価作成は無効。移行は別途実施。
 - 権限のある評価データのCSV/JSON出力は維持。ダウンロードしたファイルの管理に注意。実運用前にはサーバー側権限テスト、バックアップ・復元、同時操作、アカウント停止・パスワード管理を確認する。
 - 連携コードは模擬レスポンスで確認済み。SQLは実プロジェクト未実行・実機未検証。実データ登録は上記確認の後とする。
+
+## Ver.3.1 更新内容
+- 既存のSupabase環境へのSQL再実行は不要。GitHubリポジトリの全ファイルを更新し、?v=31 で開く。
+- UM・管理者の「試合入力」メニューは試合一覧へ。UMは自身が担当UMとして登録されている対象大会の試合のみ表示。管理者は全試合を表示。
+- 公開済み・役員設定済みの場合は新規入力または再開できる。登録済みで未提出なら試合後評価にも直接移動可能。提出・承認・公開済みは編集不可。差戻し後に再開可。
+- 対象大会を切り替えると、誤入力を防ぐため試合入力・試合後評価から一覧に戻る。既存データ、承認、アカウント、権限は変更しない。
