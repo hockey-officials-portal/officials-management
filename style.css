@@ -28,3 +28,5 @@ table.matrix{border-collapse:collapse;width:100%;min-width:320px;font-size:12px;
 .uniform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.uniform-card{margin-top:4px}.uniform-summary{font-size:12px;color:var(--muted);margin:8px 0;line-height:1.6;overflow-wrap:anywhere}@media(max-width:600px){.uniform-grid{grid-template-columns:1fr}}
 
 .goal-detail{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}.goal-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 14px}
+
+.cloud-login{max-width:460px;margin:36px auto;padding:0 14px}.cloud-login form{display:grid;gap:12px}.cloud-login input{width:100%}.cloud-login #login-error:empty{display:none}#cloud-status{overflow-wrap:anywhere}
