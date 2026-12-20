@@ -26,6 +26,9 @@ function errorText(e){
  if(msg.includes('DELETE_HAS_REFERENCES'))return '関連する大会・試合・役員・評価等のデータが残っているため削除できません。最新データをご確認ください。';
  if(msg.includes('DELETE_GAME_LOCKED'))return '公開済み・アポイント済みの試合は削除できません。仮登録に戻し、役員の割当を解除してください。';
  if(msg.includes('MASTER_NOT_FOUND'))return '対象データが見つかりません。最新データを取得してください。';
+ if(msg.includes('COURT_PM_DUPLICATE'))return '同日に同じPMを複数コートに配置できません。';
+ if(msg.includes('COURT_PM_IN_USE'))return '配置済みPMは先にアポイントで配置を解除してください。';
+ if(msg.includes('INVALID_COURT_PM'))return 'PM、日付、コートの組み合わせを確認してください。';
  if(msg.includes('INVALID_PM'))return 'PMは重複なしの最大4名です。競技役員マスターの登録区分も確認してください。';
  if(msg.includes('VERSION_CONFLICT'))return '別の端末でデータが更新されています。再取得してから入力し直してください。';
  if(msg.includes('ACCOUNT_NOT_LINKED'))return 'ログインできましたが、システム権限が未登録です。管理者に確認してください。';
@@ -33,7 +36,7 @@ function errorText(e){
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master'))return 'Ver.3.9のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.10のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
@@ -122,6 +125,21 @@ async function switchMode(next){
  }finally{cloudSwitching=false;$('#cloud-app').inert=false;}
 }
 $('#mode-select').onchange=e=>switchMode(e.target.value);
+window.cloudSaveCourtPMs=async(tid,assignments)=>{
+ if(!cloudReady||!['admin','um'].includes(cloudProfile?.role)||cloudSwitching||cloudRefreshing)return false;
+ cloudRefreshing=true;$('#cloud-app').inert=true;
+ try{
+  if(!await window.cloudFlush()||window.cloudPending())throw Error('未保存のデータがあります。保存後に再度実行してください。');
+  const t=tour(tid),key=recordKey('tournaments',tid),version=cloudVersions.get(key);
+  if(!t||!Number.isSafeInteger(version)||version<1)throw Error('大会マスターを確認してください。');
+  cloudStatus('PM配置を保存中…');
+  const result=await rpc('hockey_set_court_pms',{tournament_id:tid,assignments,expected_version:version,requested_role:cloudProfile.role});
+  if(result?.key!==tid||!Array.isArray(result.assignments)||!Number.isSafeInteger(Number(result.version)))throw Error('保存結果を確認できません。最新データを取得してください。');
+  t.courtPMs=result.assignments;cloudVersions.set(key,Number(result.version));cloudBase.set(key,stable(t));
+  renderAppointments();cloudStatus('クラウド保存済み');toast('PM配置を保存しました');return true;
+ }catch(e){const msg=errorText(e);cloudStatus('PM配置を保存できません：'+msg);toast(msg);return false}
+ finally{cloudRefreshing=false;$('#cloud-app').inert=false}
+};
 window.cloudDeleteMaster=async(kind,id)=>{
  if(!cloudReady||cloudProfile?.role!=='admin'||cloudSwitching||cloudRefreshing||!deletableMasterKinds.includes(kind))return false;
  cloudRefreshing=true;$('#cloud-app').inert=true;
