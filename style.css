@@ -99,3 +99,13 @@ table.matrix{border-collapse:collapse;width:100%;min-width:320px;font-size:12px;
  .apo-compact .apo-td{min-height:7mm}
  .apo-compact .apo-page{margin-top:.5mm;font-size:7pt}
 }
+
+/* Kana sits directly above the role's name, including compact six-game sheets. */
+@media print{
+ .apo-role{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:center;gap:.4mm;line-height:1.12}
+ .apo-kana{display:block;text-align:center;overflow-wrap:anywhere;max-width:100%;line-height:1.12}
+ .apo-name-line{display:block;text-align:center;max-width:100%;overflow-wrap:anywhere}
+ .apo-role-tag{margin-right:.6mm}
+ .apo-compact .apo-role{gap:.2mm}
+ .apo-compact .apo-kana{font-size:6.5pt}
+}
