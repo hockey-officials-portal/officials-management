@@ -2,7 +2,7 @@
    No credentials, tokens or assessment data are written to persistent browser storage. */
 const CLOUD_URL='https://csnrvuxashsdzlqlwava.supabase.co';
 const CLOUD_KEY='sb_publishable_DyVIl2pfVSBr2PNitAlXjQ_AViB9WcP';
-let cloudSession=null, cloudProfile=null, cloudBase=new Map(), cloudVersions=new Map(), cloudTimer=null, cloudSaving=null, cloudError='', cloudReady=false, cloudGeneration=0;
+let cloudSession=null, cloudProfile=null, cloudBase=new Map(), cloudVersions=new Map(), cloudTimer=null, cloudSaving=null, cloudError='', cloudReady=false, cloudGeneration=0, cloudSwitching=false, cloudRefreshing=false;
 const recordKey=(kind,key)=>kind+'|'+key;
 const clone=x=>JSON.parse(JSON.stringify(x));
 function stable(x){if(Array.isArray(x))return '['+x.map(stable).join(',')+']';if(x&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stable(x[k])).join(',')+'}';return JSON.stringify(x)}
@@ -27,6 +27,8 @@ function errorText(e){
  if(msg.includes('OFFICIAL_INACTIVE'))return '競技役員マスターが未登録または非アクティブです。';
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
+ if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode'))return 'Ver.3.7のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
@@ -41,9 +43,18 @@ async function request(path,body,token=cloudSession?.access_token){
 function acceptSession(data){if(!data?.access_token||!data?.refresh_token)throw Error('ログイン情報を取得できません');cloudSession={access_token:data.access_token,refresh_token:data.refresh_token,expires:Date.now()+(data.expires_in||3600)*1000}}
 async function validSession(){if(!cloudSession)throw Error('再ログインしてください');if(Date.now()>cloudSession.expires-60000)acceptSession(await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:cloudSession.refresh_token},null))}
 async function rpc(name,body={}){await validSession();return request('/rest/v1/rpc/'+name,body)}
+const modeLabels={admin:'管理者',chief:'審判部長',um:'UM',umpire:'アンパイア'};
+function clearModeDom(){
+ for(const id of ['dashboard','master','official-master','appointments','match-picker','tournament-review','approval','analytics','promotion','mypage','tournament-goals','my-game-review','history-list','print-report','active-game-banner','match-fields','match-label','ump-tabs','q-tabs','memo-title','memo-count','event-list','event-time','review-tabs','review-memos','ratings','summary-fields','score-info','api-preview'])$('#'+id).innerHTML='';
+ for(const id of ['quarter-note','event-note','remaining-code','search'])$('#'+id).value='';
+ $('#score').textContent='—';$('#important').checked=false;
+ q=0;u=0;editing=null;cat=categories[0];kind=kinds[2];
+}
 function rehydrate(snapshot){
  if(!snapshot||!['admin','chief','um','umpire'].includes(snapshot.role)||!Array.isArray(snapshot.rows))throw Error('データ形式が不正です');
- const existing=state.active,oldTid=currentTid,oldView=view,wasReady=cloudReady;
+ const changedMode=cloudReady&&snapshot.role!==mode;
+ const existing=state.active,oldTid=currentTid,oldView=view,wasReady=cloudReady&&!changedMode;
+ if(cloudReady)clearModeDom();
  const m=fresh();state={theme:state.theme||'light',matches:[],management:emptyManagement(),active:m.id};
  cloudVersions.clear();
  for(const r of snapshot.rows){
@@ -56,14 +67,20 @@ function rehydrate(snapshot){
  for(const match of state.matches)migrate(match);
  if(!state.matches.length)state.matches.push(m);
  state.active=state.matches.some(x=>x.id===existing)?existing:state.matches[0].id;
- mode=snapshot.role;actor=snapshot.official||'';cloudProfile={role:mode,official:actor};
+ mode=snapshot.role;actor=snapshot.official||'';
+ const availableModes=Array.isArray(snapshot.availableModes)?[...new Set(snapshot.availableModes.filter(x=>['um','umpire','admin','chief'].includes(x)))]:[mode];
+ if(!availableModes.includes(mode))availableModes.push(mode);
+ cloudProfile={role:mode,official:actor,availableModes};
  currentTid=tour(oldTid)?oldTid:db().tournaments[0]?.id;
  selectedGame='';draftUniforms=null;draftSlots=blankSlots();editMasterId='';
  reportPerson=activeUmp()[0]?.id||'';analyticsPerson=reportPerson;promotionPerson=reportPerson;
  cloudBase=new Map(cloudRecords().map(r=>[recordKey(r.kind,r.key),stable(r.body)]));
  cloudReady=true;cloudError='';
  $('#cloud-login').hidden=true;$('#cloud-app').hidden=false;
- $('#login-role').textContent=({admin:'管理者',chief:'審判部長',um:'UM',umpire:'アンパイア'})[mode]+(actor?' / '+oname(actor):'');
+ $('#login-role').textContent=modeLabels[mode]+'モード'+(actor?' / '+oname(actor):'');
+ $('#mode-switch-wrap').hidden=availableModes.length<2;
+ $('#mode-select').innerHTML=opt(availableModes.map(id=>({id,name:modeLabels[id]})),mode);
+ $('#mode-select').value=mode;
  $('#cloud-seed').hidden=mode!=='admin'||db().tournaments.length>0||db().officials.length>0||db().teams.length>0;
  $('#demo-role').disabled=true;$('#demo-person').disabled=true;
  theme();refreshPortal();
@@ -74,7 +91,32 @@ function rehydrate(snapshot){
  $('#new-match').hidden=true;$('#import-json').hidden=true;$('#import-json').onclick=null;$('#import-file').onchange=null;$('#management-restore').hidden=true;$('#management-restore').onclick=null;$('#preview-api').hidden=true;$('#api-preview').hidden=true;
  $('#cloud-retry').hidden=true;cloudStatus('クラウド取得済み');
 }
-async function cloudLoad(){const snapshot=await rpc('hockey_load');rehydrate(snapshot)}
+async function cloudLoad(requested=cloudProfile?.role||null){
+ const snapshot=await rpc('hockey_load_mode',{requested_role:requested});
+ if(requested&&snapshot?.role!==requested)throw Error('FORBIDDEN_MODE');
+ rehydrate(snapshot);
+}
+async function switchMode(next){
+ const previous=cloudProfile?.role;
+ if(!cloudReady||cloudSwitching||cloudRefreshing||next===previous||!cloudProfile?.availableModes.includes(next)){
+  $('#mode-select').value=previous||'';return false;
+ }
+ if(!confirm(modeLabels[next]+'モードに切り替えます。入力中で未登録の項目は破棄されます。よろしいですか？')){
+  $('#mode-select').value=previous;return false;
+ }
+ cloudSwitching=true;$('#cloud-app').inert=true;
+ try{
+  if(!await window.cloudFlush()||cloudPending())throw Error('未保存のデータがあります。保存完了後に切り替えてください。');
+  cloudStatus('利用モードを切替中…');
+  await cloudLoad(next);
+  return true;
+ }catch(e){
+  $('#mode-select').value=cloudProfile?.role||previous;
+  if(!cloudError)cloudStatus('切替失敗：'+errorText(e));
+  toast(errorText(e));return false;
+ }finally{cloudSwitching=false;$('#cloud-app').inert=false;}
+}
+$('#mode-select').onchange=e=>switchMode(e.target.value);
 window.cloudPending=()=>cloudReady&&cloudDiff().length>0;
 window.cloudQueue=()=>{
  if(!cloudReady)return;
@@ -89,14 +131,14 @@ window.cloudFlush=async()=>{
  if(cloudSaving)return cloudSaving;
  if(cloudError){cloudStatus('未保存・要確認');return false}
  if(!cloudDiff().length){cloudStatus('クラウド保存済み');return true}
- const generation=cloudGeneration;
+ const generation=cloudGeneration,saveRole=cloudProfile.role;
  cloudSaving=(async()=>{
   try{
    let diff;
    while((diff=cloudDiff()).length){
     cloudStatus('クラウド保存中…');
     const batch=diff.slice(0,100);
-    const result=await rpc('hockey_save',{changes:batch});
+    const result=await rpc('hockey_save_mode',{changes:batch,requested_role:saveRole});
     if(generation!==cloudGeneration)return false;
     if(!Array.isArray(result)||result.length!==batch.length)throw Error('保存結果を確認できません');
     for(const r of result){
@@ -119,12 +161,17 @@ $('#cloud-login-form').onsubmit=async e=>{
 };
 $('#cloud-retry').onclick=async()=>{if(cloudSaving)await cloudSaving;cloudError='';await window.cloudFlush()};
 $('#cloud-refresh').onclick=async()=>{
+ if(cloudSwitching||cloudRefreshing)return;
+ cloudRefreshing=true;$('#cloud-app').inert=true;
+ try{
  const ok=await window.cloudFlush();
  if(!ok&&cloudDiff().length&&!confirm('未保存の変更を破棄して、クラウドの最新データを取得しますか？'))return;
  if(!cloudError&&!confirm('最新データを取得します。画面で編集中の未登録項目は破棄されます。よろしいですか？'))return;
  try{await cloudLoad()}catch(e){cloudStatus('取得失敗：'+errorText(e))}
+ }finally{cloudRefreshing=false;$('#cloud-app').inert=false}
 };
 $('#cloud-logout').onclick=async()=>{
+ if(cloudSwitching||cloudRefreshing)return;
  const ok=await window.cloudFlush();
  if(!ok&&cloudDiff().length&&!confirm('未保存の変更を破棄してログアウトしますか？'))return;
  ++cloudGeneration;clearTimeout(cloudTimer);cloudReady=false;
