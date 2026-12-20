@@ -137,7 +137,7 @@ table.matrix{border-collapse:collapse;width:100%;min-width:320px;font-size:12px;
 <body>
 <header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="9" fill="#d9f57c"/><path d="M10 14h10l6-5v16h-9a7 7 0 0 1-7-7z" fill="none" stroke="#163d38" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 18h5" stroke="#163d38" stroke-width="2"/></svg><div><strong>OFFICIALS <span>PORTAL</span></strong><small>OFFICIALS MANAGEMENT</small></div></div><button id="theme" class="headbtn" aria-label="表示モード切替">◐</button></header>
 <section class="cloud-login" id="cloud-login"><div class="panel"><h1>競技役員管理ポータル</h1><p>登録済みアカウントでログインしてください。</p><form id="cloud-login-form"><label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label><label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label><button id="login-submit" class="primary" type="submit">ログイン</button></form><button id="forgot-password" type="button">パスワードを忘れた方</button><form id="password-setup" hidden><label>新しいパスワード（12文字以上）<input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label><label>新しいパスワード（確認）<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required></label><button id="password-submit" type="submit" class="primary">パスワードを登録</button></form><p id="login-error" role="alert" class="notice"></p><p class="muted">試験運用版・架空データ専用</p></div></section><main id="cloud-app" hidden>
-<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.11</strong></p></div><span class="pill" id="storage-status">Ver.3.11</span></div>
+<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.12</strong></p></div><span class="pill" id="storage-status">Ver.3.12</span></div>
 <div id="notice" class="notice">Supabase連携試験版。実名・実際の評価は権限テスト完了まで登録しないでください。</div>
 <div id="startup-warning" class="notice" role="alert">読み込み中です。この表示が消えない場合は、通信環境を確認しページを再読み込みしてください。</div><noscript><div class="notice">JavaScriptを有効にして再読み込みしてください。</div></noscript><div class="panel"><div class="sectionhead"><strong id="login-role"></strong><button id="cloud-logout">ログアウト</button></div><p id="cloud-status" aria-live="polite">ログイン後に取得します</p><div class="row wrap"><button id="cloud-refresh">最新データを取得</button><button id="cloud-retry" hidden>保存を再試行</button><button id="cloud-seed" hidden>架空データを登録</button></div></div><div class="panel portalbar"><label id="mode-switch-wrap" hidden>利用モード<select id="mode-select" aria-label="利用モード"></select></label><label hidden>利用者モード（認証済）<select id="demo-role"><option value="admin">管理者</option><option value="um">UM</option><option value="chief">審判部長</option><option value="umpire">アンパイア本人</option></select></label><label id="demo-person-wrap" hidden>利用者<select id="demo-person"></select></label><label>対象大会<select id="current-tournament"></select></label></div>
 <nav class="nav mainnav" aria-label="画面切替">
@@ -367,7 +367,7 @@ const stateLabel=s=>({draft:'仮登録',published:'公開済み',submitted:'承�
 const gameTitle=g=>'Game '+g.number+'　'+tname(g.teamA)+' vs '+tname(g.teamB);
 function mgSave(){persist(false)}
 function mgNotice(s){if(/保存しました|登録しました|公開しました|提出しました|承認しました|差戻ししました/.test(s)&&window.cloudPending?.())toast('送信待ちです。画面上部で保存完了を確認してください');else toast(s)}
-const roleViews={guest:[],admin:['dashboard','master','official-master','account-admin','appointments','match-picker','live','review','history','tournament-review','analytics','promotion','approval','mypage'],um:['dashboard','appointments','match-picker','live','review','history','tournament-review','analytics'],official:['technical-page'],chief:['dashboard','approval','analytics','promotion'],umpire:['dashboard','tournament-goals','my-game-review','mypage']};
+const roleViews={guest:[],admin:['dashboard','master','official-master','account-admin','appointments','match-picker','live','review','history','tournament-review','analytics','promotion','approval','mypage'],um:['dashboard','master','appointments','match-picker','live','review','history','tournament-review','analytics'],official:['technical-page'],chief:['dashboard','approval','analytics','promotion'],umpire:['dashboard','tournament-goals','my-game-review','mypage']};
 window.visibleMatch=m=>!!m?.appointmentId&&(mode==='admin'||mode==='um'&&game(m.appointmentId)?.slots.um===actor);
 const feedbackLocked=m=>['submitted','approved','published'].includes(m?.approval);
 const isAssignedForFeedback=g=>!!g&&(mode==='admin'||mode==='um'&&g.slots?.um===actor);
@@ -482,13 +482,17 @@ async function requestMasterDelete(kind,id){
  return window.cloudDeleteMaster?.(kind,id);
 }
 function renderMaster(){
- const rows=masterTab==='games'?gamesFor():db()[masterTab],record=rows.find(x=>x.id===editMasterId)||{},f=[];let extra='';
- const locked=masterTab==='games'&&record.id&&(getLinked(record)||record.status==='published');
+ if(mode==='um'){
+  if(!['tournaments','games'].includes(masterTab))masterTab='tournaments';
+  if(masterTab==='tournaments')editMasterId=currentTid||'';
+ }
+ const rows=masterTab==='games'?gamesFor():masterTab==='tournaments'&&mode==='um'?db().tournaments.filter(t=>t.id===currentTid):db()[masterTab],record=rows.find(x=>x.id===editMasterId)||{},f=[];let extra='';
+ const locked=masterTab==='games'&&record.id&&(gameHasFeedback(record)||record.status==='published');
  if(masterTab==='tournaments'){
   f.push(inputField('mt-name','大会名',record.name),inputField('mt-year','年度',record.year||'2026','number'),inputField('mt-cat','カテゴリ',record.category),inputField('mt-start','開始日',record.start,'date'),inputField('mt-end','終了日',record.end,'date'),selectField('mt-grade','最低UMP資格',Object.keys(rank).map(id=>({id,name:id+'級'})),record.minGrade||'B'));
-  for(let i=0;i<maxPM;i++)f.push(selectField('mt-pm-'+(i+1),'PM '+(i+1)+'（最大4名）',tournamentStaffCandidates(record,'PM'),tournamentPMs(record)[i],'未設定'));
-  f.push(selectField('mt-tdId','TD（競技役員マスター）',tournamentStaffCandidates(record,'TD'),record.tdId,'未設定'));
-  extra='<label class="venue-field">会場（複数登録可・1行に1会場）<textarea id="mt-venues" rows="3" placeholder="第1会場&#10;第2会場">'+esc((record.venues||[]).join('\n'))+'</textarea></label><label class="venue-field">種別（1行に1種類。試合マスターで選択）<textarea id="mt-categories" rows="3" placeholder="男子&#10;女子">'+esc(eventKinds(record).join('\n'))+'</textarea></label>'+memberGroups.map(([key,label,type])=>'<fieldset class="master-fieldset"><legend>'+label+'</legend><div class="relation-grid">'+db().officials.filter(p=>hasRole(p,type)&&(p.active||(record[key]||[]).includes(p.id))).map(p=>'<label class="relation-item"><input type="checkbox" data-member="'+key+'" value="'+esc(p.id)+'" '+((record[key]||[]).includes(p.id)?'checked':'')+'> '+esc(p.name+(p.active?'':'（非アクティブ）'))+'</label>').join('')+'</div></fieldset>').join('');
+  if(mode!=='um')for(let i=0;i<maxPM;i++)f.push(selectField('mt-pm-'+(i+1),'PM '+(i+1)+'（最大4名）',tournamentStaffCandidates(record,'PM'),tournamentPMs(record)[i],'未設定'));
+  if(mode!=='um')f.push(selectField('mt-tdId','TD（競技役員マスター）',tournamentStaffCandidates(record,'TD'),record.tdId,'未設定'));
+  extra='<label class="venue-field">会場（複数登録可・1行に1会場）<textarea id="mt-venues" rows="3" placeholder="第1会場&#10;第2会場">'+esc((record.venues||[]).join('\n'))+'</textarea></label><label class="venue-field">種別（1行に1種類。試合マスターで選択）<textarea id="mt-categories" rows="3" placeholder="男子&#10;女子">'+esc(eventKinds(record).join('\n'))+'</textarea></label>'+(mode==='um'?'<p class="muted">参加役員・担当UM・PM・TDの登録は管理者が行います。PMのコート配置はアポイントで変更できます。</p>':memberGroups.map(([key,label,type])=>'<fieldset class="master-fieldset"><legend>'+label+'</legend><div class="relation-grid">'+db().officials.filter(p=>hasRole(p,type)&&(p.active||(record[key]||[]).includes(p.id))).map(p=>'<label class="relation-item"><input type="checkbox" data-member="'+key+'" value="'+esc(p.id)+'" '+((record[key]||[]).includes(p.id)?'checked':'')+'> '+esc(p.name+(p.active?'':'（非アクティブ）'))+'</label>').join('')+'</div></fieldset>').join(''));
  }
  if(masterTab==='teams'){f.push(inputField('mt-name','チーム名',record.name));extra=uniformFields(record)}
  if(masterTab==='officials'){
@@ -504,7 +508,7 @@ function renderMaster(){
  }
  const standalone=masterTab==='officials';
  $(standalone?'#master':'#official-master').innerHTML='';
- $(standalone?'#official-master':'#master').innerHTML='<div class="panel"><h2>'+(standalone?'競技役員マスター':'大会・チーム・試合マスター')+'</h2>'+(standalone?'<p class="muted">全大会共通の役員情報です。大会マスターで参加役員を選択します。</p>':'<div class="chips">'+Object.keys(masterNames).filter(k=>k!=='officials').map(k=>'<button data-mastertab="'+k+'" class="'+(k===masterTab?'active':'')+'">'+masterNames[k]+'</button>').join('')+'</div>')+'<h3>'+(editMasterId?'編集':'新規登録')+'：'+masterNames[masterTab]+'</h3><div class="subgrid">'+f.join('')+'</div>'+extra+'<div class="formactions"><button id="master-clear">新規</button><button id="master-save" class="primary">保存</button></div></div><div class="panel"><h2>登録済み'+masterNames[masterTab]+'</h2><p class="muted">未使用のデータのみ削除できます。関連するデータがある場合は削除できません。</p>'+rows.map(r=>'<div class="listrow"><h3>'+esc(masterTab==='games'?gameTitle(r):r.name)+'</h3><small>'+masterRowDetail(r)+'</small><div class="row"><button data-masteredit="'+esc(r.id)+'">編集</button><button class="danger-outline" data-masterdelete="'+esc(r.id)+'">削除</button>'+(masterTab==='games'?'<button data-appt="'+esc(r.id)+'">アポイント</button>':'')+'</div></div>').join('')+'</div>';
+ $(standalone?'#official-master':'#master').innerHTML='<div class="panel"><h2>'+(standalone?'競技役員マスター':'大会・チーム・試合マスター')+'</h2>'+(standalone?'<p class="muted">全大会共通の役員情報です。大会マスターで参加役員を選択します。</p>':'<div class="chips">'+Object.keys(masterNames).filter(k=>k!=='officials'&&(mode!=='um'||['tournaments','games'].includes(k))).map(k=>'<button data-mastertab="'+k+'" class="'+(k===masterTab?'active':'')+'">'+masterNames[k]+'</button>').join('')+'</div>')+'<h3>'+(editMasterId?'編集':'新規登録')+'：'+masterNames[masterTab]+'</h3><div class="subgrid">'+f.join('')+'</div>'+extra+'<div class="formactions">'+(mode==='um'&&masterTab==='tournaments'?'':'<button id="master-clear">新規</button>')+'<button id="master-save" class="primary">保存</button></div></div><div class="panel"><h2>登録済み'+masterNames[masterTab]+'</h2><p class="muted">'+(mode==='um'?'担当大会のみ編集できます。削除は管理者に依頼してください。':'未使用のデータのみ削除できます。関連するデータがある場合は削除できません。')+'</p>'+rows.map(r=>'<div class="listrow"><h3>'+esc(masterTab==='games'?gameTitle(r):r.name)+'</h3><small>'+masterRowDetail(r)+'</small><div class="row"><button data-masteredit="'+esc(r.id)+'">編集</button>'+(mode==='admin'?'<button class="danger-outline" data-masterdelete="'+esc(r.id)+'">削除</button>':'')+(masterTab==='games'?'<button data-appt="'+esc(r.id)+'">アポイント</button>':'')+'</div></div>').join('')+'</div>';
  if(masterTab==='officials'){
   const pref=$('#mt-prefecture'),block=$('#mt-block');
   block.disabled=true;
@@ -515,20 +519,26 @@ function renderMaster(){
   if(!noGrade(type)){const grade=$('#mt-grade-'+type);const sync=()=>{grade.disabled=!cb.checked};cb.onchange=sync;sync()}
  }
  if(locked)for(const id of ['number','date','time','duration','teamA','teamB','stage'])$('#mt-'+id).disabled=true;
- $$('[data-mastertab]').forEach(b=>b.onclick=()=>{masterTab=b.dataset.mastertab;editMasterId='';renderMaster()});$$('[data-masteredit]').forEach(b=>b.onclick=()=>{editMasterId=b.dataset.masteredit;renderMaster();window.scrollTo({top:0})});$$('[data-masterdelete]').forEach(b=>b.onclick=()=>requestMasterDelete(masterTab,b.dataset.masterdelete));$('#master-clear').onclick=()=>{editMasterId='';renderMaster()};$('#master-save').onclick=saveMaster;bindCommon();
+ $$('[data-mastertab]').forEach(b=>b.onclick=()=>{masterTab=b.dataset.mastertab;editMasterId='';renderMaster()});$$('[data-masteredit]').forEach(b=>b.onclick=()=>{editMasterId=b.dataset.masteredit;renderMaster();window.scrollTo({top:0})});$$('[data-masterdelete]').forEach(b=>b.onclick=()=>requestMasterDelete(masterTab,b.dataset.masterdelete));if($('#master-clear'))$('#master-clear').onclick=()=>{editMasterId='';renderMaster()};$('#master-save').onclick=saveMaster;bindCommon();
 }
 function saveMaster(){
  const old=db()[masterTab].find(x=>x.id===editMasterId),id=old?.id||uid();let r;
+ if(mode==='um'&&(!tour(currentTid)||!['tournaments','games'].includes(masterTab)||masterTab==='tournaments'&&old?.id!==currentTid||masterTab==='games'&&old&&old.tid!==currentTid))return mgNotice('担当大会のみ編集できます');
+ if(mode!=='admin'&&mode!=='um')return mgNotice('編集権限がありません');
  if(masterTab==='tournaments'){
-  const pmIds=selectedPMs(),pmError=validatePMs(pmIds,old);if(pmError)return mgNotice(pmError);
+  const pmIds=mode==='um'?tournamentPMs(old):selectedPMs(),pmError=validatePMs(pmIds,old);if(pmError)return mgNotice(pmError);
   if(tournamentCourtPMs(old).some(x=>!pmIds.includes(x.pmId)))return mgNotice('コートに配置済みのPMは先にアポイントで配置を解除してください。');
-  r={id,name:fieldValue('mt-name'),year:fieldValue('mt-year'),category:fieldValue('mt-cat'),start:fieldValue('mt-start'),end:fieldValue('mt-end'),minGrade:fieldValue('mt-grade'),venues:normalizeVenues($('#mt-venues').value),categories:normalizeVenues($('#mt-categories').value),pmIds,pmId:pmIds[0]||'',tdId:fieldValue('mt-tdId'),...Object.fromEntries(memberGroups.map(([key])=>[key,$$('[data-member='+key+']:checked').map(e=>e.value)]))};
+  r={id,name:fieldValue('mt-name'),year:fieldValue('mt-year'),category:fieldValue('mt-cat'),start:fieldValue('mt-start'),end:fieldValue('mt-end'),minGrade:fieldValue('mt-grade'),venues:normalizeVenues($('#mt-venues').value),categories:normalizeVenues($('#mt-categories').value),pmIds,pmId:pmIds[0]||'',tdId:mode==='um'?old.tdId:fieldValue('mt-tdId'),...Object.fromEntries(memberGroups.map(([key])=>[key,mode==='um'?(old[key]||[]):$$('[data-member='+key+']:checked').map(e=>e.value)]))};
   if(r.tdId&&r.tdId!==old?.tdId&&(!official(r.tdId)?.active||!hasRole(official(r.tdId),'TD')))return mgNotice('TD区分を持つ競技役員を選択してください');
   if(old&&db().games.some(g=>g.tid===id&&mgRoles.some(k=>g.slots[k]&&!r[memberKey(slotType(k))].includes(g.slots[k]))))return mgNotice('アポイント済みの役員は参加登録から外せません');
   if(!r.name||!r.year||!r.start||!r.end||r.start>r.end)return mgNotice('大会名・年度・日程を確認してください');
   if(!r.categories.length)return mgNotice('大会の種別を1種類以上登録してください');
   if(old&&db().games.some(g=>g.tid===id&&g.category&&!r.categories.includes(g.category)))return mgNotice('試合に選択済みの種別は削除できません。先に試合マスターで種別を変更してください。');
   if(old&&db().games.some(g=>g.tid===id&&g.venue&&!r.venues.includes(g.venue)))return mgNotice('試合に設定済みの会場は削除できません。先に試合の会場を変更してください。');
+  if(mode==='um'){
+   if(db().games.some(g=>g.tid===id&&(g.date<r.start||g.date>r.end)))return mgNotice('登録済み試合を含む大会期間を設定してください');
+   r=Object.fromEntries(['id','name','year','category','start','end','minGrade','venues','categories'].map(k=>[k,r[k]]));
+  }
  }
  if(masterTab==='teams'){
   r={id,name:fieldValue('mt-name'),uniforms:[0,1].map(i=>Object.fromEntries(uniformParts.map(([k])=>[k,fieldValue('mt-uniform-'+i+'-'+k)])))};
@@ -546,7 +556,7 @@ function saveMaster(){
   if(!tour(currentTid))return mgNotice('大会を先に登録してください');const venues=tour(currentTid)?.venues||[],venue=fieldValue('mt-venue'),category=fieldValue('mt-game-category');
   if(!eventKinds(tour(currentTid)).includes(category))return mgNotice('大会マスターに登録した種別を選択してください');
   if(venues.length&&!venues.includes(venue))return mgNotice('大会マスターの会場を選択してください');
-  if(old&&(getLinked(old)||old.status==='published'))r={...old,venue,category};
+  if(old&&(gameHasFeedback(old)||old.status==='published'))r={...old,venue,category};
   else{
    r={...old,id,tid:currentTid,number:fieldValue('mt-number'),date:fieldValue('mt-date'),time:fieldValue('mt-time'),duration:Number(fieldValue('mt-duration')),teamA:fieldValue('mt-teamA'),teamB:fieldValue('mt-teamB'),stage:fieldValue('mt-stage'),venue,category,slots:old?.slots||blankSlots(),status:'draft',revision:old?.revision||0};
    if(!r.number||!r.date||!r.time||!r.teamA||!r.teamB||r.teamA===r.teamB||!Number.isInteger(r.duration)||r.duration<1||r.date<tour(currentTid).start||r.date>tour(currentTid).end||!stageList.includes(r.stage))return mgNotice('試合情報・大会期間・チームを確認してください');
@@ -556,10 +566,11 @@ function saveMaster(){
  if(masterTab==='games')r.uniformSelection=normalizeGameUniforms(r);
  if(old)Object.assign(old,r);else db()[masterTab].push(r);
  if(masterTab==='officials')delete (old||r).affiliation;
- if(masterTab==='tournaments'&&r.venues.length===1)for(const g of db().games.filter(g=>g.tid===id&&!g.venue))g.venue=r.venues[0];
+ if(mode==='admin'&&masterTab==='tournaments'&&r.venues.length===1)for(const g of db().games.filter(g=>g.tid===id&&!g.venue))g.venue=r.venues[0];
  mgSave('マスター保存',masterNames[masterTab]);editMasterId='';refreshPortal();renderMaster();mgNotice('登録しました');
 }
-const canEditAppointment=g=>!!g&&(mode==='admin'||mode==='um'&&(g.slots?.um===actor||(!g.slots?.um&&(tour(g.tid)?.ums||[]).includes(actor))));
+const canEditAppointment=g=>!!g&&(mode==='admin'||mode==='um'&&!!tour(g.tid));
+const gameHasFeedback=g=>!!g&&(!!g._hasFeedback||!!getLinked(g));
 function chooseGame(id){if(!canEditAppointment(game(id)))return mgNotice('担当外の試合は閲覧のみ可能です');selectedGame=id;draftSlots={...game(id).slots};draftUniforms=normalizeGameUniforms(game(id));renderAppointments()}
 function recommendation(g){const list=tournamentCandidates(g.tid,'UMP').filter(x=>(rank[roleGrade(x,'UMP')]||0)>=(rank[tour(g.tid).minGrade]||0));let best=null;for(const a of list)for(const b of list){if(a.id===b.id)continue;const slots={...draftSlots,ump1:a.id,ump2:b.id};const c=checks(g,slots);if(c.errors.length)continue;const records=scopedGames('tournament',g.tid);const score=c.warnings.length*20+countPair(a.id,b.id,records,g.id)*5+[a.id,b.id].reduce((n,id)=>n+records.filter(x=>x.id!==g.id&&onField(x,id)).length+countTeam(id,g.teamA,records,g.id)*2+countTeam(id,g.teamB,records,g.id)*2,0);if(!best||score<best.score)best={slots,score}}return best}
 function teamUniformOptions(t,source){return ['<option value="">未選択</option>',...['1','2'].map((v,i)=>'<option value="'+v+'" '+(source===v?'selected':'')+'>第'+v+'セット（'+esc(t?.uniforms?.[i]?.shirt||'シャツ色未入力')+'）</option>'),'<option value="custom" '+(source==='custom'?'selected':'')+'>個別入力</option>'].join('')}
@@ -572,7 +583,7 @@ function uniformPartOptions(u,t,k){
  }).join('');
 }
 function uniformPartFields(u,t,side){return uniformParts.map(([k,l])=>'<label>'+l+'<select id="uniform-'+side+'-'+k+'" '+(u.source==='custom'?'':'disabled')+'>'+uniformPartOptions(u,t,k)+'</select></label>').join('')}
-function apptUniformEditor(g){return '<div class="divider"></div><h3>チームユニフォーム</h3><p class="muted">第1・第2セットを一括選択、または個別入力で各部位のセットを選択してください。</p><div class="uniform-grid">'+uniformSides.map(side=>{const u=draftUniforms[side],t=team(g['team'+side]);return '<fieldset class="master-fieldset uniform-card"><legend>'+esc(tname(g['team'+side]))+'</legend><label>使用セット<select id="uniform-set-'+side+'">'+teamUniformOptions(t,u.source)+'</select></label><div class="subgrid" id="uniform-parts-'+side+'">'+uniformPartFields(u,t,side)+'</div></fieldset>'}).join('')+'</div>'+(getLinked(g)?'<p class="muted">評価作成済みの試合は、役員の割当てを変更せずにユニフォームのみ保存できます。</p><div class="formactions"><button id="save-uniform-only" class="primary">ユニフォームのみ保存</button></div>':'')}
+function apptUniformEditor(g){return '<div class="divider"></div><h3>チームユニフォーム</h3><p class="muted">第1・第2セットを一括選択、または個別入力で各部位のセットを選択してください。</p><div class="uniform-grid">'+uniformSides.map(side=>{const u=draftUniforms[side],t=team(g['team'+side]);return '<fieldset class="master-fieldset uniform-card"><legend>'+esc(tname(g['team'+side]))+'</legend><label>使用セット<select id="uniform-set-'+side+'">'+teamUniformOptions(t,u.source)+'</select></label><div class="subgrid" id="uniform-parts-'+side+'">'+uniformPartFields(u,t,side)+'</div></fieldset>'}).join('')+'</div>'+(gameHasFeedback(g)?'<p class="muted">評価作成済みの試合は、役員の割当てを変更せずにユニフォームのみ保存できます。</p><div class="formactions"><button id="save-uniform-only" class="primary">ユニフォームのみ保存</button></div>':'')}
 function bindUniformEditor(g){
  for(const side of uniformSides){
   const sel=$('#uniform-set-'+side),t=team(g['team'+side]),u=draftUniforms[side];
@@ -580,10 +591,10 @@ function bindUniformEditor(g){
   sel.onchange=()=>{const value=sel.value;u.source=value;if(value==='1'||value==='2'){u.colors={...emptyUniform(),...(t?.uniforms?.[Number(value)-1]||{})};u.partSets=Object.fromEntries(uniformParts.map(([k])=>[k,value]))}else if(value===''){u.colors=emptyUniform();u.partSets=emptyUniform()}$('#uniform-parts-'+side).innerHTML=uniformPartFields(u,t,side);bindParts()};
   bindParts();
  }
- if(getLinked(g))$('#save-uniform-only').onclick=()=>saveUniformOnly(g);
+ if(gameHasFeedback(g))$('#save-uniform-only').onclick=()=>saveUniformOnly(g);
 }
 function committedUniforms(g){return normalizeGameUniforms({...g,uniformSelection:draftUniforms||g.uniformSelection})}
-function saveUniformOnly(g){if(mode==='um'&&g.slots.um!==actor)return mgNotice('担当外の試合は変更できません');g.uniformSelection=committedUniforms(g);g.updated=new Date().toISOString();mgSave('ユニフォーム保存',gameTitle(g));draftUniforms=normalizeGameUniforms(g);renderAppointments();mgNotice('ユニフォームを保存しました')}
+function saveUniformOnly(g){if(!canEditAppointment(g))return mgNotice('担当外の試合は変更できません');g.uniformSelection=committedUniforms(g);g.updated=new Date().toISOString();mgSave('ユニフォーム保存',gameTitle(g));draftUniforms=normalizeGameUniforms(g);renderAppointments();mgNotice('ユニフォームを保存しました')}
 function uniformDescription(g,side){const u=normalizeGameUniforms(g)[side];return uniformParts.map(([k,l])=>l+'：'+(u.colors[k]||'未設定')).join(' / ')}
 function hasUniform(g){return uniformSides.some(side=>Object.values(normalizeGameUniforms(g)[side].colors).some(Boolean))}
 function uniformPublicHtml(g){return hasUniform(g)?'<div class="uniform-summary">'+uniformSides.map(side=>'<div><strong>'+esc(tname(g['team'+side]))+'</strong>：'+esc(uniformDescription(g,side))+'</div>').join('')+'</div>':''}
@@ -624,16 +635,17 @@ async function saveCourtPMs(t,list){
  return window.cloudSaveCourtPMs?.(t.id,assignments);
 }
 function renderAppointments(){const list=gamesFor();if(!list.some(g=>g.id===selectedGame)){selectedGame=list.find(g=>g.status==='draft'&&canEditAppointment(g))?.id||list.find(canEditAppointment)?.id||'';draftSlots=selectedGame?{...game(selectedGame).slots}:blankSlots();draftUniforms=selectedGame?normalizeGameUniforms(game(selectedGame)):null}const picked=game(selectedGame),g=canEditAppointment(picked)?picked:null;if(g&&(!draftUniforms||uniformSides.some(side=>draftUniforms[side].teamId!==g['team'+side])))draftUniforms=normalizeGameUniforms(g);
- $('#appointments').innerHTML=courtPMPanel(tour(currentTid),list)+'<div class="panel"><div class="sectionhead"><h2>アポイント一覧</h2><div class="row wrap"><button id="appt-export">CSV</button><button id="appt-print">印刷 / PDF</button></div></div><div id="appt-print-options" hidden></div>'+list.map(x=>'<div class="appcard '+(x.id===selectedGame?'selected':'')+'"><div><strong>'+esc(gameTitle(x))+'</strong> '+badge(stateLabel(x.status),x.status==='published'?'ok':'warn')+'<div class="muted">'+esc([x.date+' '+x.time,x.venue||'会場未設定',gameKind(x)||'種別未設定',x.stage].join(' / '))+'</div><div class="muted">PM：'+esc(gamePMName(x))+'</div><div>'+appointmentRoles.map(k=>'<span class="rolechip">'+rolesText[k]+'：'+esc(apptName(x.slots[k]))+'</span>').join('')+'<span class="muted">担当UM：'+esc(apptName(x.slots.um))+'</span></div>'+uniformPublicHtml(x)+'</div>'+(canEditAppointment(x)?'<button data-select-game="'+x.id+'">選択</button>':'<small>閲覧のみ</small>')+'</div>').join('')+'</div>'+(g?'<div class="panel" id="appt-editor"><div class="sectionhead"><h2>'+esc(gameTitle(g))+'</h2>'+badge(stateLabel(g.status),g.status==='published'?'ok':'warn')+'</div><div class="muted">'+esc(g.date+' '+g.time+' / '+g.duration+'分 / '+(gameKind(g)||'種別未設定')+' / '+g.stage+(g.venue?' / '+g.venue:''))+'</div><p class="muted">コート担当PM：'+esc(gamePMName(g))+'</p>'+apptUniformEditor(g)+'<div class="divider"></div><h3>競技役員</h3><div class="subgrid">'+appointmentRoles.map(k=>selectField('slot-'+k,rolesText[k],kanaOptions(slotCandidates(g,k)),draftSlots[k],'未定')).join('')+'</div><div class="divider"></div>'+selectField('slot-um',rolesText.um,kanaOptions(slotCandidates(g,'um')),draftSlots.um,'未定')+'<div id="appt-warning"></div><div id="appt-comparison"></div><div class="formactions"><button id="suggest-pair">ペア候補提案</button><button id="save-appt">仮登録</button><button id="publish-appt" class="primary">確定・公開</button>'+(g.status==='published'?'<button id="open-linked-feedback" class="secondary">ゲーム評価へ</button>':'')+'</div><small>ドラッグした候補を各役割の欄にドロップすることもできます（PC）。スマートフォンは選択欄を利用してください。</small><div class="chips">'+db().officials.filter(p=>memberGroups.some(([,,type])=>tournamentCandidates(g.tid,type).some(o=>o.id===p.id))).map(p=>'<button draggable="true" data-drag-official="'+esc(p.id)+'">'+esc(personWithKana(p))+'　'+esc(officialRoleSummary(p))+'</button>').join('')+'</div></div>':'');
+ $('#appointments').innerHTML=courtPMPanel(tour(currentTid),list)+'<div class="panel"><div class="sectionhead"><h2>アポイント一覧</h2><div class="row wrap"><button id="appt-export">CSV</button><button id="appt-print">印刷 / PDF</button></div></div><div id="appt-print-options" hidden></div>'+list.map(x=>'<div class="appcard '+(x.id===selectedGame?'selected':'')+'"><div><strong>'+esc(gameTitle(x))+'</strong> '+badge(stateLabel(x.status),x.status==='published'?'ok':'warn')+'<div class="muted">'+esc([x.date+' '+x.time,x.venue||'会場未設定',gameKind(x)||'種別未設定',x.stage].join(' / '))+'</div><div class="muted">PM：'+esc(gamePMName(x))+'</div><div>'+appointmentRoles.map(k=>'<span class="rolechip">'+rolesText[k]+'：'+esc(apptName(x.slots[k]))+'</span>').join('')+'<span class="muted">担当UM：'+esc(apptName(x.slots.um))+'</span></div>'+uniformPublicHtml(x)+'</div>'+(canEditAppointment(x)?'<button data-select-game="'+x.id+'">選択</button>':'<small>閲覧のみ</small>')+'</div>').join('')+'</div>'+(g?'<div class="panel" id="appt-editor"><div class="sectionhead"><h2>'+esc(gameTitle(g))+'</h2>'+badge(stateLabel(g.status),g.status==='published'?'ok':'warn')+'</div><div class="muted">'+esc(g.date+' '+g.time+' / '+g.duration+'分 / '+(gameKind(g)||'種別未設定')+' / '+g.stage+(g.venue?' / '+g.venue:''))+'</div><p class="muted">コート担当PM：'+esc(gamePMName(g))+'</p>'+apptUniformEditor(g)+'<div class="divider"></div><h3>競技役員</h3><div class="subgrid">'+appointmentRoles.map(k=>selectField('slot-'+k,rolesText[k],kanaOptions(slotCandidates(g,k)),draftSlots[k],'未定')).join('')+'</div><div class="divider"></div>'+selectField('slot-um',rolesText.um,kanaOptions(slotCandidates(g,'um')),draftSlots.um,'未定')+'<div id="appt-warning"></div><div id="appt-comparison"></div><div class="formactions"><button id="suggest-pair">ペア候補提案</button><button id="save-appt">仮登録</button><button id="publish-appt" class="primary">確定・公開</button>'+(g.status==='published'&&isAssignedForFeedback(g)?'<button id="open-linked-feedback" class="secondary">ゲーム評価へ</button>':'')+'</div><small>ドラッグした候補を各役割の欄にドロップすることもできます（PC）。スマートフォンは選択欄を利用してください。</small><div class="chips">'+db().officials.filter(p=>memberGroups.some(([,,type])=>tournamentCandidates(g.tid,type).some(o=>o.id===p.id))).map(p=>'<button draggable="true" data-drag-official="'+esc(p.id)+'">'+esc(personWithKana(p))+'　'+esc(officialRoleSummary(p))+'</button>').join('')+'</div></div>':'');
  if($('#save-court-pms'))$('#save-court-pms').onclick=()=>saveCourtPMs(tour(currentTid),list);
  $$('[data-select-game]').forEach(b=>b.onclick=()=>chooseGame(b.dataset.selectGame));$('#appt-export').onclick=()=>{const rows=[['大会','試合番号','日付','開始','会場','PM','チームA','チームB','種別','ステージ',...uniformSides.flatMap(side=>uniformParts.map(([k,l])=>'チーム'+side+' '+l)),...mgRoles.map(k=>rolesText[k]),...mgRoles.map(k=>rolesText[k]+' ふりがな'),'状態'],...list.map(g=>[tourname(g.tid),g.number,g.date,g.time,g.venue||'',gamePMName(g),tname(g.teamA),tname(g.teamB),gameKind(g),g.stage,...uniformSides.flatMap(side=>uniformParts.map(([k])=>normalizeGameUniforms(g)[side].colors[k])),...mgRoles.map(k=>oname(g.slots[k])),...mgRoles.map(k=>official(g.slots[k])?.kana||''),stateLabel(g.status)])];download('appointment-'+dateStamp()+'.csv','\uFEFF'+rows.map(r=>r.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8')};$('#appt-print').onclick=()=>openAppointmentPrint(list);if(!g)return;bindUniformEditor(g);
+ if(gameHasFeedback(g)){for(const k of mgRoles)$('#slot-'+k).disabled=true;for(const id of ['save-appt','publish-appt','suggest-pair'])$('#'+id).disabled=true;}
  for(const k of mgRoles){const el=$('#slot-'+k);el.onchange=()=>{draftSlots[k]=el.value;renderApptStats(g)};el.ondragover=e=>e.preventDefault();el.ondrop=e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(slotCandidates(g,k).some(p=>p.id===id)){el.value=id;draftSlots[k]=id;renderApptStats(g)}}}
  $$('[data-drag-official]').forEach(b=>b.ondragstart=e=>e.dataTransfer.setData('text/plain',b.dataset.dragOfficial));
  $('#suggest-pair').onclick=()=>{const best=recommendation(g);if(!best)return mgNotice('条件を満たすペアが見つかりません');draftSlots=best.slots;renderAppointments();mgNotice('候補を提案しました。確定前に確認してください')};$('#save-appt').onclick=()=>saveAppt(g,'draft');$('#publish-appt').onclick=()=>saveAppt(g,'published');if(g.status==='published')$('#open-linked-feedback').onclick=()=>newFeedback(g);renderApptStats(g)}
 function renderApptStats(g){const c=checks(g,draftSlots);$('#appt-warning').innerHTML='<div class="row wrap" style="margin:10px 0">'+(c.errors.length||c.warnings.length?[...c.errors.map(x=>badge(x,'err')),...c.warnings.map(x=>badge(x,'warn'))].join(''):badge('重複・警告なし','ok'))+'</div>';
  const list=scopedGames('tournament',g.tid),a=draftSlots.ump1,b=draftSlots.ump2, pair=a&&b&&a!==b?countPair(a,b,list,g.id):null;
  $('#appt-comparison').innerHTML='<div class="stats">'+stat('今大会のペア（今回含む）',pair===null?'—':(pair+1)+'回目')+stat('UMP 1 担当（今回含む）',a?list.filter(x=>x.id!==g.id&&onField(x,a)).length+1:'—')+stat('UMP 2 担当（今回含む）',b?list.filter(x=>x.id!==g.id&&onField(x,b)).length+1:'—')+'</div><div class="scrolltable"><table class="matrix"><tr><th>担当数（既公開→今回）</th><th>'+esc(tname(g.teamA))+'</th><th>'+esc(tname(g.teamB))+'</th><th>当日</th></tr>'+[a,b].filter(Boolean).map(id=>'<tr><th>'+esc(oname(id))+'</th>'+[g.teamA,g.teamB].map(tid=>{const n=countTeam(id,tid,list,g.id);return '<td class="'+(n>=2?'high':'')+'">'+n+' → '+(n+1)+'</td>'}).join('')+'<td>'+list.filter(x=>x.id!==g.id&&x.date===g.date&&onField(x,id)).length+' → '+(list.filter(x=>x.id!==g.id&&x.date===g.date&&onField(x,id)).length+1)+'</td></tr>').join('')+'</table></div><small>集計：確定・公開済みのアポイント。編集中の試合を除いて計算し、今回分を加算表示。連続担当は同じ大会・同じ日の前後の開始時間枠を、仮登録・公開済みを含めて判定します（担当UMを含む全役割）。</small>'}
-function saveAppt(g,status){if(getLinked(g))return mgNotice('ゲーム評価が作成済みのためアポイント変更はできません');if(mode==='um'&&(draftSlots.um!==actor||(g.slots.um?g.slots.um!==actor:!(tour(g.tid)?.ums||[]).includes(actor))))return mgNotice('担当大会の試合に自身をUMとして指定してください');const c=checks(g,draftSlots,status==='published');if(c.errors.length)return mgNotice('エラーを解消してください');if(status==='published'&&c.warnings.length&&!confirm('警告があります。確認のうえ公開しますか？'))return;if(g.status==='published'&&status==='draft'&&!confirm('公開を取り消し、仮登録に戻しますか？'))return;
+function saveAppt(g,status){if(!canEditAppointment(g))return mgNotice('担当大会のみ編集できます');if(gameHasFeedback(g))return mgNotice('ゲーム評価が作成済みのためアポイント変更はできません');const c=checks(g,draftSlots,status==='published');if(c.errors.length)return mgNotice('エラーを解消してください');if(status==='published'&&c.warnings.length&&!confirm('警告があります。確認のうえ公開しますか？'))return;if(g.status==='published'&&status==='draft'&&!confirm('公開を取り消し、仮登録に戻しますか？'))return;
  g.slots={...draftSlots};g.uniformSelection=committedUniforms(g);g.status=status;g.updated=new Date().toISOString();g.revision=(g.revision||0)+1;if(status==='published'){for(const id of new Set(Object.values(g.slots).filter(Boolean)))db().notifications.unshift({id:uid(),official:id,game:g.id,revision:g.revision,text:'アポイント公開：'+gameTitle(g),at:g.updated})}mgSave('アポイント '+stateLabel(status),gameTitle(g));renderAppointments();mgNotice(stateLabel(status)+'しました')}
 // Appointment sheets: up to six games per date/venue page, monochrome text.
 function apptUniformCell(value){return '<span class="apo-colour">'+esc(value||'—')+'</span>'}
@@ -764,7 +776,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 function stable(x){if(Array.isArray(x))return '['+x.map(stable).join(',')+']';if(x&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+stable(x[k])).join(',')+'}';return JSON.stringify(x)}
 function cloudRecords(){
  const rows=[];
- const push=(kind,key,body)=>{if(key)rows.push({kind,key,body:clone(body)})};
+ const push=(kind,key,body)=>{if(key){const copy=clone(body);if(kind==='games')delete copy._hasFeedback;rows.push({kind,key,body:copy})}};
  for(const kind of ['teams','officials','tournaments','games'])for(const b of db()[kind])push(kind,b.id,b);
  for(const b of state.matches)if(b.appointmentId)push('matches',b.appointmentId,b);
  for(const kind of ['tournamentGoals','tournamentReports'])for(const b of db()[kind])push(kind,b.tid+'/'+b.official,b);
@@ -786,6 +798,9 @@ function errorText(e){
  if(msg.includes('COURT_PM_IN_USE'))return '配置済みPMは先にアポイントで配置を解除してください。';
  if(msg.includes('INVALID_COURT_PM'))return 'PM、日付、コートの組み合わせを確認してください。';
  if(msg.includes('INVALID_PM'))return 'PMは重複なしの最大4名です。競技役員マスターの登録区分も確認してください。';
+ if(msg.includes('GAME_MASTER_PUBLISHED'))return '公開済み試合は会場・種別以外の基本情報を変更できません。';
+ if(msg.includes('TOURNAMENT_GAME_IN_USE'))return '試合に設定済みの会場・種別・日程を確認してください。';
+ if(msg.includes('DUPLICATE_GAME_NUMBER'))return '試合番号が重複しています。';
  if(msg.includes('DUPLICATE_JHA_ID'))return 'JHA-IDが重複しています。最新データを確認してください。';
  if(msg.includes('VERSION_CONFLICT'))return '別の端末でデータが更新されています。再取得してから入力し直してください。';
  if(msg.includes('ACCOUNT_NOT_LINKED'))return 'ログインできましたが、システム権限が未登録です。管理者に確認してください。';
@@ -793,7 +808,7 @@ function errorText(e){
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.11のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.12のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
@@ -1079,20 +1094,22 @@ function renderAccountRows(){
 }
 async function loadAccountRows(){
  const result=await accountRequest({action:'list'});if(!Array.isArray(result.accounts))throw Error('一覧取得に失敗しました');
- accountRows=result.accounts;
+ accountRows=result.accounts;accountListLoaded=true;
  if(view!=='account-admin'||mode!=='admin')return;
  const select=$('#account-person'),selected=select.value;
  select.innerHTML=opt(db().officials.slice().sort((a,b)=>(a.kana||a.name).localeCompare(b.kana||b.name,'ja')).map(p=>({id:p.id,name:personWithKana(p)+' '+(p.jhaId||'')+' ['+(accountRows.some(a=>a.officialId===p.id)?'発行済み':'未発行')+']'})),selected,'役員を選択');
  select.value=db().officials.some(p=>p.id===selected)?selected:'';
  select.disabled=false;renderAccountRows();
- $('#account-summary').textContent='登録役員 '+db().officials.length+'人 ／ 発行済み '+new Set(accountRows.map(a=>a.officialId)).size+'人 ／ 利用停止 '+accountRows.filter(a=>!a.active).length+'アカウント';
+ $('#account-summary').textContent='登録役員 '+db().officials.length+'人 ／ 発行済み '+new Set(accountRows.map(a=>a.officialId).filter(Boolean)).size+'人 ／ 利用停止 '+accountRows.filter(a=>a.officialId&&!a.active).length+'アカウント';
+ accountTable();renderLinkEditor();
 }
 function renderAccountAdmin(){
  if(mode!=='admin')return;
- csvPreview=[];accountRows=[];const generation=++accountListGeneration;
+ csvPreview=[];accountRows=[];accountListLoaded=false;const generation=++accountListGeneration;
  $('#account-admin').innerHTML='<div class="panel"><h2>競技役員・アカウント管理</h2><p class="muted">マスター登録とログイン発行は別管理です。招待後は本人がパスワードを設定します。</p><div class="row wrap"><button id="account-individual" class="primary">競技役員を個別登録</button><button id="account-reload">アカウント一覧を取得</button></div><p id="account-message" role="status" class="notice" aria-live="polite"></p></div>'+
  '<div class="panel"><h2>CSV一括登録</h2><p class="muted">新規登録のみ、1回最大100人。JHA-IDの重複を防止します。CSVはUTF-8で保存してください。</p><div class="row wrap"><button id="csv-template">CSVテンプレート</button><label>CSVファイル<input id="csv-file" type="file" accept=".csv,text/csv"></label></div><div id="csv-preview"></div><button id="csv-register" class="primary" disabled>確認した役員を一括登録</button></div>'+
- '<div class="panel"><h2>ログインアカウント</h2><p id="account-summary" class="muted">一覧未取得</p><label>競技役員<select id="account-person" disabled><option>一覧取得中</option></select></label><div id="account-detail"></div><p class="muted">管理者・審判部長のアカウントは対象外です。利用停止はポータルへのアクセスを停止し、評価・アポイント履歴は削除しません。</p></div>';
+ '<div class="panel"><h2>ログインアカウント</h2><p id="account-summary" class="muted">一覧未取得</p><label>競技役員<select id="account-person" disabled><option>一覧取得中</option></select></label><div id="account-detail"></div><p class="muted">管理者・審判部長のアカウントは対象外です。利用停止はポータルへのアクセスを停止し、評価・アポイント履歴は削除しません。</p></div>'+
+ '<div class="panel"><h2>アカウント紐付け一覧</h2><div class="subgrid"><label>検索<input id="account-search" placeholder="氏名・JHA-ID・メールアドレス"></label>'+selectField('account-filter','状態',toOptions(['利用中','招待中','利用停止','未紐付け','未発行']),'','すべて')+'</div><div id="account-table-results"></div><div id="account-link-editor"></div></div><div class="panel"><h2>紐付け変更履歴</h2><button id="account-history-load">最新200件を取得</button><div id="account-history-results"></div></div>';
  $('#account-individual').onclick=()=>{editMasterId='';show('official-master')};
  $('#account-reload').onclick=()=>accountTask(loadAccountRows);
  $('#account-person').onchange=renderAccountRows;
@@ -1107,7 +1124,7 @@ function renderAccountAdmin(){
    csvPreview=[];await cloudLoad('admin');try{await loadAccountRows()}catch{}accountNotice(batch.length+'人を登録しました。');
   });
  };
- renderCSVPreview();
+ renderCSVPreview();bindLinkManagement();
  if(!cloudRefreshing&&!cloudSwitching)accountTask(loadAccountRows);else {$('#account-person').innerHTML='<option>一覧取得ボタンを押してください</option>';}
 }
 function renderTechPage(){
@@ -1153,5 +1170,58 @@ function passwordFlow(){
 }
 $('#forgot-password').onclick=sendSelfReset;
 passwordFlow();
+
+let accountEditId='',accountListLoaded=false;
+const accountStatus=a=>!a?'未発行':!a.officialId?'未紐付け':!a.active?'利用停止':a.confirmed?'利用中':'招待中';
+function matchingAccountRole(p,role){return role==='umpire'?hasRole(p,'UMP'):role==='um'?hasRole(p,'UM'):role==='official'?['TO','JG','PM','TD'].some(r=>hasRole(p,r)):false}
+function accountTable(){
+ if(mode!=='admin'||view!=='account-admin')return;
+ if(!accountListLoaded)return;
+ const keyword=$('#account-search').value.trim().toLowerCase(),filter=$('#account-filter').value;
+ const entries=[...db().officials.flatMap(p=>{
+  const links=accountRows.filter(a=>a.officialId===p.id);return links.length?links.map(a=>({p,a})): [{p,a:null}];
+ }),...accountRows.filter(a=>!a.officialId||!official(a.officialId)).map(a=>({p:null,a}))];
+ const matches=entries.filter(({p,a})=>{
+  const status=accountStatus(a);
+  return (!filter||status===filter)&&[p?.name,p?.kana,p?.jhaId,a?.email,a?.officialId].join(' ').toLowerCase().includes(keyword);
+ });
+ $('#account-table-results').innerHTML='<p class="muted">'+matches.length+'件</p><div class="account-table"><table><thead><tr><th>競技役員</th><th>メールアドレス</th><th>ログイン区分</th><th>状態</th><th>操作</th></tr></thead><tbody>'+matches.map(({p,a})=>'<tr><td>'+esc(p?.name||'(未紐付け)')+'<br><small>'+esc(p?.kana||'')+' '+esc(p?.jhaId||'')+'</small></td><td>'+esc(a?.email||'—')+'</td><td>'+esc(a?accountRoleNames[a.role]||'未設定':officialRoleSummary(p))+'</td><td>'+badge(accountStatus(a),a?.active&&a?.confirmed?'ok':'warn')+'</td><td>'+(a?'<button data-edit-account="'+esc(a.id)+'">編集</button>':'<button data-issue-official="'+esc(p.id)+'">発行</button>')+'</td></tr>').join('')+'</tbody></table></div>';
+ $$('[data-edit-account]').forEach(b=>b.onclick=()=>{accountEditId=b.dataset.editAccount;renderLinkEditor();$('#account-link-editor').scrollIntoView?.({block:'start'})});
+ $$('[data-issue-official]').forEach(b=>b.onclick=()=>{$('#account-person').value=b.dataset.issueOfficial;renderAccountRows();$('#account-person').scrollIntoView?.({block:'center'})});
+}
+function renderLinkEditor(){
+ const a=accountRows.find(x=>x.id===accountEditId),box=$('#account-link-editor');if(!a){box.innerHTML='';return}
+ const old=official(a.officialId);
+ const options=db().officials.filter(p=>p.active||p.id===a.officialId).sort((p,q)=>(p.kana||p.name).localeCompare(q.kana||q.name,'ja')).map(p=>({id:p.id,name:personWithKana(p)+' / '+officialRoleSummary(p)+(p.jhaId?' / '+p.jhaId:'')}));
+ box.innerHTML='<div class="listrow"><div class="sectionhead"><h3>紐付け・ログイン情報の編集</h3><button id="account-edit-close">閉じる</button></div><p><strong>'+esc(a.email)+'</strong> '+badge(accountStatus(a))+'</p><p class="muted">現在：'+esc(old?personWithKana(old):'未紐付け')+' ／ '+esc(accountRoleNames[a.role]||'未設定')+'</p>'+selectField('account-edit-person','変更後の競技役員',options,a.officialId,'選択')+selectField('account-edit-role','ログイン時の区分',Object.entries(accountRoleNames).map(([id,name])=>({id,name})),a.role,'選択')+'<p class="notice">本人が同一であることを確認してください。紐付け・区分の変更後は利用停止となります。確認後に利用再開してください。過去の評価・アポイントは移行しません。</p><div class="row wrap"><button id="save-link-edit" class="primary">紐付け・区分を変更</button>'+(a.officialId?'<button id="unlink-account" class="danger-outline">紐付け解除</button>':'')+'</div>'+ (a.officialId?'<div class="divider"></div><h3>ログイン用メールアドレス</h3><label>新しいメールアドレス<input type="email" id="edit-account-email" value="'+esc(a.email)+'"></label><button id="change-account-email" '+(a.active?'disabled':'')+'>メールアドレス変更</button><p class="muted">メール変更前に利用停止してください。本人から新しいメールアドレスを確認し、変更後に利用再開してください。</p><div class="row wrap">'+(a.active?'<button id="edit-stop">利用停止</button><button id="edit-reset">'+(a.confirmed?'再設定メール':'招待を再送')+'</button>':'<button id="edit-resume">利用再開</button>')+'</div>':'')+'</div>';
+ const base={id:a.id,previousPerson:a.officialId||null,previousRole:a.role||null,previousEmail:a.email};
+ const perform=(action,extra={})=>accountTask(async()=>{const r=await accountRequest({action,...base,...extra});try{await loadAccountRows()}catch{}accountNotice(r.message)});
+ $('#account-edit-close').onclick=()=>{accountEditId='';renderLinkEditor()};
+ $('#save-link-edit').onclick=()=>{
+  const id=$('#account-edit-person').value,role=$('#account-edit-role').value,p=official(id);
+  if(!p?.active||!matchingAccountRole(p,role))return accountNotice('活動中の競技役員と対応するログイン区分を選択してください。');
+  if(id===a.officialId&&role===a.role)return accountNotice('変更する項目がありません。');
+  if(!confirm(a.email+'\n現在：'+(old?.name||'未紐付け')+' / '+(accountRoleNames[a.role]||'未設定')+'\n変更後：'+p.name+' / '+accountRoleNames[role]+'\n本人の同一性を確認し、変更後に利用停止しますか？'))return;
+  perform('assign',{officialId:id,role});
+ };
+ if(a.officialId){
+  $('#unlink-account').onclick=()=>{if(confirm(a.email+' と '+(old?.name||a.officialId)+' の紐付けを解除しますか？ ポータルへのアクセスを失います。'))perform('unlink')};
+  $('#change-account-email').onclick=()=>{const email=$('#edit-account-email').value.trim();if(a.active||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return accountNotice('利用停止し、新しいメールアドレスを確認してください。');if(email.toLowerCase()===a.email.toLowerCase())return accountNotice('同じメールアドレスです。');if(confirm(a.email+' → '+email+'\n本人確認済みのメールアドレスに変更します。よろしいですか？'))perform('email_change',{email})};
+  if(a.active){
+   $('#edit-stop').onclick=()=>{if(confirm(a.email+' の利用を停止しますか？'))perform('stop')};
+   $('#edit-reset').onclick=()=>{if(confirm(a.email+' にメールを送信しますか？'))perform(a.confirmed?'reset':'resend')};
+  }else $('#edit-resume').onclick=()=>{if(confirm(a.email+' の本人確認が完了し、利用を再開しますか？'))perform('resume')};
+ }
+}
+async function loadAccountHistory(){
+ const r=await accountRequest({action:'history'});if(!Array.isArray(r.history))throw Error('履歴を取得できません');
+ const personLabel=id=>official(id)?.name||id||'未紐付け', labels={assign:'紐付け・区分変更',unlink:'紐付け解除',email_request:'メール変更要求',email_done:'メール変更完了'};
+ $('#account-history-results').innerHTML=r.history.length?r.history.map(h=>'<div class="listrow"><strong>'+esc(labels[h.action]||h.action)+'</strong><div class="muted">'+esc(new Date(h.at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}))+' ／ '+esc(h.target)+'</div><div>'+esc(personLabel(h.before_state?.officialId))+' / '+esc(accountRoleNames[h.before_state?.role]||'—')+' → '+esc(personLabel(h.after_state?.officialId))+' / '+esc(accountRoleNames[h.after_state?.role]||'—')+'</div><small>'+esc(h.before_state?.email||'—')+' → '+esc(h.after_state?.email||'—')+'</small></div>').join(''):'<p class="muted">変更履歴はありません。</p>';
+}
+function bindLinkManagement(){
+ $('#account-search').oninput=accountTable;$('#account-filter').onchange=accountTable;
+ $('#account-history-load').onclick=()=>accountTask(loadAccountHistory);
+ accountEditId='';$('#account-table-results').innerHTML='<p class="muted">アカウント一覧の取得後に表示します。</p>';renderLinkEditor();
+}
 
 </script></body></html>

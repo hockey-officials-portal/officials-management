@@ -81,20 +81,22 @@ function renderAccountRows(){
 }
 async function loadAccountRows(){
  const result=await accountRequest({action:'list'});if(!Array.isArray(result.accounts))throw Error('一覧取得に失敗しました');
- accountRows=result.accounts;
+ accountRows=result.accounts;accountListLoaded=true;
  if(view!=='account-admin'||mode!=='admin')return;
  const select=$('#account-person'),selected=select.value;
  select.innerHTML=opt(db().officials.slice().sort((a,b)=>(a.kana||a.name).localeCompare(b.kana||b.name,'ja')).map(p=>({id:p.id,name:personWithKana(p)+' '+(p.jhaId||'')+' ['+(accountRows.some(a=>a.officialId===p.id)?'発行済み':'未発行')+']'})),selected,'役員を選択');
  select.value=db().officials.some(p=>p.id===selected)?selected:'';
  select.disabled=false;renderAccountRows();
- $('#account-summary').textContent='登録役員 '+db().officials.length+'人 ／ 発行済み '+new Set(accountRows.map(a=>a.officialId)).size+'人 ／ 利用停止 '+accountRows.filter(a=>!a.active).length+'アカウント';
+ $('#account-summary').textContent='登録役員 '+db().officials.length+'人 ／ 発行済み '+new Set(accountRows.map(a=>a.officialId).filter(Boolean)).size+'人 ／ 利用停止 '+accountRows.filter(a=>a.officialId&&!a.active).length+'アカウント';
+ accountTable();renderLinkEditor();
 }
 function renderAccountAdmin(){
  if(mode!=='admin')return;
- csvPreview=[];accountRows=[];const generation=++accountListGeneration;
+ csvPreview=[];accountRows=[];accountListLoaded=false;const generation=++accountListGeneration;
  $('#account-admin').innerHTML='<div class="panel"><h2>競技役員・アカウント管理</h2><p class="muted">マスター登録とログイン発行は別管理です。招待後は本人がパスワードを設定します。</p><div class="row wrap"><button id="account-individual" class="primary">競技役員を個別登録</button><button id="account-reload">アカウント一覧を取得</button></div><p id="account-message" role="status" class="notice" aria-live="polite"></p></div>'+
  '<div class="panel"><h2>CSV一括登録</h2><p class="muted">新規登録のみ、1回最大100人。JHA-IDの重複を防止します。CSVはUTF-8で保存してください。</p><div class="row wrap"><button id="csv-template">CSVテンプレート</button><label>CSVファイル<input id="csv-file" type="file" accept=".csv,text/csv"></label></div><div id="csv-preview"></div><button id="csv-register" class="primary" disabled>確認した役員を一括登録</button></div>'+
- '<div class="panel"><h2>ログインアカウント</h2><p id="account-summary" class="muted">一覧未取得</p><label>競技役員<select id="account-person" disabled><option>一覧取得中</option></select></label><div id="account-detail"></div><p class="muted">管理者・審判部長のアカウントは対象外です。利用停止はポータルへのアクセスを停止し、評価・アポイント履歴は削除しません。</p></div>';
+ '<div class="panel"><h2>ログインアカウント</h2><p id="account-summary" class="muted">一覧未取得</p><label>競技役員<select id="account-person" disabled><option>一覧取得中</option></select></label><div id="account-detail"></div><p class="muted">管理者・審判部長のアカウントは対象外です。利用停止はポータルへのアクセスを停止し、評価・アポイント履歴は削除しません。</p></div>'+
+ '<div class="panel"><h2>アカウント紐付け一覧</h2><div class="subgrid"><label>検索<input id="account-search" placeholder="氏名・JHA-ID・メールアドレス"></label>'+selectField('account-filter','状態',toOptions(['利用中','招待中','利用停止','未紐付け','未発行']),'','すべて')+'</div><div id="account-table-results"></div><div id="account-link-editor"></div></div><div class="panel"><h2>紐付け変更履歴</h2><button id="account-history-load">最新200件を取得</button><div id="account-history-results"></div></div>';
  $('#account-individual').onclick=()=>{editMasterId='';show('official-master')};
  $('#account-reload').onclick=()=>accountTask(loadAccountRows);
  $('#account-person').onchange=renderAccountRows;
@@ -109,7 +111,7 @@ function renderAccountAdmin(){
    csvPreview=[];await cloudLoad('admin');try{await loadAccountRows()}catch{}accountNotice(batch.length+'人を登録しました。');
   });
  };
- renderCSVPreview();
+ renderCSVPreview();bindLinkManagement();
  if(!cloudRefreshing&&!cloudSwitching)accountTask(loadAccountRows);else {$('#account-person').innerHTML='<option>一覧取得ボタンを押してください</option>';}
 }
 function renderTechPage(){
@@ -155,3 +157,56 @@ function passwordFlow(){
 }
 $('#forgot-password').onclick=sendSelfReset;
 passwordFlow();
+
+let accountEditId='',accountListLoaded=false;
+const accountStatus=a=>!a?'未発行':!a.officialId?'未紐付け':!a.active?'利用停止':a.confirmed?'利用中':'招待中';
+function matchingAccountRole(p,role){return role==='umpire'?hasRole(p,'UMP'):role==='um'?hasRole(p,'UM'):role==='official'?['TO','JG','PM','TD'].some(r=>hasRole(p,r)):false}
+function accountTable(){
+ if(mode!=='admin'||view!=='account-admin')return;
+ if(!accountListLoaded)return;
+ const keyword=$('#account-search').value.trim().toLowerCase(),filter=$('#account-filter').value;
+ const entries=[...db().officials.flatMap(p=>{
+  const links=accountRows.filter(a=>a.officialId===p.id);return links.length?links.map(a=>({p,a})): [{p,a:null}];
+ }),...accountRows.filter(a=>!a.officialId||!official(a.officialId)).map(a=>({p:null,a}))];
+ const matches=entries.filter(({p,a})=>{
+  const status=accountStatus(a);
+  return (!filter||status===filter)&&[p?.name,p?.kana,p?.jhaId,a?.email,a?.officialId].join(' ').toLowerCase().includes(keyword);
+ });
+ $('#account-table-results').innerHTML='<p class="muted">'+matches.length+'件</p><div class="account-table"><table><thead><tr><th>競技役員</th><th>メールアドレス</th><th>ログイン区分</th><th>状態</th><th>操作</th></tr></thead><tbody>'+matches.map(({p,a})=>'<tr><td>'+esc(p?.name||'(未紐付け)')+'<br><small>'+esc(p?.kana||'')+' '+esc(p?.jhaId||'')+'</small></td><td>'+esc(a?.email||'—')+'</td><td>'+esc(a?accountRoleNames[a.role]||'未設定':officialRoleSummary(p))+'</td><td>'+badge(accountStatus(a),a?.active&&a?.confirmed?'ok':'warn')+'</td><td>'+(a?'<button data-edit-account="'+esc(a.id)+'">編集</button>':'<button data-issue-official="'+esc(p.id)+'">発行</button>')+'</td></tr>').join('')+'</tbody></table></div>';
+ $$('[data-edit-account]').forEach(b=>b.onclick=()=>{accountEditId=b.dataset.editAccount;renderLinkEditor();$('#account-link-editor').scrollIntoView?.({block:'start'})});
+ $$('[data-issue-official]').forEach(b=>b.onclick=()=>{$('#account-person').value=b.dataset.issueOfficial;renderAccountRows();$('#account-person').scrollIntoView?.({block:'center'})});
+}
+function renderLinkEditor(){
+ const a=accountRows.find(x=>x.id===accountEditId),box=$('#account-link-editor');if(!a){box.innerHTML='';return}
+ const old=official(a.officialId);
+ const options=db().officials.filter(p=>p.active||p.id===a.officialId).sort((p,q)=>(p.kana||p.name).localeCompare(q.kana||q.name,'ja')).map(p=>({id:p.id,name:personWithKana(p)+' / '+officialRoleSummary(p)+(p.jhaId?' / '+p.jhaId:'')}));
+ box.innerHTML='<div class="listrow"><div class="sectionhead"><h3>紐付け・ログイン情報の編集</h3><button id="account-edit-close">閉じる</button></div><p><strong>'+esc(a.email)+'</strong> '+badge(accountStatus(a))+'</p><p class="muted">現在：'+esc(old?personWithKana(old):'未紐付け')+' ／ '+esc(accountRoleNames[a.role]||'未設定')+'</p>'+selectField('account-edit-person','変更後の競技役員',options,a.officialId,'選択')+selectField('account-edit-role','ログイン時の区分',Object.entries(accountRoleNames).map(([id,name])=>({id,name})),a.role,'選択')+'<p class="notice">本人が同一であることを確認してください。紐付け・区分の変更後は利用停止となります。確認後に利用再開してください。過去の評価・アポイントは移行しません。</p><div class="row wrap"><button id="save-link-edit" class="primary">紐付け・区分を変更</button>'+(a.officialId?'<button id="unlink-account" class="danger-outline">紐付け解除</button>':'')+'</div>'+ (a.officialId?'<div class="divider"></div><h3>ログイン用メールアドレス</h3><label>新しいメールアドレス<input type="email" id="edit-account-email" value="'+esc(a.email)+'"></label><button id="change-account-email" '+(a.active?'disabled':'')+'>メールアドレス変更</button><p class="muted">メール変更前に利用停止してください。本人から新しいメールアドレスを確認し、変更後に利用再開してください。</p><div class="row wrap">'+(a.active?'<button id="edit-stop">利用停止</button><button id="edit-reset">'+(a.confirmed?'再設定メール':'招待を再送')+'</button>':'<button id="edit-resume">利用再開</button>')+'</div>':'')+'</div>';
+ const base={id:a.id,previousPerson:a.officialId||null,previousRole:a.role||null,previousEmail:a.email};
+ const perform=(action,extra={})=>accountTask(async()=>{const r=await accountRequest({action,...base,...extra});try{await loadAccountRows()}catch{}accountNotice(r.message)});
+ $('#account-edit-close').onclick=()=>{accountEditId='';renderLinkEditor()};
+ $('#save-link-edit').onclick=()=>{
+  const id=$('#account-edit-person').value,role=$('#account-edit-role').value,p=official(id);
+  if(!p?.active||!matchingAccountRole(p,role))return accountNotice('活動中の競技役員と対応するログイン区分を選択してください。');
+  if(id===a.officialId&&role===a.role)return accountNotice('変更する項目がありません。');
+  if(!confirm(a.email+'\n現在：'+(old?.name||'未紐付け')+' / '+(accountRoleNames[a.role]||'未設定')+'\n変更後：'+p.name+' / '+accountRoleNames[role]+'\n本人の同一性を確認し、変更後に利用停止しますか？'))return;
+  perform('assign',{officialId:id,role});
+ };
+ if(a.officialId){
+  $('#unlink-account').onclick=()=>{if(confirm(a.email+' と '+(old?.name||a.officialId)+' の紐付けを解除しますか？ ポータルへのアクセスを失います。'))perform('unlink')};
+  $('#change-account-email').onclick=()=>{const email=$('#edit-account-email').value.trim();if(a.active||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return accountNotice('利用停止し、新しいメールアドレスを確認してください。');if(email.toLowerCase()===a.email.toLowerCase())return accountNotice('同じメールアドレスです。');if(confirm(a.email+' → '+email+'\n本人確認済みのメールアドレスに変更します。よろしいですか？'))perform('email_change',{email})};
+  if(a.active){
+   $('#edit-stop').onclick=()=>{if(confirm(a.email+' の利用を停止しますか？'))perform('stop')};
+   $('#edit-reset').onclick=()=>{if(confirm(a.email+' にメールを送信しますか？'))perform(a.confirmed?'reset':'resend')};
+  }else $('#edit-resume').onclick=()=>{if(confirm(a.email+' の本人確認が完了し、利用を再開しますか？'))perform('resume')};
+ }
+}
+async function loadAccountHistory(){
+ const r=await accountRequest({action:'history'});if(!Array.isArray(r.history))throw Error('履歴を取得できません');
+ const personLabel=id=>official(id)?.name||id||'未紐付け', labels={assign:'紐付け・区分変更',unlink:'紐付け解除',email_request:'メール変更要求',email_done:'メール変更完了'};
+ $('#account-history-results').innerHTML=r.history.length?r.history.map(h=>'<div class="listrow"><strong>'+esc(labels[h.action]||h.action)+'</strong><div class="muted">'+esc(new Date(h.at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}))+' ／ '+esc(h.target)+'</div><div>'+esc(personLabel(h.before_state?.officialId))+' / '+esc(accountRoleNames[h.before_state?.role]||'—')+' → '+esc(personLabel(h.after_state?.officialId))+' / '+esc(accountRoleNames[h.after_state?.role]||'—')+'</div><small>'+esc(h.before_state?.email||'—')+' → '+esc(h.after_state?.email||'—')+'</small></div>').join(''):'<p class="muted">変更履歴はありません。</p>';
+}
+function bindLinkManagement(){
+ $('#account-search').oninput=accountTable;$('#account-filter').onchange=accountTable;
+ $('#account-history-load').onclick=()=>accountTask(loadAccountHistory);
+ accountEditId='';$('#account-table-results').innerHTML='<p class="muted">アカウント一覧の取得後に表示します。</p>';renderLinkEditor();
+}
