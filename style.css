@@ -33,8 +33,7 @@ table.matrix{border-collapse:collapse;width:100%;min-width:320px;font-size:12px;
 
 .feedback-match{border-top:1px solid var(--line);padding:15px 0}.feedback-match:last-child{padding-bottom:0}.feedback-match h3{font-size:17px;overflow-wrap:anywhere}.feedback-people{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:10px 0 12px}.feedback-people div{padding:8px 10px;background:var(--soft);border-radius:8px;min-width:0}.feedback-people dt{font-size:11px;color:var(--muted)}.feedback-people dd{margin:3px 0 0;font-weight:600;overflow-wrap:anywhere}
 
-.apo-colour{font-family:"Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif;font-weight:700;display:block;text-align:center;min-width:0;overflow-wrap:anywhere;border:1px solid #ddd;border-bottom:0;padding:0 1mm;line-height:1.15}
-.apo-colour.apo-unmapped{border:1px dashed #999}
+.apo-colour{font-family:"Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif;font-weight:700;display:block;text-align:center;min-width:0;overflow-wrap:anywhere;border:1px solid #ddd;border-bottom:0;padding:0 1mm;line-height:1.15;color:#000;background:#fff}
 @media print{
  #cloud-login,header,#cloud-app> :not(#print-report),#toast{display:none!important}
  #cloud-app{padding:0!important;margin:0!important;max-width:none!important}
@@ -72,4 +71,31 @@ table.matrix{border-collapse:collapse;width:100%;min-width:320px;font-size:12px;
  .apo-signline{border-bottom:1.4pt solid #000;min-height:7mm;padding:.5mm 1mm;overflow-wrap:anywhere}
  .apo-signline i{display:inline-block;width:14mm;font-style:italic}
  .apo-td{align-self:end;min-height:9mm}.apo-page{text-align:right;font-size:8pt;margin-top:1mm}
+}
+
+/* Six-game sheets: 190 mm printable height on A4 landscape. */
+@media print {
+ .apo-compact .apo-heading{margin-bottom:1mm}
+ .apo-compact .apo-heading h1{font-size:14pt}
+ .apo-compact .apo-tournament{font-size:11pt;margin-bottom:.5mm}
+ .apo-compact .apo-meta{font-size:10pt;margin-bottom:1.5mm}
+ .apo-compact .apo-meta strong,.apo-compact .apo-meta span:last-child{font-size:10pt}
+ .apo-compact .apo-table{font-size:8.5pt}
+ .apo-compact .apo-table th{height:7mm;font-size:8.5pt}
+ .apo-compact .apo-game{height:22mm}
+ .apo-compact .apo-table td{padding:.4mm .6mm}
+ .apo-compact .apo-table td.apo-stack{padding:0}
+ .apo-compact .apo-stack>div{min-height:10.4mm;padding:.25mm .45mm}
+ .apo-compact .apo-stack>.apo-role{min-height:20mm}
+ .apo-compact .apo-team-grid strong{min-height:4.5mm;font-size:9pt;padding-bottom:.25mm}
+ .apo-compact .apo-colour{min-height:3.7mm;font-size:8pt;padding:0 .3mm}
+ .apo-compact .apo-part{font-size:6.5pt}
+ .apo-compact .apo-role{gap:.25mm;line-height:1.1}
+ .apo-compact .apo-name,.apo-compact .apo-number{font-size:9pt}
+ .apo-compact .apo-kana,.apo-compact .apo-role-tag{font-size:6.5pt}
+ .apo-compact .apo-um-line{font-size:6.5pt;margin-top:.5mm;padding-top:.5mm}
+ .apo-compact .apo-footer{margin:2mm 7mm 0;font-size:10pt}
+ .apo-compact .apo-signline{min-height:5.5mm;padding:.25mm 1mm}
+ .apo-compact .apo-td{min-height:7mm}
+ .apo-compact .apo-page{margin-top:.5mm;font-size:7pt}
 }
