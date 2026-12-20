@@ -202,6 +202,38 @@ function masterRowDetail(r){
  if(masterTab==='teams')return [0,1].map(i=>'<div class="muted"><strong>第'+(i+1)+'セット</strong>　'+uniformParts.map(([k,l])=>esc(l+'：'+(r.uniforms?.[i]?.[k]||'未入力'))).join('　')+'</div>').join('');
  return '';
 }
+const deletableMasterKinds=['tournaments','teams','officials','games'];
+function masterDeleteReason(kind,id){
+ const data=db(),record=data[kind]?.find(r=>r.id===id);
+ if(!record)return '対象データが見つかりません。最新データを取得してください。';
+ if(kind==='tournaments'){
+  if(data.games.some(g=>g.tid===id))return '登録済みの試合があるため削除できません。先に試合を確認してください。';
+  if([...data.tournamentGoals,...data.tournamentReports].some(r=>r.tid===id))return '大会の課題・目標または評価が残っているため削除できません。';
+ }
+ if(kind==='teams'){
+  if(data.games.some(g=>g.teamA===id||g.teamB===id))return '試合で使用されているチームは削除できません。';
+  if(data.officials.some(p=>(p.relatedTeams||[]).includes(id)||p.affiliation===id))return '競技役員の関係チームに設定されています。先に関係チームから外してください。';
+ }
+ if(kind==='officials'){
+  if(data.tournaments.some(t=>t.pmId===id||t.tdId===id||memberGroups.some(([k])=>(t[k]||[]).includes(id))))return '大会の参加役員・PM・TDとして登録されているため削除できません。';
+  if(data.games.some(g=>Object.values(g.slots||{}).includes(id)))return 'アポイントに登録されている競技役員は削除できません。';
+  if(state.matches.some(m=>(m.officialIds||[]).includes(id))||[...data.tournamentGoals,...data.tournamentReports,...data.promotions].some(r=>r.official===id||r.um===id)||Object.keys(data.acks).some(k=>k.startsWith(id+'/')))return '評価・活動履歴等がある競技役員は削除できません。';
+ }
+ if(kind==='games'){
+  if(getLinked(record)||Object.keys(data.acks).some(k=>k.split('/')[1]===id))return '評価・アポイント確認履歴がある試合は削除できません。';
+  if(record.status!=='draft')return '公開済み試合は削除できません。先に仮登録に戻してください。';
+  if(Object.values(record.slots||{}).some(Boolean))return 'アポイントが登録されています。先に役員の割当を解除してください。';
+ }
+ return '';
+}
+async function requestMasterDelete(kind,id){
+ if(mode!=='admin'||!deletableMasterKinds.includes(kind))return mgNotice('削除は管理者のみ可能です');
+ const reason=masterDeleteReason(kind,id);
+ if(reason)return mgNotice(reason);
+ const record=db()[kind].find(r=>r.id===id),name=kind==='games'?gameTitle(record):record.name;
+ if(!confirm(masterNames[kind]+'「'+name+'」を削除しますか？\n削除したデータは元に戻せません。'))return false;
+ return window.cloudDeleteMaster?.(kind,id);
+}
 function renderMaster(){
  const rows=masterTab==='games'?gamesFor():db()[masterTab],record=rows.find(x=>x.id===editMasterId)||{},f=[];let extra='';
  const locked=masterTab==='games'&&record.id&&(getLinked(record)||record.status==='published');
@@ -224,7 +256,7 @@ function renderMaster(){
  }
  const standalone=masterTab==='officials';
  $(standalone?'#master':'#official-master').innerHTML='';
- $(standalone?'#official-master':'#master').innerHTML='<div class="panel"><h2>'+(standalone?'競技役員マスター':'大会・チーム・試合マスター')+'</h2>'+(standalone?'<p class="muted">全大会共通の役員情報です。大会マスターで参加役員を選択します。</p>':'<div class="chips">'+Object.keys(masterNames).filter(k=>k!=='officials').map(k=>'<button data-mastertab="'+k+'" class="'+(k===masterTab?'active':'')+'">'+masterNames[k]+'</button>').join('')+'</div>')+'<h3>'+(editMasterId?'編集':'新規登録')+'：'+masterNames[masterTab]+'</h3><div class="subgrid">'+f.join('')+'</div>'+extra+'<div class="formactions"><button id="master-clear">新規</button><button id="master-save" class="primary">保存</button></div></div><div class="panel"><h2>登録済み'+masterNames[masterTab]+'</h2>'+rows.map(r=>'<div class="listrow"><h3>'+esc(masterTab==='games'?gameTitle(r):r.name)+'</h3><small>'+masterRowDetail(r)+'</small><div class="row"><button data-masteredit="'+esc(r.id)+'">編集</button>'+(masterTab==='games'?'<button data-appt="'+esc(r.id)+'">アポイント</button>':'')+'</div></div>').join('')+'</div>';
+ $(standalone?'#official-master':'#master').innerHTML='<div class="panel"><h2>'+(standalone?'競技役員マスター':'大会・チーム・試合マスター')+'</h2>'+(standalone?'<p class="muted">全大会共通の役員情報です。大会マスターで参加役員を選択します。</p>':'<div class="chips">'+Object.keys(masterNames).filter(k=>k!=='officials').map(k=>'<button data-mastertab="'+k+'" class="'+(k===masterTab?'active':'')+'">'+masterNames[k]+'</button>').join('')+'</div>')+'<h3>'+(editMasterId?'編集':'新規登録')+'：'+masterNames[masterTab]+'</h3><div class="subgrid">'+f.join('')+'</div>'+extra+'<div class="formactions"><button id="master-clear">新規</button><button id="master-save" class="primary">保存</button></div></div><div class="panel"><h2>登録済み'+masterNames[masterTab]+'</h2><p class="muted">未使用のデータのみ削除できます。関連するデータがある場合は削除できません。</p>'+rows.map(r=>'<div class="listrow"><h3>'+esc(masterTab==='games'?gameTitle(r):r.name)+'</h3><small>'+masterRowDetail(r)+'</small><div class="row"><button data-masteredit="'+esc(r.id)+'">編集</button><button class="danger-outline" data-masterdelete="'+esc(r.id)+'">削除</button>'+(masterTab==='games'?'<button data-appt="'+esc(r.id)+'">アポイント</button>':'')+'</div></div>').join('')+'</div>';
  if(masterTab==='officials'){
   const pref=$('#mt-prefecture'),block=$('#mt-block');
   block.disabled=true;
@@ -235,7 +267,7 @@ function renderMaster(){
   if(!noGrade(type)){const grade=$('#mt-grade-'+type);const sync=()=>{grade.disabled=!cb.checked};cb.onchange=sync;sync()}
  }
  if(locked)for(const id of ['number','date','time','duration','teamA','teamB','stage'])$('#mt-'+id).disabled=true;
- $$('[data-mastertab]').forEach(b=>b.onclick=()=>{masterTab=b.dataset.mastertab;editMasterId='';renderMaster()});$$('[data-masteredit]').forEach(b=>b.onclick=()=>{editMasterId=b.dataset.masteredit;renderMaster();window.scrollTo({top:0})});$('#master-clear').onclick=()=>{editMasterId='';renderMaster()};$('#master-save').onclick=saveMaster;bindCommon();
+ $$('[data-mastertab]').forEach(b=>b.onclick=()=>{masterTab=b.dataset.mastertab;editMasterId='';renderMaster()});$$('[data-masteredit]').forEach(b=>b.onclick=()=>{editMasterId=b.dataset.masteredit;renderMaster();window.scrollTo({top:0})});$$('[data-masterdelete]').forEach(b=>b.onclick=()=>requestMasterDelete(masterTab,b.dataset.masterdelete));$('#master-clear').onclick=()=>{editMasterId='';renderMaster()};$('#master-save').onclick=saveMaster;bindCommon();
 }
 function saveMaster(){
  const old=db()[masterTab].find(x=>x.id===editMasterId),id=old?.id||uid();let r;
