@@ -117,3 +117,12 @@ table.matrix{border-collapse:collapse;width:100%;min-width:320px;font-size:12px;
 .danger-outline{color:#b42318;background:var(--panel);border:1px solid #e6b7b2}
 .danger-outline:hover{background:#fcebe9;color:#8d1a13}
 :root[data-theme=dark] .danger-outline{color:#ffb7b2;border-color:#9a5552;background:var(--panel)}
+
+/* PM may contain up to four names; give it more width than the TD signature. */
+@media print{
+ .apo-footer{grid-template-columns:1.6fr 1fr}
+ .apo-pm{display:flex;align-items:flex-start;gap:1mm;line-height:1.2}
+ .apo-pm i{flex:0 0 14mm}
+ .apo-pm span{flex:1;min-width:0;overflow-wrap:anywhere}
+ .apo-compact .apo-pm{font-size:9pt}
+}
