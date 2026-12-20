@@ -109,3 +109,7 @@ table.matrix{border-collapse:collapse;width:100%;min-width:320px;font-size:12px;
  .apo-compact .apo-role{gap:.2mm}
  .apo-compact .apo-kana{font-size:6.5pt}
 }
+
+.official-role-item{border:1px solid var(--line);border-radius:8px;padding:9px;display:grid;gap:6px;align-content:start}
+.official-role-item .relation-item{color:var(--ink);font-size:14px}
+.official-role-item select:disabled{opacity:.55}

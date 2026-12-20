@@ -25,6 +25,8 @@ function errorText(e){
  if(msg.includes('VERSION_CONFLICT'))return '別の端末でデータが更新されています。再取得してから入力し直してください。';
  if(msg.includes('ACCOUNT_NOT_LINKED'))return 'ログインできましたが、システム権限が未登録です。管理者に確認してください。';
  if(msg.includes('OFFICIAL_INACTIVE'))return '競技役員マスターが未登録または非アクティブです。';
+ if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
+ if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
@@ -134,7 +136,7 @@ $('#cloud-seed').onclick=async()=>{
  if(!confirm('架空の大会・役員・試合を登録します。よろしいですか？'))return;
  const demo=seedManagement();
  demo.tournamentReports=[];demo.tournamentGoals=[];demo.notifications=[];demo.logs=[];
- for(const t of demo.tournaments){t.participants=demo.officials.filter(p=>p.type==='UMP').map(p=>p.id);t.ums=demo.officials.filter(p=>p.type==='UM').map(p=>p.id)}
+ for(const t of demo.tournaments){t.participants=demo.officials.filter(p=>hasRole(p,'UMP')).map(p=>p.id);t.ums=demo.officials.filter(p=>hasRole(p,'UM')).map(p=>p.id)}
  state.management=migrateMasterData(demo);
  $('#cloud-seed').hidden=true;
  if(await window.cloudFlush())await cloudLoad();
