@@ -131,18 +131,22 @@ table.matrix{border-collapse:collapse;width:100%;min-width:320px;font-size:12px;
 
 .court-pm-readonly{border:1px solid var(--line);padding:10px;border-radius:7px;min-height:44px;font-weight:650;color:var(--ink)}
 
+
+.account-table{overflow-x:auto;margin:10px 0}.account-table table{border-collapse:collapse;width:100%;min-width:600px;font-size:.9rem}.account-table th,.account-table td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}.account-table th{font-weight:700}.cloud-login #forgot-password{margin-top:10px}.cloud-login form[hidden]{display:none!important}
 </style><style id="print-page-style"></style><link rel="manifest" href="manifest.webmanifest"></head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="9" fill="#d9f57c"/><path d="M10 14h10l6-5v16h-9a7 7 0 0 1-7-7z" fill="none" stroke="#163d38" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 18h5" stroke="#163d38" stroke-width="2"/></svg><div><strong>OFFICIALS <span>PORTAL</span></strong><small>OFFICIALS MANAGEMENT</small></div></div><button id="theme" class="headbtn" aria-label="表示モード切替">◐</button></header>
-<section class="cloud-login" id="cloud-login"><div class="panel"><h1>競技役員管理ポータル</h1><p>登録済みアカウントでログインしてください。</p><form id="cloud-login-form"><label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label><label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label><button id="login-submit" class="primary" type="submit">ログイン</button></form><p id="login-error" role="alert" class="notice"></p><p class="muted">試験運用版・架空データ専用</p></div></section><main id="cloud-app" hidden>
-<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.10</strong></p></div><span class="pill" id="storage-status">Ver.3.10</span></div>
+<section class="cloud-login" id="cloud-login"><div class="panel"><h1>競技役員管理ポータル</h1><p>登録済みアカウントでログインしてください。</p><form id="cloud-login-form"><label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label><label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label><button id="login-submit" class="primary" type="submit">ログイン</button></form><button id="forgot-password" type="button">パスワードを忘れた方</button><form id="password-setup" hidden><label>新しいパスワード（12文字以上）<input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label><label>新しいパスワード（確認）<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required></label><button id="password-submit" type="submit" class="primary">パスワードを登録</button></form><p id="login-error" role="alert" class="notice"></p><p class="muted">試験運用版・架空データ専用</p></div></section><main id="cloud-app" hidden>
+<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.11</strong></p></div><span class="pill" id="storage-status">Ver.3.11</span></div>
 <div id="notice" class="notice">Supabase連携試験版。実名・実際の評価は権限テスト完了まで登録しないでください。</div>
 <div id="startup-warning" class="notice" role="alert">読み込み中です。この表示が消えない場合は、通信環境を確認しページを再読み込みしてください。</div><noscript><div class="notice">JavaScriptを有効にして再読み込みしてください。</div></noscript><div class="panel"><div class="sectionhead"><strong id="login-role"></strong><button id="cloud-logout">ログアウト</button></div><p id="cloud-status" aria-live="polite">ログイン後に取得します</p><div class="row wrap"><button id="cloud-refresh">最新データを取得</button><button id="cloud-retry" hidden>保存を再試行</button><button id="cloud-seed" hidden>架空データを登録</button></div></div><div class="panel portalbar"><label id="mode-switch-wrap" hidden>利用モード<select id="mode-select" aria-label="利用モード"></select></label><label hidden>利用者モード（認証済）<select id="demo-role"><option value="admin">管理者</option><option value="um">UM</option><option value="chief">審判部長</option><option value="umpire">アンパイア本人</option></select></label><label id="demo-person-wrap" hidden>利用者<select id="demo-person"></select></label><label>対象大会<select id="current-tournament"></select></label></div>
 <nav class="nav mainnav" aria-label="画面切替">
-<button data-view="dashboard">ホーム</button><button data-view="master">大会・試合マスター</button><button data-view="official-master">競技役員マスター</button><button data-view="appointments">アポイント</button><button data-view="match-picker">試合入力</button><button data-view="review">試合後評価</button><button data-view="history">試合履歴</button><button data-view="tournament-review">大会総合評価</button><button data-view="approval">承認・公開</button><button data-view="analytics">活動・分析</button><button data-view="promotion">昇格管理</button><button data-view="tournament-goals" hidden>大会前の課題・目標</button><button data-view="my-game-review" hidden>試合後評価</button><button data-view="mypage">マイページ</button></nav>
+<button data-view="dashboard">ホーム</button><button data-view="master">大会・試合マスター</button><button data-view="official-master">競技役員マスター</button><button data-view="account-admin" hidden>アカウント管理</button><button data-view="technical-page" hidden>担当アポイント</button><button data-view="appointments">アポイント</button><button data-view="match-picker">試合入力</button><button data-view="review">試合後評価</button><button data-view="history">試合履歴</button><button data-view="tournament-review">大会総合評価</button><button data-view="approval">承認・公開</button><button data-view="analytics">活動・分析</button><button data-view="promotion">昇格管理</button><button data-view="tournament-goals" hidden>大会前の課題・目標</button><button data-view="my-game-review" hidden>試合後評価</button><button data-view="mypage">マイページ</button></nav>
 <section id="dashboard" class="view" hidden></section>
 <section id="master" class="view" hidden></section>
 <section id="official-master" class="view" hidden></section>
+<section id="account-admin" class="view" hidden></section>
+<section id="technical-page" class="view" hidden></section>
 <section id="appointments" class="view" hidden></section>
 <section id="match-picker" class="view" hidden></section>
 <section id="tournament-review" class="view" hidden></section>
@@ -363,7 +367,7 @@ const stateLabel=s=>({draft:'仮登録',published:'公開済み',submitted:'承�
 const gameTitle=g=>'Game '+g.number+'　'+tname(g.teamA)+' vs '+tname(g.teamB);
 function mgSave(){persist(false)}
 function mgNotice(s){if(/保存しました|登録しました|公開しました|提出しました|承認しました|差戻ししました/.test(s)&&window.cloudPending?.())toast('送信待ちです。画面上部で保存完了を確認してください');else toast(s)}
-const roleViews={guest:[],admin:['dashboard','master','official-master','appointments','match-picker','live','review','history','tournament-review','analytics','promotion','approval','mypage'],um:['dashboard','appointments','match-picker','live','review','history','tournament-review','analytics'],chief:['dashboard','approval','analytics','promotion'],umpire:['dashboard','tournament-goals','my-game-review','mypage']};
+const roleViews={guest:[],admin:['dashboard','master','official-master','account-admin','appointments','match-picker','live','review','history','tournament-review','analytics','promotion','approval','mypage'],um:['dashboard','appointments','match-picker','live','review','history','tournament-review','analytics'],official:['technical-page'],chief:['dashboard','approval','analytics','promotion'],umpire:['dashboard','tournament-goals','my-game-review','mypage']};
 window.visibleMatch=m=>!!m?.appointmentId&&(mode==='admin'||mode==='um'&&game(m.appointmentId)?.slots.um===actor);
 const feedbackLocked=m=>['submitted','approved','published'].includes(m?.approval);
 const isAssignedForFeedback=g=>!!g&&(mode==='admin'||mode==='um'&&g.slots?.um===actor);
@@ -741,7 +745,7 @@ function renderPromotion(){
  $('#promotion-save').onclick=()=>{if(!p)return;const r={official:p.id,status:$('#promotion-status').value,note:$('#promotion-note').value,updated:new Date().toISOString()};if(record)Object.assign(record,r);else db().promotions.push(r);mgSave('昇格検討',p.name);renderPromotion();mgNotice('保存しました')};
 }
 function activeBanner(){fields();const m=match(),g=m.appointmentId?game(m.appointmentId):null;$('#active-game-banner').innerHTML=g?'<div class="panel"><strong>アポイント連携：'+esc(gameTitle(g))+'</strong><div class="muted">試合情報・アンパイア・担当UMを自動取得しました。</div>'+(m.returnReason?'<p class="notice">差戻し理由：'+esc(m.returnReason)+'</p>':'')+'<div class="row wrap"><button data-jump="match-picker">担当試合一覧に戻る</button><button data-appt="'+g.id+'">アポイントに戻る</button></div></div>':'<div class="notice">単独のゲーム評価です。アポイントから開くと試合情報が自動入力されます。</div>';bindCommon()}
-const managementViews={dashboard:mgDashboard,master:()=>{if(masterTab==='officials'){masterTab='tournaments';editMasterId=''}renderMaster()},'official-master':()=>{if(masterTab!=='officials'){masterTab='officials';editMasterId=''}renderMaster()},appointments:renderAppointments,'match-picker':renderMatchPicker,'tournament-review':renderTournamentReview,'tournament-goals':renderTournamentGoals,approval:renderApproval,analytics:renderAnalytics,promotion:renderPromotion,mypage:renderMyPage,'my-game-review':renderMyGameReview};
+const managementViews={'account-admin':()=>renderAccountAdmin(),'technical-page':()=>renderTechPage(),dashboard:mgDashboard,master:()=>{if(masterTab==='officials'){masterTab='tournaments';editMasterId=''}renderMaster()},'official-master':()=>{if(masterTab!=='officials'){masterTab='officials';editMasterId=''}renderMaster()},appointments:renderAppointments,'match-picker':renderMatchPicker,'tournament-review':renderTournamentReview,'tournament-goals':renderTournamentGoals,approval:renderApproval,analytics:renderAnalytics,promotion:renderPromotion,mypage:renderMyPage,'my-game-review':renderMyGameReview};
 window.renderManagement=v=>{if(v==='dashboard'&&mode==='umpire'){show('mypage');return}if(managementViews[v])managementViews[v]();else if(v==='live')activeBanner();if(v==='history')$('#mg-backup-panel').hidden=mode!=='admin'};
 // Complete backup includes management tables, preserving original v1 game backup import.
 const fullBackupButton=document.createElement('button');fullBackupButton.textContent='全システムJSON出力';fullBackupButton.id='management-backup';fullBackupButton.onclick=()=>download('officials-management-'+dateStamp()+'.json',JSON.stringify({format:2,state},null,2),'application/json');
@@ -782,13 +786,14 @@ function errorText(e){
  if(msg.includes('COURT_PM_IN_USE'))return '配置済みPMは先にアポイントで配置を解除してください。';
  if(msg.includes('INVALID_COURT_PM'))return 'PM、日付、コートの組み合わせを確認してください。';
  if(msg.includes('INVALID_PM'))return 'PMは重複なしの最大4名です。競技役員マスターの登録区分も確認してください。';
+ if(msg.includes('DUPLICATE_JHA_ID'))return 'JHA-IDが重複しています。最新データを確認してください。';
  if(msg.includes('VERSION_CONFLICT'))return '別の端末でデータが更新されています。再取得してから入力し直してください。';
  if(msg.includes('ACCOUNT_NOT_LINKED'))return 'ログインできましたが、システム権限が未登録です。管理者に確認してください。';
  if(msg.includes('OFFICIAL_INACTIVE'))return '競技役員マスターが未登録または非アクティブです。';
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.10のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.11のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
@@ -803,15 +808,16 @@ async function request(path,body,token=cloudSession?.access_token){
 function acceptSession(data){if(!data?.access_token||!data?.refresh_token)throw Error('ログイン情報を取得できません');cloudSession={access_token:data.access_token,refresh_token:data.refresh_token,expires:Date.now()+(data.expires_in||3600)*1000}}
 async function validSession(){if(!cloudSession)throw Error('再ログインしてください');if(Date.now()>cloudSession.expires-60000)acceptSession(await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:cloudSession.refresh_token},null))}
 async function rpc(name,body={}){await validSession();return request('/rest/v1/rpc/'+name,body)}
-const modeLabels={admin:'管理者',chief:'審判部長',um:'UM',umpire:'アンパイア'};
+const modeLabels={admin:'管理者',chief:'審判部長',um:'UM',umpire:'アンパイア',official:'競技役員'};
 function clearModeDom(){
- for(const id of ['dashboard','master','official-master','appointments','match-picker','tournament-review','approval','analytics','promotion','mypage','tournament-goals','my-game-review','history-list','print-report','active-game-banner','match-fields','match-label','ump-tabs','q-tabs','memo-title','memo-count','event-list','event-time','review-tabs','review-memos','ratings','summary-fields','score-info','api-preview'])$('#'+id).innerHTML='';
+ if(typeof accountListGeneration!=='undefined'){accountRows=[];csvPreview=[];++accountListGeneration;}
+ for(const id of ['dashboard','master','official-master','account-admin','technical-page','appointments','match-picker','tournament-review','approval','analytics','promotion','mypage','tournament-goals','my-game-review','history-list','print-report','active-game-banner','match-fields','match-label','ump-tabs','q-tabs','memo-title','memo-count','event-list','event-time','review-tabs','review-memos','ratings','summary-fields','score-info','api-preview'])$('#'+id).innerHTML='';
  for(const id of ['quarter-note','event-note','remaining-code','search'])$('#'+id).value='';
  $('#score').textContent='—';$('#important').checked=false;
  q=0;u=0;editing=null;cat=categories[0];kind=kinds[2];
 }
 function rehydrate(snapshot){
- if(!snapshot||!['admin','chief','um','umpire'].includes(snapshot.role)||!Array.isArray(snapshot.rows))throw Error('データ形式が不正です');
+ if(!snapshot||!['admin','chief','um','umpire','official'].includes(snapshot.role)||!Array.isArray(snapshot.rows))throw Error('データ形式が不正です');
  const changedMode=cloudReady&&snapshot.role!==mode;
  const existing=state.active,oldTid=currentTid,oldView=view,wasReady=cloudReady&&!changedMode;
  if(cloudReady)clearModeDom();
@@ -828,7 +834,7 @@ function rehydrate(snapshot){
  if(!state.matches.length)state.matches.push(m);
  state.active=state.matches.some(x=>x.id===existing)?existing:state.matches[0].id;
  mode=snapshot.role;actor=snapshot.official||'';
- const availableModes=Array.isArray(snapshot.availableModes)?[...new Set(snapshot.availableModes.filter(x=>['um','umpire','admin','chief'].includes(x)))]:[mode];
+ const availableModes=Array.isArray(snapshot.availableModes)?[...new Set(snapshot.availableModes.filter(x=>['um','umpire','official','admin','chief'].includes(x)))]:[mode];
  if(!availableModes.includes(mode))availableModes.push(mode);
  cloudProfile={role:mode,official:actor,availableModes};
  currentTid=tour(oldTid)?oldTid:db().tournaments[0]?.id;
@@ -845,7 +851,7 @@ function rehydrate(snapshot){
  $('#demo-role').disabled=true;$('#demo-person').disabled=true;
  theme();refreshPortal();
  // Keep previous view on explicit refresh, but never open a locked or non-linked evaluation.
- const target=wasReady&&['live','review'].includes(oldView)&&roleViews[mode].includes('match-picker')&&(state.active!==existing||!window.allowView(oldView))?'match-picker':wasReady&&roleViews[mode].includes(oldView)&&oldView!=='dashboard'&&window.allowView(oldView)?oldView:mode==='umpire'?'mypage':'dashboard';
+ const target=wasReady&&['live','review'].includes(oldView)&&roleViews[mode].includes('match-picker')&&(state.active!==existing||!window.allowView(oldView))?'match-picker':wasReady&&roleViews[mode].includes(oldView)&&oldView!=='dashboard'&&window.allowView(oldView)?oldView:mode==='umpire'?'mypage':mode==='official'?'technical-page':'dashboard';
  show(target);
  // Hide old demo/local restore actions throughout authenticated mode.
  $('#new-match').hidden=true;$('#import-json').hidden=true;$('#import-json').onclick=null;$('#import-file').onchange=null;$('#management-restore').hidden=true;$('#management-restore').onclick=null;$('#preview-api').hidden=true;$('#api-preview').hidden=true;
@@ -989,5 +995,163 @@ $('#cloud-seed').onclick=async()=>{
 window.addEventListener('beforeunload',e=>{if(cloudReady&&cloudDiff().length){e.preventDefault();e.returnValue=''}});
 // Update-tab migration: remove only earlier app service-worker caches, not user data.
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
+
+/* Account administration. The browser holds only the public key and its own user session. */
+let accountRows=[], csvPreview=[], accountBusy=false, accountListGeneration=0;
+const accountRoleNames={um:'UM',umpire:'アンパイア',official:'競技役員'};
+const accountHeaders=['JHA-ID','氏名','ふりがな','所属都道府県','区分','UMP級','UM級','TO級','JG級','登録状態'];
+function parseOfficialCSV(raw){
+ const str=raw.replace(/^\uFEFF/,''),rows=[];let row=[],field='',quoted=false,closed=false;
+ for(let i=0;i<str.length;i++){
+  const c=str[i];if(quoted){if(c==='"'){if(str[i+1]==='"'){field+='"';i++}else {quoted=false;closed=true}}else field+=c;continue}
+  if(closed&&c!==','&&c!=='\r'&&c!=='\n')throw Error('CSVの引用符を確認してください');
+  if(c==='"'){if(field||closed)throw Error('CSVの引用符を確認してください');quoted=true;continue}
+  if(c===','){row.push(field);field='';closed=false;continue}
+  if(c==='\n'||c==='\r'){if(c==='\r'&&str[i+1]==='\n')i++;row.push(field);rows.push(row);row=[];field='';closed=false;continue}
+  field+=c;
+ }
+ if(quoted)throw Error('CSVの引用符が閉じられていません');
+ if(field||row.length||closed){row.push(field);rows.push(row)}
+ return rows.filter(r=>r.some(v=>v.trim()));
+}
+function validateOfficialCSV(raw,existing=db().officials){
+ const rows=parseOfficialCSV(raw);if(rows.length<2)throw Error('CSVにデータ行がありません');
+ if(rows.length>101)throw Error('1回に登録できるのは100人までです');
+ const headers=rows.shift().map(x=>x.trim());if(new Set(headers).size!==headers.length||accountHeaders.some(h=>!headers.includes(h)))throw Error('テンプレートの列見出しを確認してください');
+ const idx=h=>headers.indexOf(h),seen=new Set(existing.map(p=>String(p.jhaId||'').trim()).filter(Boolean));
+ return rows.map((row,i)=>{
+  const v=h=>String(row[idx(h)]??'').trim(),errors=[];
+  const jhaId=v('JHA-ID'),name=v('氏名'),kana=v('ふりがな'),prefecture=v('所属都道府県');
+  const types=v('区分').split(/[\/／;；|・、]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+  const grades=Object.fromEntries(types.map(t=>[t,noGrade(t)?'':v(t+'級').replace(/級$/,'').toUpperCase()]));
+  const status=v('登録状態');
+  if(row.length!==headers.length)errors.push('列数が違います');
+  if(!jhaId||seen.has(jhaId))errors.push('JHA-ID未入力または重複');if(jhaId)seen.add(jhaId);
+  if(!name)errors.push('氏名未入力');
+  if(prefecture&&!prefectures.includes(prefecture))errors.push('都道府県が不正');
+  if(!types.length||types.some(t=>!officialRoles.includes(t))||new Set(types).size!==types.length)errors.push('区分が不正');
+  if(types.some(t=>officialRoles.includes(t)&&!gradeOptions(t).some(o=>o.id===grades[t])))errors.push('資格が不正');
+  for(const t of ['UMP','UM','TO','JG'])if(v(t+'級')&&!types.includes(t))errors.push(t+'級は区分と不一致');
+  if(status&&!['活動中','非アクティブ'].includes(status))errors.push('登録状態が不正');
+  if([jhaId,name,kana].some(x=>x.length>150))errors.push('入力が長すぎます');
+  const type=types[0]||'';
+  return {row:i+2,errors,body:{id:uid(),jhaId,name,kana,prefecture,block:blockForPrefecture(prefecture),types,grades,type,grade:grades[type]||'',relatedTeams:[],unavailable:'',active:status!=='非アクティブ'}};
+ });
+}
+async function accountRequest(data){
+ if(mode!=='admin'||cloudProfile?.role!=='admin')throw Error('管理者のみ利用できます');
+ await validSession();
+ const res=await fetch(CLOUD_URL+'/functions/v1/officials-account-admin',{method:'POST',headers:{apikey:CLOUD_KEY,Authorization:'Bearer '+cloudSession.access_token,'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store'});
+ let output;try{output=await res.json()}catch{throw Error('アカウント管理機能に接続できません。Edge Functionを確認してください。')}
+ if(!res.ok)throw Error(output?.message||'アカウント操作に失敗しました。Edge Functionを確認してください。');
+ return output;
+}
+function accountNotice(s){$('#account-message').textContent=s}
+async function accountTask(work){
+ if(accountBusy||cloudSwitching||cloudRefreshing||mode!=='admin')return;
+ accountBusy=true;cloudRefreshing=true;$('#cloud-app').inert=true;
+ try{if(!await window.cloudFlush()||window.cloudPending())throw Error('未保存のデータがあります。保存後に再試行してください。');await work()}
+ catch(e){accountNotice(errorText(e))}
+ finally{accountBusy=false;cloudRefreshing=false;$('#cloud-app').inert=false}
+}
+function renderCSVPreview(){
+ const box=$('#csv-preview'),bad=csvPreview.filter(r=>r.errors.length).length;
+ box.innerHTML=csvPreview.length?'<p>'+csvPreview.length+'件 ／ エラー '+bad+'件</p><div class="account-table"><table><thead><tr><th>行</th><th>JHA-ID</th><th>氏名</th><th>区分・資格</th><th>ブロック</th><th>確認結果</th></tr></thead><tbody>'+csvPreview.map(r=>'<tr><td>'+r.row+'</td><td>'+esc(r.body.jhaId)+'</td><td>'+esc(r.body.name)+'</td><td>'+esc(officialRoleSummary(r.body))+'</td><td>'+esc(r.body.block)+'</td><td>'+esc(r.errors.join('、')||'登録可')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">まだ確認するCSVはありません。</p>';
+ $('#csv-register').disabled=!csvPreview.length||!!bad;
+}
+function renderAccountRows(){
+ const p=official($('#account-person').value),linked=accountRows.filter(a=>a.officialId===p?.id);
+ const target=$('#account-detail');
+ target.innerHTML=p?(linked.length?linked.map(a=>'<div class="listrow"><strong>'+esc(a.email||'メール未登録')+'</strong> '+badge(!a.active?'利用停止':a.confirmed?'利用可能':'招待中',!a.active||!a.confirmed?'warn':'ok')+'<div class="muted">'+esc(accountRoleNames[a.role]||a.role)+'</div><div class="row wrap">'+(a.active?'<button data-account-action="'+(a.confirmed?'reset':'resend')+'" data-account-id="'+esc(a.id)+'">'+(a.confirmed?'再設定メール':'招待を再送')+'</button><button data-account-action="stop" data-account-id="'+esc(a.id)+'">利用停止</button>':'<button data-account-action="resume" data-account-id="'+esc(a.id)+'">利用再開</button>')+'</div></div>').join(''):'<label>本人のメールアドレス<input id="account-email" type="email" autocomplete="off" placeholder="name@example.com"></label><div class="row wrap"><button id="account-invite" class="primary" '+(!p.active?'disabled':'')+'>発行・招待メール送信</button><button id="account-link" '+(!p.active?'disabled':'')+'>既存アカウントを紐付け</button></div>'):'<p class="muted">登録済み競技役員を選択してください。</p>';
+ if(p&&!linked.length){
+  const issue=action=>{const email=$('#account-email').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return accountNotice('メールアドレスを確認してください');
+   if(!confirm(p.name+' と '+email+' を紐付け'+(action==='invite'?'、招待メールを送信しますか？':'ますか？ 本人の既存アカウントであることを確認してください。')))return;
+   accountTask(async()=>{const result=await accountRequest({action,officialId:p.id,email});try{await loadAccountRows()}catch{}accountNotice(result.message)});
+  };
+  $('#account-invite').onclick=()=>issue('invite');$('#account-link').onclick=()=>issue('link_existing');
+ }
+ $$('[data-account-action]').forEach(b=>b.onclick=()=>{
+  const a=accountRows.find(x=>x.id===b.dataset.accountId),action=b.dataset.accountAction;if(!a)return;
+  const labels={stop:'ポータルの利用を停止',resume:'ポータルの利用を再開',reset:'パスワード再設定メールを送信',resend:'招待メールを再送'};
+  if(!confirm(a.email+'：'+labels[action]+'しますか？'))return;
+  accountTask(async()=>{const r=await accountRequest({action,id:a.id});try{await loadAccountRows()}catch{}accountNotice(r.message)});
+ });
+}
+async function loadAccountRows(){
+ const result=await accountRequest({action:'list'});if(!Array.isArray(result.accounts))throw Error('一覧取得に失敗しました');
+ accountRows=result.accounts;
+ if(view!=='account-admin'||mode!=='admin')return;
+ const select=$('#account-person'),selected=select.value;
+ select.innerHTML=opt(db().officials.slice().sort((a,b)=>(a.kana||a.name).localeCompare(b.kana||b.name,'ja')).map(p=>({id:p.id,name:personWithKana(p)+' '+(p.jhaId||'')+' ['+(accountRows.some(a=>a.officialId===p.id)?'発行済み':'未発行')+']'})),selected,'役員を選択');
+ select.value=db().officials.some(p=>p.id===selected)?selected:'';
+ select.disabled=false;renderAccountRows();
+ $('#account-summary').textContent='登録役員 '+db().officials.length+'人 ／ 発行済み '+new Set(accountRows.map(a=>a.officialId)).size+'人 ／ 利用停止 '+accountRows.filter(a=>!a.active).length+'アカウント';
+}
+function renderAccountAdmin(){
+ if(mode!=='admin')return;
+ csvPreview=[];accountRows=[];const generation=++accountListGeneration;
+ $('#account-admin').innerHTML='<div class="panel"><h2>競技役員・アカウント管理</h2><p class="muted">マスター登録とログイン発行は別管理です。招待後は本人がパスワードを設定します。</p><div class="row wrap"><button id="account-individual" class="primary">競技役員を個別登録</button><button id="account-reload">アカウント一覧を取得</button></div><p id="account-message" role="status" class="notice" aria-live="polite"></p></div>'+
+ '<div class="panel"><h2>CSV一括登録</h2><p class="muted">新規登録のみ、1回最大100人。JHA-IDの重複を防止します。CSVはUTF-8で保存してください。</p><div class="row wrap"><button id="csv-template">CSVテンプレート</button><label>CSVファイル<input id="csv-file" type="file" accept=".csv,text/csv"></label></div><div id="csv-preview"></div><button id="csv-register" class="primary" disabled>確認した役員を一括登録</button></div>'+
+ '<div class="panel"><h2>ログインアカウント</h2><p id="account-summary" class="muted">一覧未取得</p><label>競技役員<select id="account-person" disabled><option>一覧取得中</option></select></label><div id="account-detail"></div><p class="muted">管理者・審判部長のアカウントは対象外です。利用停止はポータルへのアクセスを停止し、評価・アポイント履歴は削除しません。</p></div>';
+ $('#account-individual').onclick=()=>{editMasterId='';show('official-master')};
+ $('#account-reload').onclick=()=>accountTask(loadAccountRows);
+ $('#account-person').onchange=renderAccountRows;
+ $('#csv-template').onclick=()=>download('officials-template.csv','\uFEFF'+accountHeaders.map(cell).join(',')+'\r\n'+['000001','架空 太郎','かくう たろう','富山県','UM/UMP','A','A','','','活動中'].map(cell).join(',')+'\r\n','text/csv;charset=utf-8');
+ $('#csv-file').onchange=async()=>{csvPreview=[];try{const file=$('#csv-file').files[0];if(file){if(file.size>2000000)throw Error('CSVが大きすぎます');const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());if(view!=='account-admin'||mode!=='admin'||generation!==accountListGeneration)return;csvPreview=validateOfficialCSV(raw);accountNotice('確認結果を表示しました。必要に応じてCSVを修正してください。')}}catch(e){accountNotice('CSVを読み込めません：'+e.message)}renderCSVPreview()};
+ $('#csv-register').onclick=()=>{if(!csvPreview.length||csvPreview.some(r=>r.errors.length))return;
+  if(!confirm(csvPreview.length+'人を新規登録します。既存役員は上書きしません。よろしいですか？'))return;
+  accountTask(async()=>{const batch=csvPreview.map(r=>({kind:'officials',key:r.body.id,body:r.body,version:0}));
+   if(batch.some(r=>db().officials.some(p=>p.jhaId===r.body.jhaId)))throw Error('JHA-ID重複。CSVを読み込み直してください。');
+   const result=await rpc('hockey_save_mode',{changes:batch,requested_role:'admin'});
+   if(!Array.isArray(result)||result.length!==batch.length)throw Error('登録結果を確認できません。最新データを取得してください。');
+   csvPreview=[];await cloudLoad('admin');try{await loadAccountRows()}catch{}accountNotice(batch.length+'人を登録しました。');
+  });
+ };
+ renderCSVPreview();
+ if(!cloudRefreshing&&!cloudSwitching)accountTask(loadAccountRows);else {$('#account-person').innerHTML='<option>一覧取得ボタンを押してください</option>';}
+}
+function renderTechPage(){
+ if(mode!=='official')return;
+ const p=official(actor);
+ const games=db().games.filter(g=>g.status==='published').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ $('#technical-page').innerHTML='<div class="panel"><h2>'+esc(p?.name||'競技役員')+' の公開アポイント</h2><p class="muted">担当する公開済みの試合のみ表示しています。</p>'+games.map(g=>{
+  const t=tour(g.tid),myRoles=['to','tjg','sjg'].filter(k=>g.slots?.[k]===actor).map(k=>rolesText[k]);
+  if(gamePM(g)===actor)myRoles.push('PM');if(t?.tdId===actor)myRoles.push('TD');
+  return '<div class="listrow"><strong>'+esc(t?.name||'')+' / '+esc(gameTitle(g))+'</strong><div>'+esc(g.date+' '+g.time+' / '+(g.venue||'会場未設定'))+' '+badge(myRoles.join(' / '),'ok')+'</div><div>PM：'+esc(gamePMName(g))+' ／ TD：'+esc(apptName(t?.tdId))+'</div><div>'+appointmentRoles.map(k=>'<span class="rolechip">'+rolesText[k]+'：'+esc(apptName(g.slots?.[k]))+'</span>').join('')+'</div>'+uniformPublicHtml(g)+'</div>';
+ }).join('')+(games.length?'':'<p>担当する公開済み試合はありません。</p>')+'</div>';
+}
+const passwordRedirect='https://hockey-officials-portal.github.io/officials-management/?password=1';
+async function sendSelfReset(){
+ const email=$('#login-email').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('#login-error').textContent='メールアドレスを入力してください';return; }
+ if(!confirm(email+' に再設定メールを送信しますか？'))return;
+ $('#forgot-password').disabled=true;
+ try{await request('/auth/v1/recover?redirect_to='+encodeURIComponent(passwordRedirect),{email},null);$('#login-error').textContent='登録済みのメールであれば、再設定メールが送られます。'}
+ catch{ $('#login-error').textContent='メール送信を受け付けられませんでした。時間をおいて再試行してください。' }
+ finally{$('#forgot-password').disabled=false}
+}
+function passwordFlow(){
+ const params=new URLSearchParams(location.hash?.slice(1)||''),type=params.get('type');
+ const access=params.get('access_token'),refresh=params.get('refresh_token');
+ if(!access&&!params.get('error')&&!(new URLSearchParams(location.search||'').has('password')))return;
+ // Remove sensitive fragments before showing the password form. Never store tokens.
+ history.replaceState(null,'',location.pathname);
+ if(!access||!refresh||!['invite','recovery'].includes(type)){ $('#login-error').textContent='リンクが無効または期限切れです。管理者に再送を依頼してください。';return; }
+ acceptSession({access_token:access,refresh_token:refresh,expires_in:Number(params.get('expires_in'))||3600});
+ $('#cloud-login-form').hidden=true;$('#forgot-password').hidden=true;$('#password-setup').hidden=false;
+ $('#login-error').textContent='初回または再設定用のパスワードを登録してください。';
+ $('#password-setup').onsubmit=async e=>{
+  e.preventDefault();const a=$('#new-password').value,b=$('#confirm-password').value;
+  if(a.length<12||a!==b){$('#login-error').textContent='12文字以上の同じパスワードを2回入力してください。';return;}
+  $('#password-submit').disabled=true;
+  try{
+   await validSession();const res=await fetch(CLOUD_URL+'/auth/v1/user',{method:'PUT',headers:{apikey:CLOUD_KEY,Authorization:'Bearer '+cloudSession.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:a}),cache:'no-store'});
+   if(!res.ok)throw Error('パスワードを設定できません。条件またはリンクの期限をご確認ください。');
+   $('#new-password').value='';$('#confirm-password').value='';try{await request('/auth/v1/logout',{},cloudSession.access_token)}catch{}cloudSession=null;
+   $('#password-setup').hidden=true;$('#cloud-login-form').hidden=false;$('#forgot-password').hidden=false;$('#login-error').textContent='パスワードを設定しました。メールアドレスと新しいパスワードでログインしてください。';
+  }catch(e){$('#login-error').textContent=errorText(e)}finally{$('#password-submit').disabled=false;}
+ };
+}
+$('#forgot-password').onclick=sendSelfReset;
+passwordFlow();
 
 </script></body></html>

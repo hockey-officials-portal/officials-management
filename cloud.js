@@ -30,13 +30,14 @@ function errorText(e){
  if(msg.includes('COURT_PM_IN_USE'))return '配置済みPMは先にアポイントで配置を解除してください。';
  if(msg.includes('INVALID_COURT_PM'))return 'PM、日付、コートの組み合わせを確認してください。';
  if(msg.includes('INVALID_PM'))return 'PMは重複なしの最大4名です。競技役員マスターの登録区分も確認してください。';
+ if(msg.includes('DUPLICATE_JHA_ID'))return 'JHA-IDが重複しています。最新データを確認してください。';
  if(msg.includes('VERSION_CONFLICT'))return '別の端末でデータが更新されています。再取得してから入力し直してください。';
  if(msg.includes('ACCOUNT_NOT_LINKED'))return 'ログインできましたが、システム権限が未登録です。管理者に確認してください。';
  if(msg.includes('OFFICIAL_INACTIVE'))return '競技役員マスターが未登録または非アクティブです。';
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.10のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.11のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
@@ -51,15 +52,16 @@ async function request(path,body,token=cloudSession?.access_token){
 function acceptSession(data){if(!data?.access_token||!data?.refresh_token)throw Error('ログイン情報を取得できません');cloudSession={access_token:data.access_token,refresh_token:data.refresh_token,expires:Date.now()+(data.expires_in||3600)*1000}}
 async function validSession(){if(!cloudSession)throw Error('再ログインしてください');if(Date.now()>cloudSession.expires-60000)acceptSession(await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:cloudSession.refresh_token},null))}
 async function rpc(name,body={}){await validSession();return request('/rest/v1/rpc/'+name,body)}
-const modeLabels={admin:'管理者',chief:'審判部長',um:'UM',umpire:'アンパイア'};
+const modeLabels={admin:'管理者',chief:'審判部長',um:'UM',umpire:'アンパイア',official:'競技役員'};
 function clearModeDom(){
- for(const id of ['dashboard','master','official-master','appointments','match-picker','tournament-review','approval','analytics','promotion','mypage','tournament-goals','my-game-review','history-list','print-report','active-game-banner','match-fields','match-label','ump-tabs','q-tabs','memo-title','memo-count','event-list','event-time','review-tabs','review-memos','ratings','summary-fields','score-info','api-preview'])$('#'+id).innerHTML='';
+ if(typeof accountListGeneration!=='undefined'){accountRows=[];csvPreview=[];++accountListGeneration;}
+ for(const id of ['dashboard','master','official-master','account-admin','technical-page','appointments','match-picker','tournament-review','approval','analytics','promotion','mypage','tournament-goals','my-game-review','history-list','print-report','active-game-banner','match-fields','match-label','ump-tabs','q-tabs','memo-title','memo-count','event-list','event-time','review-tabs','review-memos','ratings','summary-fields','score-info','api-preview'])$('#'+id).innerHTML='';
  for(const id of ['quarter-note','event-note','remaining-code','search'])$('#'+id).value='';
  $('#score').textContent='—';$('#important').checked=false;
  q=0;u=0;editing=null;cat=categories[0];kind=kinds[2];
 }
 function rehydrate(snapshot){
- if(!snapshot||!['admin','chief','um','umpire'].includes(snapshot.role)||!Array.isArray(snapshot.rows))throw Error('データ形式が不正です');
+ if(!snapshot||!['admin','chief','um','umpire','official'].includes(snapshot.role)||!Array.isArray(snapshot.rows))throw Error('データ形式が不正です');
  const changedMode=cloudReady&&snapshot.role!==mode;
  const existing=state.active,oldTid=currentTid,oldView=view,wasReady=cloudReady&&!changedMode;
  if(cloudReady)clearModeDom();
@@ -76,7 +78,7 @@ function rehydrate(snapshot){
  if(!state.matches.length)state.matches.push(m);
  state.active=state.matches.some(x=>x.id===existing)?existing:state.matches[0].id;
  mode=snapshot.role;actor=snapshot.official||'';
- const availableModes=Array.isArray(snapshot.availableModes)?[...new Set(snapshot.availableModes.filter(x=>['um','umpire','admin','chief'].includes(x)))]:[mode];
+ const availableModes=Array.isArray(snapshot.availableModes)?[...new Set(snapshot.availableModes.filter(x=>['um','umpire','official','admin','chief'].includes(x)))]:[mode];
  if(!availableModes.includes(mode))availableModes.push(mode);
  cloudProfile={role:mode,official:actor,availableModes};
  currentTid=tour(oldTid)?oldTid:db().tournaments[0]?.id;
@@ -93,7 +95,7 @@ function rehydrate(snapshot){
  $('#demo-role').disabled=true;$('#demo-person').disabled=true;
  theme();refreshPortal();
  // Keep previous view on explicit refresh, but never open a locked or non-linked evaluation.
- const target=wasReady&&['live','review'].includes(oldView)&&roleViews[mode].includes('match-picker')&&(state.active!==existing||!window.allowView(oldView))?'match-picker':wasReady&&roleViews[mode].includes(oldView)&&oldView!=='dashboard'&&window.allowView(oldView)?oldView:mode==='umpire'?'mypage':'dashboard';
+ const target=wasReady&&['live','review'].includes(oldView)&&roleViews[mode].includes('match-picker')&&(state.active!==existing||!window.allowView(oldView))?'match-picker':wasReady&&roleViews[mode].includes(oldView)&&oldView!=='dashboard'&&window.allowView(oldView)?oldView:mode==='umpire'?'mypage':mode==='official'?'technical-page':'dashboard';
  show(target);
  // Hide old demo/local restore actions throughout authenticated mode.
  $('#new-match').hidden=true;$('#import-json').hidden=true;$('#import-json').onclick=null;$('#import-file').onchange=null;$('#management-restore').hidden=true;$('#management-restore').onclick=null;$('#preview-api').hidden=true;$('#api-preview').hidden=true;
