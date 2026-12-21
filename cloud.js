@@ -30,6 +30,9 @@ function errorText(e){
  if(msg.includes('COURT_PM_IN_USE'))return '配置済みPMは先にアポイントで配置を解除してください。';
  if(msg.includes('INVALID_COURT_PM'))return 'PM、日付、コートの組み合わせを確認してください。';
  if(msg.includes('INVALID_PM'))return 'PMは重複なしの最大4名です。競技役員マスターの登録区分も確認してください。';
+ if(msg.includes('UM_SELF_REMOVAL'))return '自分自身の担当UM登録の解除は管理者へ依頼してください。';
+ if(msg.includes('ROSTER_IN_USE'))return 'アポイント・目標課題・評価に使用中の役員は参加登録から外せません。';
+ if(msg.includes('INVALID_TOURNAMENT_ROSTER'))return '参加役員の資格・登録状態・重複を確認してください。';
  if(msg.includes('GAME_MASTER_PUBLISHED'))return '公開済み試合は会場・種別以外の基本情報を変更できません。';
  if(msg.includes('TOURNAMENT_GAME_IN_USE'))return '試合に設定済みの会場・種別・日程を確認してください。';
  if(msg.includes('DUPLICATE_GAME_NUMBER'))return '試合番号が重複しています。';
@@ -40,7 +43,7 @@ function errorText(e){
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.21のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.22のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
@@ -134,6 +137,16 @@ async function switchMode(next){
  }finally{cloudSwitching=false;$('#cloud-app').inert=false;}
 }
 $('#mode-select').onchange=e=>switchMode(e.target.value);
+// Refresh scoped role details after the roster has been saved (candidate data is read-only).
+window.cloudReloadRoster=async()=>{
+ if(!cloudReady||cloudProfile?.role!=='um'||cloudSwitching||cloudRefreshing)return false;
+ cloudRefreshing=true;$('#cloud-app').inert=true;
+ try{
+  if(!await window.cloudFlush()||window.cloudPending())return false;
+  await cloudLoad('um');toast('大会マスターを保存しました');return true;
+ }catch(e){cloudStatus('保存後の取得失敗：'+errorText(e));toast('最新データを取得してください');return false}
+ finally{cloudRefreshing=false;$('#cloud-app').inert=false}
+};
 window.cloudSaveCourtPMs=async(tid,assignments)=>{
  if(!cloudReady||!['admin','um'].includes(cloudProfile?.role)||cloudSwitching||cloudRefreshing)return false;
  cloudRefreshing=true;$('#cloud-app').inert=true;
