@@ -631,7 +631,7 @@ function matrixHtml(title,rows,cols,fn,diagonal=false,options={}){
  const compact=!!options.compact,firstWidth=options.firstWidth||112,columnWidth=56;
  const colgroup=compact?'<colgroup><col style="width:'+firstWidth+'px"><col span="'+cols.length+'" style="width:'+columnWidth+'px"></colgroup>':'';
  const width=compact?' style="width:'+(firstWidth+cols.length*columnWidth)+'px"':'';
- return '<h3>'+esc(title)+'</h3><div class="scrolltable"><table class="matrix'+(compact?' matrix-compact':'')+'"'+width+'>'+colgroup+'<thead><tr><th scope="col">'+esc(options.rowLabel||'競技役員')+'</th>'+cols.map(c=>'<th scope="col">'+esc(c.name)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+esc(r.name)+'</th>'+cols.map(c=>{const n=fn(r,c);return '<td class="'+(diagonal&&r.id===c.id?'zero':n>=3?'high':n===2?'mid':n===1?'low':'zero')+'">'+(diagonal&&r.id===c.id?'—':n)+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div>';
+ return '<h3>'+esc(title)+'</h3><div class="scrolltable"><table class="matrix'+(compact?' matrix-compact':'')+'"'+width+'>'+colgroup+'<thead><tr><th scope="col">'+esc(options.rowLabel||'競技役員')+'</th>'+cols.map(c=>'<th scope="col">'+(compact?String(c.name??'').trim().split(/[\s\u3000]+/).map(esc).join('<br>'):esc(c.name))+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+esc(r.name)+'</th>'+cols.map(c=>{const n=fn(r,c);return '<td class="'+(diagonal&&r.id===c.id?'zero':n>=3?'high':n===2?'mid':n===1?'low':'zero')+'">'+(diagonal&&r.id===c.id?'—':n)+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 // Tournament and filtered analyses include participants and teams even if their published count is zero.
 function analyticsMembers(s=scope,tid=currentTid){
