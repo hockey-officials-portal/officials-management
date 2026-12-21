@@ -128,3 +128,8 @@ table.matrix{border-collapse:collapse;width:100%;min-width:320px;font-size:12px;
 }
 
 .court-pm-readonly{border:1px solid var(--line);padding:10px;border-radius:7px;min-height:44px;font-weight:650;color:var(--ink)}
+
+.official-qualification-group{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:16px}
+.official-group-heading{background:var(--soft);padding:9px 12px;border-radius:8px;margin:0 0 10px}
+.official-group-heading small,.official-grade-heading small{font-weight:400;margin-left:8px;color:var(--muted)}
+.official-grade-heading{margin:14px 0 4px;padding:6px 0;border-bottom:1px solid var(--line)}

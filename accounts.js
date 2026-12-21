@@ -1,7 +1,7 @@
 /* Account administration. The browser holds only the public key and its own user session. */
 let accountRows=[], csvPreview=[], accountBusy=false, accountListGeneration=0;
 const accountRoleNames={um:'UM',umpire:'アンパイア',official:'競技役員'};
-const accountHeaders=['JHA-ID','氏名','ふりがな','所属都道府県','区分','UMP級','UM級','TO級','JG級','登録状態'];
+const accountHeaders=['JHA-ID','氏名','ふりがな','所属都道府県','区分','UMP級','UM級','TO級','JG級','PM級','TD級','登録状態'];
 function parseOfficialCSV(raw){
  const str=raw.replace(/^\uFEFF/,''),rows=[];let row=[],field='',quoted=false,closed=false;
  for(let i=0;i<str.length;i++){
@@ -19,13 +19,13 @@ function parseOfficialCSV(raw){
 function validateOfficialCSV(raw,existing=db().officials){
  const rows=parseOfficialCSV(raw);if(rows.length<2)throw Error('CSVにデータ行がありません');
  if(rows.length>101)throw Error('1回に登録できるのは100人までです');
- const headers=rows.shift().map(x=>x.trim());if(new Set(headers).size!==headers.length||accountHeaders.some(h=>!headers.includes(h)))throw Error('テンプレートの列見出しを確認してください');
+ const headers=rows.shift().map(x=>x.trim());if(new Set(headers).size!==headers.length||accountHeaders.filter(h=>!['PM級','TD級'].includes(h)).some(h=>!headers.includes(h)))throw Error('テンプレートの列見出しを確認してください');
  const idx=h=>headers.indexOf(h),seen=new Set(existing.map(p=>String(p.jhaId||'').trim()).filter(Boolean));
  return rows.map((row,i)=>{
   const v=h=>String(row[idx(h)]??'').trim(),errors=[];
   const jhaId=v('JHA-ID'),name=v('氏名'),kana=v('ふりがな'),prefecture=v('所属都道府県');
   const types=v('区分').split(/[\/／;；|・、]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
-  const grades=Object.fromEntries(types.map(t=>[t,noGrade(t)?'':v(t+'級').replace(/級$/,'').toUpperCase()]));
+  const grades=Object.fromEntries(types.map(t=>[t,v(t+'級').replace(/級$/,'').toUpperCase()]));
   const status=v('登録状態');
   if(row.length!==headers.length)errors.push('列数が違います');
   if(!jhaId||seen.has(jhaId))errors.push('JHA-ID未入力または重複');if(jhaId)seen.add(jhaId);
@@ -33,7 +33,7 @@ function validateOfficialCSV(raw,existing=db().officials){
   if(prefecture&&!prefectures.includes(prefecture))errors.push('都道府県が不正');
   if(!types.length||types.some(t=>!officialRoles.includes(t))||new Set(types).size!==types.length)errors.push('区分が不正');
   if(types.some(t=>officialRoles.includes(t)&&!gradeOptions(t).some(o=>o.id===grades[t])))errors.push('資格が不正');
-  for(const t of ['UMP','UM','TO','JG'])if(v(t+'級')&&!types.includes(t))errors.push(t+'級は区分と不一致');
+  for(const t of officialRoles)if(v(t+'級')&&!types.includes(t))errors.push(t+'級は区分と不一致');
   if(status&&!['活動中','非アクティブ'].includes(status))errors.push('登録状態が不正');
   if([jhaId,name,kana].some(x=>x.length>150))errors.push('入力が長すぎます');
   const type=types[0]||'';
@@ -100,7 +100,7 @@ function renderAccountAdmin(){
  $('#account-individual').onclick=()=>{editMasterId='';show('official-master')};
  $('#account-reload').onclick=()=>accountTask(loadAccountRows);
  $('#account-person').onchange=renderAccountRows;
- $('#csv-template').onclick=()=>download('officials-template.csv','\uFEFF'+accountHeaders.map(cell).join(',')+'\r\n'+['000001','架空 太郎','かくう たろう','富山県','UM/UMP','A','A','','','活動中'].map(cell).join(',')+'\r\n','text/csv;charset=utf-8');
+ $('#csv-template').onclick=()=>download('officials-template.csv','\uFEFF'+accountHeaders.map(cell).join(',')+'\r\n'+['000001','架空 太郎','かくう たろう','富山県','UM/UMP','A','UM','','','','','活動中'].map(cell).join(',')+'\r\n','text/csv;charset=utf-8');
  $('#csv-file').onchange=async()=>{csvPreview=[];try{const file=$('#csv-file').files[0];if(file){if(file.size>2000000)throw Error('CSVが大きすぎます');const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());if(view!=='account-admin'||mode!=='admin'||generation!==accountListGeneration)return;csvPreview=validateOfficialCSV(raw);accountNotice('確認結果を表示しました。必要に応じてCSVを修正してください。')}}catch(e){accountNotice('CSVを読み込めません：'+e.message)}renderCSVPreview()};
  $('#csv-register').onclick=()=>{if(!csvPreview.length||csvPreview.some(r=>r.errors.length))return;
   if(!confirm(csvPreview.length+'人を新規登録します。既存役員は上書きしません。よろしいですか？'))return;
