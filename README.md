@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.14 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.15 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -195,3 +195,8 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - UMP: A/B/C/D、UM: UM/A/B、TO・JG: T1〜T4、PM・TD: T1〜T3。兼務ごとに資格を選択してください。
 - 既存の資格を自動変更しません。旧資格やPM・TDの資格未登録者は一覧の「資格未登録・旧資格（要確認）」に表示され、編集保存時に有効な資格を入力する必要があります。
 - CSVテンプレートにPM級、TD級を追加。新しいテンプレート推奨。PM・TDを含まない従来CSVも新しい資格条件を満たせば使用できます。
+
+## Ver.3.15 大会別の分析対象・UMP活動実績統合
+- Ver.3.14のSQL適用済みの場合はGitHub Pagesのファイル上書きのみ。Supabase・Edge Functionの追加更新は不要。?v=315 で再ログインしてください。
+- 選択中の大会の集計では、参加アンパイア登録者と試合マスター（仮登録を含む）のチームだけ表示。公開済み試合の担当数が0回でも表示します。役割別活動実績は大会に登録された競技役員のみ。評価推移の選択肢も大会参加アンパイアに限定（選択したアンパイアの過去の公開大会評価を表示）。
+- 同年度・全期間の表示対象は従来どおり。すべての範囲で役割別活動実績のUMP1・UMP2を統合し、UMPとして担当試合数を1試合につき1回集計。RU・SU・VUは別集計。

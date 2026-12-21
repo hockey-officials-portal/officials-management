@@ -600,7 +600,39 @@ function renderMyPage(){const id=mode==='umpire'?actor:analyticsPerson, p=offici
  $('#mypage').innerHTML='<div class="panel"><h2>マイページ</h2>'+(mode!=='umpire'?selectField('mypage-person','閲覧対象',allUmp(),p.id):'')+'<h3>'+esc(p.name)+' / '+esc(roleGrade(p,'UMP'))+'級</h3><div class="stats">'+stat('公開アポイント',all.length)+stat('公開ゲーム評価',published.length)+stat('公開大会評価',reports.length)+'</div>'+(mode==='umpire'?'<div class="formactions"><button id="mypage-goals" class="primary">大会前の課題・目標を入力 →</button></div><p class="muted">'+esc(tourname(currentTid))+'：'+(goalFor(currentTid,p.id)?'登録済み':'未登録')+'</p>':'')+'</div><div class="panel"><h2>アポイント・通知</h2>'+all.map(g=>'<div class="listrow"><h3>'+esc(gameTitle(g))+'</h3><small>'+esc(tourname(g.tid)+' / '+g.date+' '+g.time+' / '+(gameKind(g)?gameKind(g)+' / ':'')+(g.venue?g.venue+' / ':'')+mgRoles.filter(k=>g.slots[k]===p.id).map(k=>rolesText[k]).join('・'))+'</small><div class="muted">PM：'+esc(gamePMName(g))+'</div><div class="row wrap">'+mgRoles.filter(k=>g.slots[k]).map(k=>'<span class="rolechip">'+esc(rolesText[k]+'：'+apptName(g.slots[k]))+'</span>').join('')+'</div>'+uniformPublicHtml(g)+'<div class="row">'+(db().acks[keys(g)]?badge('確認済','ok'):mode==='umpire'?'<button data-ack="'+g.id+'">アポイント確認</button>':badge('未確認'))+'</div></div>').join('')+(all.length?'':'<p class="muted">公開済みアポイントはありません。</p>')+'</div><div class="panel"><h2>公開済み大会評価</h2>'+reports.map(r=>'<details class="review-q"><summary>'+esc(tourname(r.tid))+' / '+esc(r.overall)+'点</summary><h3>大会前の課題・目標（本人入力）</h3>'+goalContent(r.tid,r.official)+personSummary(r)+'</details>').join('')+(reports.length?'':'<p class="muted">公開済み評価なし</p>')+'</div><div class="panel"><h2>公開済みゲーム評価</h2>'+publicGameReviewList(p.id)+'</div>';
  if(mode==='umpire')$('#mypage-goals').onclick=()=>show('tournament-goals');if(mode!=='umpire')$('#mypage-person').onchange=e=>{analyticsPerson=e.target.value;renderMyPage()};$$('[data-ack]').forEach(b=>b.onclick=()=>{if(mode!=='umpire')return mgNotice('本人のみ確認できます');db().acks[keys(game(b.dataset.ack))]=new Date().toISOString();mgSave('アポイント確認',p.id);renderMyPage()})}
 function matrixHtml(title,rows,cols,fn,diagonal=false){return '<h3>'+title+'</h3><div class="scrolltable"><table class="matrix"><thead><tr><th>競技役員</th>'+cols.map(c=>'<th>'+esc(c.name)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><th>'+esc(r.name)+'</th>'+cols.map(c=>{const n=fn(r,c);return '<td class="'+(diagonal&&r.id===c.id?'zero':n>=3?'high':n===2?'mid':n===1?'low':'zero')+'">'+(diagonal&&r.id===c.id?'—':n)+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div>'}
-function renderAnalytics(){const list=scopedGames(),people=allUmp(),p=official(analyticsPerson)||people[0],reports=db().tournamentReports.filter(r=>r.official===p?.id&&r.status==='published').sort((a,b)=>(tour(a.tid)?.start||'').localeCompare(tour(b.tid)?.start||''));const scopeOpts=[{id:'tournament',name:'選択中の大会'},{id:'year',name:'同年度'},{id:'all',name:'全期間'}];$('#analytics').innerHTML='<div class="panel"><h2>活動実績・アポイント分析</h2>'+selectField('analysis-scope','集計範囲',scopeOpts,scope)+'<p class="muted">公開済みアポイントを集計。ペアリング・チーム別担当はUMP1・UMP2のみ（RU・SU・VUは含めません）。色は0回／1回／2回／3回以上。</p>'+matrixHtml('ペアリング回数（UMP1・UMP2）',people,people,(p,c)=>countPair(p.id,c.id,list),true)+matrixHtml('チーム別担当回数（UMP1・UMP2）',people,db().teams,(p,t)=>countTeam(p.id,t.id,list))+'</div><div class="panel"><h2>競技役員別・役割別活動実績</h2>'+matrixHtml('役割別回数',db().officials,mgRoles.map(k=>({id:k,name:rolesText[k]})),(p,r)=>list.filter(g=>g.slots[r.id]===p.id).length)+'</div><div class="panel"><h2>評価推移</h2>'+selectField('analysis-person','アンパイア',people,p?.id)+'<div style="margin-top:12px">'+reports.map(r=>'<div class="listrow"><div class="row between"><strong>'+esc(tourname(r.tid))+'</strong><strong>'+esc(r.overall)+'点</strong></div><div class="bartrack"><div class="barfill" style="width:'+Math.max(0,Math.min(100,Number(r.overall)))+'%"></div></div></div>').join('')+(reports.length?'':'<p class="muted">公開済み大会評価なし</p>')+'</div></div>';$('#analysis-scope').onchange=e=>{scope=e.target.value;renderAnalytics()};$('#analysis-person').onchange=e=>{analyticsPerson=e.target.value;renderAnalytics()}}
+// The tournament roster and all tournament games define the display axes, even when no appointment is published yet.
+function analyticsMembers(s=scope,tid=currentTid){
+ const people=allUmp(),officials=db().officials,teams=db().teams;
+ if(s!=='tournament')return {people,officials,teams};
+ const t=tour(tid),games=t?db().games.filter(g=>g.tid===tid):[];
+ const umpIds=new Set(t?.participants||[]);
+ const officialIds=new Set([...umpIds,...(t?.ums||[]),...(t?.tos||[]),...(t?.jgs||[]),...tournamentPMs(t),t?.tdId].filter(Boolean));
+ const teamIds=new Set(games.flatMap(g=>[g.teamA,g.teamB]).filter(Boolean));
+ return {people:people.filter(p=>umpIds.has(p.id)),officials:officials.filter(p=>officialIds.has(p.id)),teams:teams.filter(t=>teamIds.has(t.id))};
+}
+const analyticsRoles=mgRoles.filter(k=>k!=='ump2').map(k=>k==='ump1'?{id:'ump',name:'UMP'}:{id:k,name:rolesText[k]});
+function countActivity(id,role,list){
+ return list.filter(g=>role==='ump'?onField(g,id):g.slots?.[role]===id).length;
+}
+function renderAnalytics(){
+ const list=scopedGames(),{people,officials,teams}=analyticsMembers();
+ const p=people.find(x=>x.id===analyticsPerson)||people[0];
+ const reports=p?db().tournamentReports.filter(r=>r.official===p.id&&r.status==='published').sort((a,b)=>(tour(a.tid)?.start||'').localeCompare(tour(b.tid)?.start||'')):[];
+ const scopeOpts=[{id:'tournament',name:'選択中の大会'},{id:'year',name:'同年度'},{id:'all',name:'全期間'}];
+ const pairing=people.length?matrixHtml('ペアリング回数（UMP1・UMP2）',people,people,(p,c)=>countPair(p.id,c.id,list),true):'<h3>ペアリング回数</h3><p class="muted">対象アンパイアが登録されていません。</p>';
+ const teamCounts=people.length&&teams.length?matrixHtml('チーム別担当回数（UMP1・UMP2）',people,teams,(p,t)=>countTeam(p.id,t.id,list)):'<h3>チーム別担当回数</h3><p class="muted">対象アンパイアまたはチームが登録されていません。</p>';
+ $('#analytics').innerHTML='<div class="panel"><h2>活動実績・アポイント分析</h2>'+selectField('analysis-scope','集計範囲',scopeOpts,scope)
+ +'<p class="muted">公開済みアポイントを集計。ペアリング・チーム別担当はUMP1・UMP2のみ（RU・SU・VUは含めません）。色は0回／1回／2回／3回以上。</p>'
+ +(scope==='tournament'?'<p class="muted">選択中の大会の参加アンパイアと試合マスターに登録されたチームのみ表示します。担当0回の参加者・チームも表示します。</p>':'')
+ +pairing+teamCounts+'</div><div class="panel"><h2>競技役員別・役割別活動実績</h2><p class="muted">UMPはUMP1・UMP2を合算した担当試合数です。RU・SU・VUは別集計です。</p>'
+ +(officials.length?matrixHtml('役割別回数',officials,analyticsRoles,(p,r)=>countActivity(p.id,r.id,list)):'<p class="muted">対象競技役員が登録されていません。</p>')+'</div><div class="panel"><h2>評価推移</h2>'
+ +selectField('analysis-person','アンパイア',people,p?.id,people.length?'':'対象アンパイアなし')+'<div style="margin-top:12px">'
+ +reports.map(r=>'<div class="listrow"><div class="row between"><strong>'+esc(tourname(r.tid))+'</strong><strong>'+esc(r.overall)+'点</strong></div><div class="bartrack"><div class="barfill" style="width:'+Math.max(0,Math.min(100,Number(r.overall)))+'%"></div></div></div>').join('')
+ +(reports.length?'':'<p class="muted">公開済み大会評価なし</p>')+'</div></div>';
+ $('#analysis-scope').onchange=e=>{scope=e.target.value;renderAnalytics()};
+ $('#analysis-person').disabled=!people.length;
+ $('#analysis-person').onchange=e=>{analyticsPerson=e.target.value;renderAnalytics()};
+}
 const promotionCutoff=80;
 function eligiblePromotionReports(id){return db().tournamentReports.filter(r=>(!id||r.official===id)&&r.status==='published'&&r.overall!==''&&Number(r.overall)>=promotionCutoff)}
 function renderPromotion(){
