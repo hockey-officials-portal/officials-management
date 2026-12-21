@@ -143,7 +143,7 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 <body>
 <header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="9" fill="#d9f57c"/><path d="M10 14h10l6-5v16h-9a7 7 0 0 1-7-7z" fill="none" stroke="#163d38" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 18h5" stroke="#163d38" stroke-width="2"/></svg><div><strong>OFFICIALS <span>PORTAL</span></strong><small>OFFICIALS MANAGEMENT</small></div></div><button id="theme" class="headbtn" aria-label="表示モード切替">◐</button></header>
 <section class="cloud-login" id="cloud-login"><div class="panel"><h1>競技役員管理ポータル</h1><p>登録済みアカウントでログインしてください。</p><form id="cloud-login-form"><label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label><label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label><button id="login-submit" class="primary" type="submit">ログイン</button></form><button id="forgot-password" type="button">パスワードを忘れた方</button><form id="password-setup" hidden><label>新しいパスワード（12文字以上）<input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label><label>新しいパスワード（確認）<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required></label><button id="password-submit" type="submit" class="primary">パスワードを登録</button></form><p id="login-error" role="alert" class="notice"></p><p class="muted">試験運用版・架空データ専用</p></div></section><main id="cloud-app" hidden>
-<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.22</strong></p></div><span class="pill" id="storage-status">Ver.3.22</span></div>
+<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.23</strong></p></div><span class="pill" id="storage-status">Ver.3.23</span></div>
 <div id="notice" class="notice">Supabase連携試験版。実名・実際の評価は権限テスト完了まで登録しないでください。</div>
 <div id="startup-warning" class="notice" role="alert">読み込み中です。この表示が消えない場合は、通信環境を確認しページを再読み込みしてください。</div><noscript><div class="notice">JavaScriptを有効にして再読み込みしてください。</div></noscript><div class="panel"><div class="sectionhead"><strong id="login-role"></strong><button id="cloud-logout">ログアウト</button></div><p id="cloud-status" aria-live="polite">ログイン後に取得します</p><div class="row wrap"><button id="cloud-refresh">最新データを取得</button><button id="cloud-retry" hidden>保存を再試行</button><button id="cloud-seed" hidden>架空データを登録</button></div></div><div class="panel portalbar"><label id="mode-switch-wrap" hidden>利用モード<select id="mode-select" aria-label="利用モード"></select></label><label hidden>利用者モード（認証済）<select id="demo-role"><option value="admin">管理者</option><option value="um">UM</option><option value="chief">審判部長</option><option value="umpire">アンパイア本人</option></select></label><label id="demo-person-wrap" hidden>利用者<select id="demo-person"></select></label><label>対象大会<select id="current-tournament"></select></label></div>
 <nav class="nav mainnav" aria-label="画面切替">
@@ -601,7 +601,7 @@ async function requestMasterDelete(kind,id){
 }
 function renderMaster(){
  if(mode==='um'){
-  if(!['tournaments','games'].includes(masterTab))masterTab='tournaments';
+  if(!['tournaments','teams','games'].includes(masterTab))masterTab='tournaments';
   if(masterTab==='tournaments')editMasterId=currentTid||'';
  }
  const rows=masterTab==='games'?gamesFor():masterTab==='tournaments'&&mode==='um'?db().tournaments.filter(t=>t.id===currentTid):db()[masterTab],record=rows.find(x=>x.id===editMasterId)||{},f=[];let extra='';
@@ -612,7 +612,7 @@ function renderMaster(){
   f.push(selectField('mt-tdId','TD（競技役員マスター）',tournamentStaffCandidates(record,'TD'),record.tdId,'未設定'));
   extra='<label class="venue-field">会場（複数登録可・1行に1会場）<textarea id="mt-venues" rows="3" placeholder="第1会場&#10;第2会場">'+esc((record.venues||[]).join('\n'))+'</textarea></label><label class="venue-field">種別（任意・1行に1種類。試合マスターで選択）<textarea id="mt-categories" rows="3" placeholder="男子&#10;女子">'+esc(eventKinds(record).join('\n'))+'</textarea></label>'+(mode==='um'?'<p class="muted">担当大会の参加役員・PM・TDも編集できます。担当UMを追加すると、そのUMも大会の管理権限を持ちます。</p>':'')+(memberGroups.map(([key,label,type])=>'<fieldset class="master-fieldset"><legend>'+label+'</legend><div class="relation-grid">'+tournamentMasterPeople().filter(p=>hasRole(p,type)&&(p.active||(record[key]||[]).includes(p.id))).map(p=>'<label class="relation-item"><input type="checkbox" data-member="'+key+'" value="'+esc(p.id)+'" '+((record[key]||[]).includes(p.id)?'checked':'')+'> '+esc(personWithKana(p)+(p.active?'':'（非アクティブ）'))+'</label>').join('')+'</div></fieldset>').join(''));
  }
- if(masterTab==='teams'){f.push(inputField('mt-name','チーム名',record.name));extra=uniformFields(record)}
+ if(masterTab==='teams'){f.push(inputField('mt-name','チーム名',record.name));extra=(mode==='um'?'<p class="notice">チームマスターは全大会共通です。登録内容の変更は他の大会にも反映されます。</p>':'')+uniformFields(record)}
  if(masterTab==='officials'){
   f.push(inputField('mt-name','氏名',record.name),inputField('mt-kana','ふりがな',record.kana),inputField('mt-jhaId','JHA-ID',record.jhaId),selectField('mt-prefecture','所属都道府県',toOptions(prefectures),record.prefecture,'未設定'),selectField('mt-block','所属ブロック（都道府県から自動設定）',toOptions(blocks),officialBlock(record),'未設定'),inputField('mt-unavail','活動不可日（YYYY-MM-DD、複数はカンマ）',record.unavailable),selectField('mt-active','登録状態',[{id:'yes',name:'活動中'},{id:'no',name:'非アクティブ'}],record.active===false?'no':'yes'));
   extra=roleFields(record)+relationshipFields(record);
@@ -625,7 +625,7 @@ function renderMaster(){
  }
  const standalone=masterTab==='officials';
  $(standalone?'#master':'#official-master').innerHTML='';
- $(standalone?'#official-master':'#master').innerHTML='<div class="panel"><h2>'+(standalone?'競技役員マスター':'大会・チーム・試合マスター')+'</h2>'+(standalone?'<p class="muted">全大会共通の役員情報です。大会マスターで参加役員を選択します。</p>':'<div class="chips">'+Object.keys(masterNames).filter(k=>k!=='officials'&&(mode!=='um'||['tournaments','games'].includes(k))).map(k=>'<button data-mastertab="'+k+'" class="'+(k===masterTab?'active':'')+'">'+masterNames[k]+'</button>').join('')+'</div>')+'<h3>'+(editMasterId?'編集':'新規登録')+'：'+masterNames[masterTab]+'</h3><div class="subgrid">'+f.join('')+'</div>'+extra+'<div class="formactions">'+(mode==='um'&&masterTab==='tournaments'?'':'<button id="master-clear">新規</button>')+'<button id="master-save" class="primary">保存</button></div></div><div class="panel"><h2>登録済み'+masterNames[masterTab]+'</h2><p class="muted">'+(mode==='um'?'担当大会のみ編集できます。削除は管理者に依頼してください。':'未使用のデータのみ削除できます。関連するデータがある場合は削除できません。')+'</p>'+masterListHtml(rows)+'</div>';
+ $(standalone?'#official-master':'#master').innerHTML='<div class="panel"><h2>'+(standalone?'競技役員マスター':'大会・チーム・試合マスター')+'</h2>'+(standalone?'<p class="muted">全大会共通の役員情報です。大会マスターで参加役員を選択します。</p>':'<div class="chips">'+Object.keys(masterNames).filter(k=>k!=='officials'&&(mode!=='um'||['tournaments','teams','games'].includes(k))).map(k=>'<button data-mastertab="'+k+'" class="'+(k===masterTab?'active':'')+'">'+masterNames[k]+'</button>').join('')+'</div>')+'<h3>'+(editMasterId?'編集':'新規登録')+'：'+masterNames[masterTab]+'</h3><div class="subgrid">'+f.join('')+'</div>'+extra+'<div class="formactions">'+(mode==='um'&&masterTab==='tournaments'?'':'<button id="master-clear">新規</button>')+'<button id="master-save" class="primary">保存</button></div></div><div class="panel"><h2>登録済み'+masterNames[masterTab]+'</h2><p class="muted">'+(mode==='um'?(masterTab==='teams'?'全大会共通のチームを登録・編集できます。削除は管理者に依頼してください。':'担当大会のみ編集できます。削除は管理者に依頼してください。'):'未使用のデータのみ削除できます。関連するデータがある場合は削除できません。')+'</p>'+masterListHtml(rows)+'</div>';
  if(masterTab==='officials'){
   const pref=$('#mt-prefecture'),block=$('#mt-block');
   block.disabled=true;
@@ -640,7 +640,7 @@ function renderMaster(){
 }
 async function saveMaster(){
  const old=db()[masterTab].find(x=>x.id===editMasterId),id=old?.id||uid();let r;
- if(mode==='um'&&(!tour(currentTid)||!['tournaments','games'].includes(masterTab)||masterTab==='tournaments'&&old?.id!==currentTid||masterTab==='games'&&old&&old.tid!==currentTid))return mgNotice('担当大会のみ編集できます');
+ if(mode==='um'&&(!tour(currentTid)||!['tournaments','teams','games'].includes(masterTab)||masterTab==='tournaments'&&old?.id!==currentTid||masterTab==='games'&&old&&old.tid!==currentTid))return mgNotice('担当大会のみ編集できます');
  if(mode!=='admin'&&mode!=='um')return mgNotice('編集権限がありません');
  if(masterTab==='tournaments'){
   const pmIds=selectedPMs(),pmError=validatePMs(pmIds,old);if(pmError)return mgNotice(pmError);
@@ -663,6 +663,7 @@ async function saveMaster(){
  if(masterTab==='teams'){
   r={id,name:fieldValue('mt-name'),uniforms:[0,1].map(i=>Object.fromEntries(uniformParts.map(([k])=>[k,fieldValue('mt-uniform-'+i+'-'+k)])))};
   if(!r.name)return mgNotice('チーム名を入力してください');
+  if(mode==='um'&&old&&(old.name!==r.name||JSON.stringify(old.uniforms)!==JSON.stringify(r.uniforms))&&!confirm('チームマスターの変更は全大会に反映されます。保存しますか？'))return;
  }
  if(masterTab==='officials'){
   const prefecture=fieldValue('mt-prefecture'),types=officialRoles.filter(type=>$('#mt-role-'+type).checked),grades=Object.fromEntries(types.map(type=>[type,fieldValue('mt-grade-'+type)])),type=types.includes(old?.type)?old.type:types[0];
@@ -993,6 +994,7 @@ function errorText(e){
  if(msg.includes('COURT_PM_DUPLICATE'))return '同日に同じPMを複数コートに配置できません。';
  if(msg.includes('COURT_PM_IN_USE'))return '配置済みPMは先にアポイントで配置を解除してください。';
  if(msg.includes('INVALID_COURT_PM'))return 'PM、日付、コートの組み合わせを確認してください。';
+ if(msg.includes('INVALID_TEAM'))return 'チーム名とユニフォーム2セットの入力形式を確認してください。';
  if(msg.includes('INVALID_PM'))return 'PMは重複なしの最大4名です。競技役員マスターの登録区分も確認してください。';
  if(msg.includes('UM_SELF_REMOVAL'))return '自分自身の担当UM登録の解除は管理者へ依頼してください。';
  if(msg.includes('ROSTER_IN_USE'))return 'アポイント・目標課題・評価に使用中の役員は参加登録から外せません。';
@@ -1007,7 +1009,7 @@ function errorText(e){
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.22のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.23のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
