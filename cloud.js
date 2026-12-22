@@ -34,11 +34,13 @@ function errorText(e){
  if(msg.includes('INVALID_REPORT_EVALUATORS'))return '大会総合評価の担当UMを確認してください。提出時は1名以上、大会の担当UMから重複なしで選択してください。';
  if(msg.includes('SU2_CLIENT_OUTDATED'))return '新しいSU2の割当があるため、Ver.3.28へ更新・再読み込みしてください。';
  if(msg.includes('INVALID_SLOT_OFFICIAL'))return 'アポイントの競技役員の資格・重複・登録状況を確認してください。';
- if(msg.includes('INVALID_SLOT'))return 'Ver.3.31のSupabase更新用SQLとアポイントの役割欄を確認してください。';
+ if(msg.includes('INVALID_SLOT'))return 'Ver.3.32のSupabase更新用SQLとアポイントの役割欄を確認してください。';
  if(msg.includes('INVALID_PM'))return 'PMは重複なしの最大4名です。競技役員マスターの登録区分も確認してください。';
  if(msg.includes('UM_SELF_REMOVAL'))return '自分自身の担当UM登録の解除は管理者へ依頼してください。';
  if(msg.includes('ROSTER_IN_USE'))return 'アポイント・目標課題・評価に使用中の役員は参加登録から外せません。';
  if(msg.includes('INVALID_TOURNAMENT_ROSTER'))return '参加役員の資格・登録状態・重複を確認してください。';
+ if(msg.includes('INVALID_TD_UNIFORM'))return 'チームのユニフォーム選択内容を確認してください。';
+ if(msg.includes('FORBIDDEN_TD_APPOINTMENT'))return '担当TDの大会では、登録済み試合のアポイントとユニフォームのみ編集できます。';
  if(msg.includes('GAME_MASTER_PUBLISHED'))return '公開済み試合は会場・種別以外の基本情報を変更できません。';
  if(msg.includes('TOURNAMENT_GAME_IN_USE'))return '試合に設定済みの会場・種別・日程を確認してください。';
  if(msg.includes('DUPLICATE_GAME_NUMBER'))return '試合番号が重複しています。';
@@ -49,7 +51,7 @@ function errorText(e){
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.31のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.32のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
@@ -155,7 +157,7 @@ window.cloudReloadRoster=async()=>{
  finally{cloudRefreshing=false;$('#cloud-app').inert=false}
 };
 window.cloudSaveCourtPMs=async(tid,assignments)=>{
- if(!cloudReady||!['admin','um'].includes(cloudProfile?.role)||cloudSwitching||cloudRefreshing)return false;
+ if(!cloudReady||!(['admin','um'].includes(cloudProfile?.role)||cloudProfile?.role==='official'&&isTdTournament(tour(tid)))||cloudSwitching||cloudRefreshing)return false;
  cloudRefreshing=true;$('#cloud-app').inert=true;
  try{
   if(!await window.cloudFlush()||window.cloudPending())throw Error('未保存のデータがあります。保存後に再度実行してください。');
@@ -214,7 +216,14 @@ window.cloudFlush=async()=>{
    while((diff=cloudDiff()).length){
     cloudStatus('クラウド保存中…');
     const batch=diff.slice(0,100);
-    const result=await rpc('hockey_save_mode',{changes:batch,requested_role:saveRole});
+    // TD sends only appointment fields; the server reconstructs the stored game master.
+    const wireBatch=saveRole==='official'?batch.map(r=>{
+     if(r.kind!=='games'||!canEditAppointment(game(r.key)))throw Error('FORBIDDEN_TD_APPOINTMENT');
+     const b=r.body,body={id:b.id,tid:b.tid,uniformSelection:b.uniformSelection,updated:b.updated};
+     if(!gameHasFeedback(game(r.key)))Object.assign(body,{slots:b.slots,status:b.status,revision:b.revision});
+     return {...r,body};
+    }):batch;
+    const result=await rpc('hockey_save_mode',{changes:wireBatch,requested_role:saveRole});
     if(generation!==cloudGeneration)return false;
     if(!Array.isArray(result)||result.length!==batch.length)throw Error('保存結果を確認できません');
     for(const r of result){

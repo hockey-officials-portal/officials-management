@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.31 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.32 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -296,3 +296,9 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - 競技役員モードで大会マスターのTDに指定された有効なTDは、対象大会の全試合（仮登録を含む）、会場、参加競技役員、PM配置、チーム、ユニフォーム、アポイント、公開済み試合のペアリング・チーム別分析を閲覧できる。日付・会場で絞り込み、印刷/PDF可能。
 - 運営情報のみ・閲覧専用。ゲーム評価、大会評価、目標課題、UM内部メモ、昇格・アカウントをTDには送信しない。兼務時は競技役員モードとUMモードの権限は別。TO/JG/PMの従来の担当公開アポイント閲覧は維持。
 - バックアップを取った上でSupabase SQL Editorで別添 update-v331.sql を全文実行（累積）。ZIPをGitHub Pagesに上書きし ?v=331 で再読み込み。Ver.3.26のEdge Functions・SMTPはそのまま。
+
+## Ver.3.32 TDのアポイント編集
+- 競技役員モードで担当TDに指定された大会のアポイント画面を利用可能。登録済み試合のTO、T-JG、S-JG、UMP1/2、RU、SU1/2、VU、担当UM、使用ユニフォーム、コートPMを編集・保存できる。重複・連続担当、ペア候補、印刷は従来と同様。
+- 試合評価が作成された試合の役員・公開状態は変更不可（ユニフォームのみ保存可）。TDのデータ送信は試合の割当・公開状態・ユニフォーム等の限定フィールドのみ。サーバー側で保存時のTD割当、バージョン、資格、参加者、重複を検証。活動不可日・関係チームは担当大会の試合に関係する情報だけ返す。
+- 試合・大会・チーム・役員マスターの新規登録、編集、削除、評価・内部メモ・昇格・アカウント権限は従来どおり不可。兼務のUMモードとは別。
+- バックアップ後、Supabase SQL Editorで別添 update-v332.sql 全文を実行し、GitHub PagesをZIPで上書き。?v=332 で再ログイン。Edge Functions・SMTPは変更不要（Ver.3.26導入済みの場合）。
