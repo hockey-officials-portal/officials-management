@@ -158,3 +158,28 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 :root[data-theme=dark] .radar-current,:root[data-theme=dark] .radar-dot{stroke:#66d8bc;fill:#66d8bc}
 :root[data-theme=dark] .radar-line.current{border-color:#66d8bc}
 :root[data-theme=dark] .radar-gain{color:#7fdfbf}:root[data-theme=dark] .radar-loss{color:#ffab8c}
+
+/* JHA original appointment sheet: reserve the upper-right area for the logo. */
+@media print{
+ .apo-header{display:grid;grid-template-columns:minmax(0,1fr) 35mm;align-items:start;gap:3mm;margin-bottom:2mm;break-inside:avoid}
+ .apo-header-info{min-width:0}
+ .apo-heading{gap:2mm;justify-content:flex-start;flex-wrap:wrap;margin-bottom:1mm}
+ .apo-heading h1{font-size:15pt}
+ .apo-brand{display:flex;flex-direction:column;align-items:flex-end;gap:.6mm;text-align:right}
+ .apo-logo{display:block;width:30mm;height:auto;object-fit:contain;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .apo-organizer{font-size:8pt;line-height:1.1;overflow-wrap:anywhere;max-width:100%}
+ .apo-meta{grid-template-columns:auto minmax(0,1fr);gap:4mm;margin:0;align-items:start}
+ .apo-meta strong{text-align:left;text-decoration:none}
+ .apo-meta span:last-child{text-align:left;font-size:inherit}
+ .apo-table th.apo-split-head{padding:0}
+ .apo-split-head span{display:block;padding:.6mm .3mm;line-height:1.1}
+ .apo-split-head span+span{border-top:.45pt solid #777}
+ .apo-vu .apo-um-line{margin:0;padding:.5mm .4mm}
+ .apo-compact .apo-header{margin-bottom:1.3mm}
+ .apo-compact .apo-heading{margin-bottom:.6mm}
+ .apo-compact .apo-heading h1{font-size:13pt}
+ .apo-compact .apo-logo{width:27mm}
+ .apo-compact .apo-meta{margin:0}
+ .apo-compact .apo-split-head span{padding:.4mm .3mm;font-size:7.5pt}
+ .apo-compact .apo-vu:has(.apo-um-line)>div{min-height:8.4mm}
+}

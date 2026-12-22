@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.26 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.27 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -270,3 +270,8 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 5. 本人確認と対象メールの確認後に実行。既存パスワードを変更する。メールは送らず、利用停止・メール確認状態は変更しない。メール未確認の場合はログインに確認が必要な場合がある。本人に安全な方法で通知し、本人によるパスワード再設定を案内する（初回変更は強制しない）。現在のパスワードは確認できない。既存ログイン済みセッションが即時に無効化される保証はない。
 6. パスワードはAuth管理APIでのみ変更し、SQLには渡さず、監査ログには操作要求と完了の事実のみ記録。管理者権限・対象ロール・役員紐付け・旧メールをサーバー側で検証。本人の評価やアポは変更しない。
 7. 模擬テストおよび静的検証のみ。実SQL・Edge Functionデプロイ・実アカウントログインは未確認。架空役員のテストアカウントで新しいパスワードのログイン、旧パスワード拒否、非管理者拒否、停止状態維持、履歴を確認する。
+
+## Ver.3.27 JHAアポイントメントシート印刷様式
+- 提供された JHA_Appointment_Sheet_2024-03.xlsx の先頭シートに埋め込まれたカラーJHAロゴをページ右上に配置（画像はHTML内に埋め込み済み）。
+- 元様式に合わせ、スコアリング／タイミングジャッジ、RU、SU／VUを区分。大会名・日時・会場・PM・UM・TD、ふりがな、ユニフォーム、A4横・最大6試合を維持。
+- Ver.3.26導入済みならSQL・Edge Functions更新不要。ZIPの中身をGitHub Pagesに上書きし ?v=327 で再読み込み。未導入の場合はVer.3.26の更新も行う。
