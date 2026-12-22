@@ -167,7 +167,7 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 <body>
 <header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="9" fill="#d9f57c"/><path d="M10 14h10l6-5v16h-9a7 7 0 0 1-7-7z" fill="none" stroke="#163d38" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 18h5" stroke="#163d38" stroke-width="2"/></svg><div><strong>OFFICIALS <span>PORTAL</span></strong><small>OFFICIALS MANAGEMENT</small></div></div><button id="theme" class="headbtn" aria-label="表示モード切替">◐</button></header>
 <section class="cloud-login" id="cloud-login"><div class="panel"><h1>競技役員管理ポータル</h1><p>登録済みアカウントでログインしてください。</p><form id="cloud-login-form"><label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label><label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label><button id="login-submit" class="primary" type="submit">ログイン</button></form><button id="forgot-password" type="button">パスワードを忘れた方</button><form id="password-setup" hidden><label>新しいパスワード（12文字以上）<input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label><label>新しいパスワード（確認）<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required></label><button id="password-submit" type="submit" class="primary">パスワードを登録</button></form><p id="login-error" role="alert" class="notice"></p><p class="muted">試験運用版・架空データ専用</p></div></section><main id="cloud-app" hidden>
-<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.25</strong></p></div><span class="pill" id="storage-status">Ver.3.25</span></div>
+<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.26</strong></p></div><span class="pill" id="storage-status">Ver.3.26</span></div>
 <div id="notice" class="notice">Supabase連携試験版。実名・実際の評価は権限テスト完了まで登録しないでください。</div>
 <div id="startup-warning" class="notice" role="alert">読み込み中です。この表示が消えない場合は、通信環境を確認しページを再読み込みしてください。</div><noscript><div class="notice">JavaScriptを有効にして再読み込みしてください。</div></noscript><div class="panel"><div class="sectionhead"><strong id="login-role"></strong><button id="cloud-logout">ログアウト</button></div><p id="cloud-status" aria-live="polite">ログイン後に取得します</p><div class="row wrap"><button id="cloud-refresh">最新データを取得</button><button id="cloud-retry" hidden>保存を再試行</button><button id="cloud-seed" hidden>架空データを登録</button></div></div><div class="panel portalbar"><label id="mode-switch-wrap" hidden>利用モード<select id="mode-select" aria-label="利用モード"></select></label><label hidden>利用者モード（認証済）<select id="demo-role"><option value="admin">管理者</option><option value="um">UM</option><option value="chief">審判部長</option><option value="umpire">アンパイア本人</option></select></label><label id="demo-person-wrap" hidden>利用者<select id="demo-person"></select></label><label>対象大会<select id="current-tournament"></select></label></div>
 <nav class="nav mainnav" aria-label="画面切替">
@@ -1112,7 +1112,7 @@ function errorText(e){
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.25のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.26のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
@@ -1396,7 +1396,7 @@ function renderCSVPreview(){
 function renderAccountRows(){
  const p=official($('#account-person').value),linked=accountRows.filter(a=>a.officialId===p?.id);
  const target=$('#account-detail');
- target.innerHTML=p?(linked.length?linked.map(a=>'<div class="listrow"><strong>'+esc(a.email||'メール未登録')+'</strong> '+badge(!a.active?'利用停止':a.confirmed?'利用可能':'招待中',!a.active||!a.confirmed?'warn':'ok')+'<div class="muted">'+esc(accountRoleNames[a.role]||a.role)+'</div><div class="row wrap">'+(a.active?'<button data-account-action="'+(a.confirmed?'reset':'resend')+'" data-account-id="'+esc(a.id)+'">'+(a.confirmed?'再設定メール':'招待を再送')+'</button><button data-account-action="stop" data-account-id="'+esc(a.id)+'">利用停止</button>':'<button data-account-action="resume" data-account-id="'+esc(a.id)+'">利用再開</button>')+'</div></div>').join(''):'<label>本人のメールアドレス<input id="account-email" type="email" autocomplete="off" placeholder="name@example.com"></label><div class="row wrap"><button id="account-invite" class="primary" '+(!p.active?'disabled':'')+'>発行・招待メール送信</button><button id="account-link" '+(!p.active?'disabled':'')+'>既存アカウントを紐付け</button></div>'):'<p class="muted">登録済み競技役員を選択してください。</p>';
+ target.innerHTML=p?(linked.length?linked.map(a=>'<div class="listrow"><strong>'+esc(a.email||'メール未登録')+'</strong> '+badge(!a.active?'利用停止':a.confirmed?'利用可能':'招待中',!a.active||!a.confirmed?'warn':'ok')+'<div class="muted">'+esc(accountRoleNames[a.role]||a.role)+'</div><div class="row wrap">'+(a.active?'<button data-account-action="'+(a.confirmed?'reset':'resend')+'" data-account-id="'+esc(a.id)+'">'+(a.confirmed?'再設定メール':'招待を再送')+'</button><button data-account-action="stop" data-account-id="'+esc(a.id)+'">利用停止</button>':'<button data-account-action="resume" data-account-id="'+esc(a.id)+'">利用再開</button>')+'<button data-account-password="'+esc(a.id)+'">パスワード指定</button></div></div>').join(''):'<label>本人のメールアドレス<input id="account-email" type="email" autocomplete="off" placeholder="name@example.com"></label><div class="row wrap"><button id="account-invite" class="primary" '+(!p.active?'disabled':'')+'>発行・招待メール送信</button><button id="account-link" '+(!p.active?'disabled':'')+'>既存アカウントを紐付け</button></div>'):'<p class="muted">登録済み競技役員を選択してください。</p>';
  if(p&&!linked.length){
   const issue=action=>{const email=$('#account-email').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return accountNotice('メールアドレスを確認してください');
    if(!confirm(p.name+' と '+email+' を紐付け'+(action==='invite'?'、招待メールを送信しますか？':'ますか？ 本人の既存アカウントであることを確認してください。')))return;
@@ -1404,6 +1404,10 @@ function renderAccountRows(){
   };
   $('#account-invite').onclick=()=>issue('invite');$('#account-link').onclick=()=>issue('link_existing');
  }
+ $$('[data-account-password]').forEach(b=>b.onclick=()=>{
+  accountEditId=b.dataset.accountPassword;renderLinkEditor();
+  $('#account-password-section')?.scrollIntoView?.({block:'start'});
+ });
  $$('[data-account-action]').forEach(b=>b.onclick=()=>{
   const a=accountRows.find(x=>x.id===b.dataset.accountId),action=b.dataset.accountAction;if(!a)return;
   const labels={stop:'ポータルの利用を停止',resume:'ポータルの利用を再開',reset:'パスワード再設定メールを送信',resend:'招待メールを再送'};
@@ -1425,7 +1429,7 @@ async function loadAccountRows(){
 function renderAccountAdmin(){
  if(mode!=='admin')return;
  csvPreview=[];accountRows=[];accountListLoaded=false;const generation=++accountListGeneration;
- $('#account-admin').innerHTML='<div class="panel"><h2>競技役員・アカウント管理</h2><p class="muted">マスター登録とログイン発行は別管理です。招待後は本人がパスワードを設定します。</p><div class="row wrap"><button id="account-individual" class="primary">競技役員を個別登録</button><button id="account-reload">アカウント一覧を取得</button></div><p id="account-message" role="status" class="notice" aria-live="polite"></p></div>'+
+ $('#account-admin').innerHTML='<div class="panel"><h2>競技役員・アカウント管理</h2><p class="muted">マスター登録とログイン発行は別管理です。招待後に本人が設定するか、発行済みアカウントのパスワードを管理者が直接指定できます。</p><div class="row wrap"><button id="account-individual" class="primary">競技役員を個別登録</button><button id="account-reload">アカウント一覧を取得</button></div><p id="account-message" role="status" class="notice" aria-live="polite"></p></div>'+
  '<div class="panel"><h2>CSV一括登録</h2><p class="muted">新規登録のみ、1回最大100人。JHA-IDの重複を防止します。CSVはUTF-8で保存してください。</p><div class="row wrap"><button id="csv-template">CSVテンプレート</button><label>CSVファイル<input id="csv-file" type="file" accept=".csv,text/csv"></label></div><div id="csv-preview"></div><button id="csv-register" class="primary" disabled>確認した役員を一括登録</button></div>'+
  '<div class="panel"><h2>ログインアカウント</h2><p id="account-summary" class="muted">一覧未取得</p><label>競技役員<select id="account-person" disabled><option>一覧取得中</option></select></label><div id="account-detail"></div><p class="muted">管理者・審判部長のアカウントは対象外です。利用停止はポータルへのアクセスを停止し、評価・アポイント履歴は削除しません。</p></div>'+
  '<div class="panel"><h2>アカウント紐付け一覧</h2><div class="subgrid"><label>検索<input id="account-search" placeholder="氏名・JHA-ID・メールアドレス"></label>'+selectField('account-filter','状態',toOptions(['利用中','招待中','利用停止','未紐付け','未発行']),'','すべて')+'</div><div id="account-table-results"></div><div id="account-link-editor"></div></div><div class="panel"><h2>紐付け変更履歴</h2><button id="account-history-load">最新200件を取得</button><div id="account-history-results"></div></div>';
@@ -1508,14 +1512,36 @@ function accountTable(){
  $$('[data-edit-account]').forEach(b=>b.onclick=()=>{accountEditId=b.dataset.editAccount;renderLinkEditor();$('#account-link-editor').scrollIntoView?.({block:'start'})});
  $$('[data-issue-official]').forEach(b=>b.onclick=()=>{$('#account-person').value=b.dataset.issueOfficial;renderAccountRows();$('#account-person').scrollIntoView?.({block:'center'})});
 }
+function validAdminPassword(password){return typeof password==='string'&&Array.from(password).length>=12&&new TextEncoder().encode(password).length<=72&&!!password.trim()}
+function accountPasswordForm(a){
+ if(!a.officialId||!Object.hasOwn(accountRoleNames,a.role))return '';
+ return '<section id="account-password-section"><div class="divider"></div><h3>ログインパスワードの直接指定</h3><p class="muted">現在のパスワードは確認できません。新しいパスワードで上書きします。12文字以上、UTF-8で72バイト以内。既存パスワードは再利用しないでください。</p>'+
+ (!a.confirmed?'<p class="notice">メール未確認のアカウントです。パスワードを変更してもメール確認は行われません。</p>':'')+
+ (!a.active?'<p class="notice">利用停止中です。パスワードを変更しても利用停止は解除されません。</p>':'')+
+ '<label>新しいパスワード<input id="account-new-password" type="password" autocomplete="new-password" maxlength="72"></label><label>確認入力<input id="account-confirm-password" type="password" autocomplete="new-password" maxlength="72"></label><div class="formactions"><button id="account-set-password" class="primary">パスワードを変更</button></div><p class="muted">本人確認のうえ、安全な方法で伝え、本人に変更を依頼してください。メールは送信しません。</p></section>';
+}
 function renderLinkEditor(){
  const a=accountRows.find(x=>x.id===accountEditId),box=$('#account-link-editor');if(!a){box.innerHTML='';return}
  const old=official(a.officialId);
  const options=db().officials.filter(p=>p.active||p.id===a.officialId).sort((p,q)=>(p.kana||p.name).localeCompare(q.kana||q.name,'ja')).map(p=>({id:p.id,name:personWithKana(p)+' / '+officialRoleSummary(p)+(p.jhaId?' / '+p.jhaId:'')}));
- box.innerHTML='<div class="listrow"><div class="sectionhead"><h3>紐付け・ログイン情報の編集</h3><button id="account-edit-close">閉じる</button></div><p><strong>'+esc(a.email)+'</strong> '+badge(accountStatus(a))+'</p><p class="muted">現在：'+esc(old?personWithKana(old):'未紐付け')+' ／ '+esc(accountRoleNames[a.role]||'未設定')+'</p>'+selectField('account-edit-person','変更後の競技役員',options,a.officialId,'選択')+selectField('account-edit-role','ログイン時の区分',Object.entries(accountRoleNames).map(([id,name])=>({id,name})),a.role,'選択')+'<p class="notice">本人が同一であることを確認してください。紐付け・区分の変更後は利用停止となります。確認後に利用再開してください。過去の評価・アポイントは移行しません。</p><div class="row wrap"><button id="save-link-edit" class="primary">紐付け・区分を変更</button>'+(a.officialId?'<button id="unlink-account" class="danger-outline">紐付け解除</button>':'')+'</div>'+ (a.officialId?'<div class="divider"></div><h3>ログイン用メールアドレス</h3><label>新しいメールアドレス<input type="email" id="edit-account-email" value="'+esc(a.email)+'"></label><button id="change-account-email" '+(a.active?'disabled':'')+'>メールアドレス変更</button><p class="muted">メール変更前に利用停止してください。本人から新しいメールアドレスを確認し、変更後に利用再開してください。</p><div class="row wrap">'+(a.active?'<button id="edit-stop">利用停止</button><button id="edit-reset">'+(a.confirmed?'再設定メール':'招待を再送')+'</button>':'<button id="edit-resume">利用再開</button>')+'</div>':'')+'</div>';
+ box.innerHTML='<div class="listrow"><div class="sectionhead"><h3>紐付け・ログイン情報の編集</h3><button id="account-edit-close">閉じる</button></div><p><strong>'+esc(a.email)+'</strong> '+badge(accountStatus(a))+'</p><p class="muted">現在：'+esc(old?personWithKana(old):'未紐付け')+' ／ '+esc(accountRoleNames[a.role]||'未設定')+'</p>'+selectField('account-edit-person','変更後の競技役員',options,a.officialId,'選択')+selectField('account-edit-role','ログイン時の区分',Object.entries(accountRoleNames).map(([id,name])=>({id,name})),a.role,'選択')+'<p class="notice">本人が同一であることを確認してください。紐付け・区分の変更後は利用停止となります。確認後に利用再開してください。過去の評価・アポイントは移行しません。</p><div class="row wrap"><button id="save-link-edit" class="primary">紐付け・区分を変更</button>'+(a.officialId?'<button id="unlink-account" class="danger-outline">紐付け解除</button>':'')+'</div>'+ (a.officialId?'<div class="divider"></div><h3>ログイン用メールアドレス</h3><label>新しいメールアドレス<input type="email" id="edit-account-email" value="'+esc(a.email)+'"></label><button id="change-account-email" '+(a.active?'disabled':'')+'>メールアドレス変更</button><p class="muted">メール変更前に利用停止してください。本人から新しいメールアドレスを確認し、変更後に利用再開してください。</p><div class="row wrap">'+(a.active?'<button id="edit-stop">利用停止</button><button id="edit-reset">'+(a.confirmed?'再設定メール':'招待を再送')+'</button>':'<button id="edit-resume">利用再開</button>')+'</div>':'')+accountPasswordForm(a)+'</div>';
  const base={id:a.id,previousPerson:a.officialId||null,previousRole:a.role||null,previousEmail:a.email};
  const perform=(action,extra={})=>accountTask(async()=>{const r=await accountRequest({action,...base,...extra});try{await loadAccountRows()}catch{}accountNotice(r.message)});
  $('#account-edit-close').onclick=()=>{accountEditId='';renderLinkEditor()};
+ const changePassword=$('#account-set-password');
+ if(changePassword)changePassword.onclick=()=>{
+  const field=$('#account-new-password'),confirmField=$('#account-confirm-password');
+  let password=field.value;
+  if(!validAdminPassword(password))return accountNotice('パスワードは12文字以上・UTF-8で72バイト以内で入力してください。');
+  if(password!==confirmField.value)return accountNotice('確認入力と一致しません。');
+  if(!confirm((old?.name||a.officialId)+' / '+a.email+' のログインパスワードを変更しますか？\n対象者本人を確認してください。現在のパスワードは使用できなくなります。')){field.value='';confirmField.value='';password='';return;}
+  field.value='';confirmField.value='';
+  accountTask(async()=>{
+   try{const r=await accountRequest({action:'set_password',...base,password});try{await loadAccountRows()}catch{}accountNotice(r.message)}
+   finally{password=''}
+  });
+ };
+
  $('#save-link-edit').onclick=()=>{
   const id=$('#account-edit-person').value,role=$('#account-edit-role').value,p=official(id);
   if(!p?.active||!matchingAccountRole(p,role))return accountNotice('活動中の競技役員と対応するログイン区分を選択してください。');
@@ -1534,7 +1560,7 @@ function renderLinkEditor(){
 }
 async function loadAccountHistory(){
  const r=await accountRequest({action:'history'});if(!Array.isArray(r.history))throw Error('履歴を取得できません');
- const personLabel=id=>official(id)?.name||id||'未紐付け', labels={assign:'紐付け・区分変更',unlink:'紐付け解除',email_request:'メール変更要求',email_done:'メール変更完了'};
+ const personLabel=id=>official(id)?.name||id||'未紐付け', labels={assign:'紐付け・区分変更',unlink:'紐付け解除',email_request:'メール変更要求',email_done:'メール変更完了',password_request:'パスワード変更要求',password_done:'パスワード変更完了'};
  $('#account-history-results').innerHTML=r.history.length?r.history.map(h=>'<div class="listrow"><strong>'+esc(labels[h.action]||h.action)+'</strong><div class="muted">'+esc(new Date(h.at).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}))+' ／ '+esc(h.target)+'</div><div>'+esc(personLabel(h.before_state?.officialId))+' / '+esc(accountRoleNames[h.before_state?.role]||'—')+' → '+esc(personLabel(h.after_state?.officialId))+' / '+esc(accountRoleNames[h.after_state?.role]||'—')+'</div><small>'+esc(h.before_state?.email||'—')+' → '+esc(h.after_state?.email||'—')+'</small></div>').join(''):'<p class="muted">変更履歴はありません。</p>';
 }
 function bindLinkManagement(){
