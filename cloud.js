@@ -44,7 +44,7 @@ function errorText(e){
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.23のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.25のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
@@ -164,16 +164,17 @@ window.cloudSaveCourtPMs=async(tid,assignments)=>{
  finally{cloudRefreshing=false;$('#cloud-app').inert=false}
 };
 window.cloudDeleteMaster=async(kind,id)=>{
- if(!cloudReady||cloudProfile?.role!=='admin'||cloudSwitching||cloudRefreshing||!deletableMasterKinds.includes(kind))return false;
+ if(!cloudReady||cloudSwitching||cloudRefreshing||!canDeleteMaster(kind,id,cloudProfile?.role))return false;
  cloudRefreshing=true;$('#cloud-app').inert=true;
  let deleted=false;
  try{
   if(!await window.cloudFlush()||window.cloudPending())throw Error('未保存のデータがあります。保存完了後に削除してください。');
+  if(!canDeleteMaster(kind,id,cloudProfile?.role))throw Error('FORBIDDEN_MASTER');
   const reason=masterDeleteReason(kind,id);if(reason)throw Error(reason);
   const k=recordKey(kind,id),version=cloudVersions.get(k);
   if(!Number.isSafeInteger(version)||version<1)throw Error('保存済みデータを確認できません。最新データを取得してください。');
   cloudStatus('削除中…');
-  const result=await rpc('hockey_delete_master',{record_kind:kind,record_id:id,expected_version:version});
+  const result=await rpc('hockey_delete_master_mode',{record_kind:kind,record_id:id,expected_version:version,requested_role:cloudProfile.role});
   if(result?.deleted!==true||result.kind!==kind||result.key!==id)throw Error('削除結果を確認できません。最新データを取得してください。');
   deleted=true;
   db()[kind]=db()[kind].filter(r=>r.id!==id);cloudBase.delete(k);cloudVersions.delete(k);

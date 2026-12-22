@@ -315,7 +315,7 @@ function officialQualificationGroups(rows){
  return groups;
 }
 function masterListRow(r){
- return '<div class="listrow"><h3>'+esc(masterTab==='games'?gameTitle(r):r.name)+'</h3><small>'+masterRowDetail(r)+'</small><div class="row"><button data-masteredit="'+esc(r.id)+'">編集</button>'+(mode==='admin'?'<button class="danger-outline" data-masterdelete="'+esc(r.id)+'">削除</button>':'')+(masterTab==='games'?'<button data-appt="'+esc(r.id)+'">アポイント</button>':'')+'</div></div>';
+ return '<div class="listrow"><h3>'+esc(masterTab==='games'?gameTitle(r):r.name)+'</h3><small>'+masterRowDetail(r)+'</small><div class="row"><button data-masteredit="'+esc(r.id)+'">編集</button>'+(canDeleteMaster(masterTab,r.id)?'<button class="danger-outline" data-masterdelete="'+esc(r.id)+'">削除</button>':'')+(masterTab==='games'?'<button data-appt="'+esc(r.id)+'">アポイント</button>':'')+'</div></div>';
 }
 function masterListHtml(rows){
  if(masterTab!=='officials')return rows.map(masterListRow).join('');
@@ -323,6 +323,13 @@ function masterListHtml(rows){
  return '<p class="muted">登録人数：'+rows.length+'人。資格種別・級ごとに、北海道から沖縄県の順に表示します。兼務者は該当する各区分に表示されます。</p>'+officialQualificationGroups(rows).map(group=>'<section class="official-qualification-group"><h3 class="official-group-heading">'+esc(group.label)+' <small>'+group.count+'人</small></h3>'+group.subgroups.map(sub=>'<div class="official-grade-group">'+(sub.label?'<h4 class="official-grade-heading">'+esc(sub.label)+' <small>'+sub.people.length+'人</small></h4>':'')+sub.people.map(masterListRow).join('')+'</div>').join('')+'</section>').join('');
 }
 const deletableMasterKinds=['tournaments','teams','officials','games'];
+function canDeleteMaster(kind,id,role=mode){
+ if(!deletableMasterKinds.includes(kind))return false;
+ if(role==='admin')return true;
+ if(role!=='um'||kind!=='games')return false;
+ const g=game(id);
+ return !!g&&!!currentTid&&g.tid===currentTid&&!!tour(g.tid);
+}
 function masterDeleteReason(kind,id){
  const data=db(),record=data[kind]?.find(r=>r.id===id);
  if(!record)return '対象データが見つかりません。最新データを取得してください。';
@@ -340,14 +347,14 @@ function masterDeleteReason(kind,id){
   if(state.matches.some(m=>(m.officialIds||[]).includes(id))||[...data.tournamentGoals,...data.tournamentReports,...data.promotions].some(r=>r.official===id||r.um===id)||Object.keys(data.acks).some(k=>k.startsWith(id+'/')))return '評価・活動履歴等がある競技役員は削除できません。';
  }
  if(kind==='games'){
-  if(getLinked(record)||Object.keys(data.acks).some(k=>k.split('/')[1]===id))return '評価・アポイント確認履歴がある試合は削除できません。';
+  if(gameHasFeedback(record)||Object.keys(data.acks).some(k=>k.split('/')[1]===id))return '評価・アポイント確認履歴がある試合は削除できません。';
   if(record.status!=='draft')return '公開済み試合は削除できません。先に仮登録に戻してください。';
   if(Object.values(record.slots||{}).some(Boolean))return 'アポイントが登録されています。先に役員の割当を解除してください。';
  }
  return '';
 }
 async function requestMasterDelete(kind,id){
- if(mode!=='admin'||!deletableMasterKinds.includes(kind))return mgNotice('削除は管理者のみ可能です');
+ if(!canDeleteMaster(kind,id))return mgNotice('UMは担当大会の試合のみ削除できます。その他の削除は管理者へ依頼してください。');
  const reason=masterDeleteReason(kind,id);
  if(reason)return mgNotice(reason);
  const record=db()[kind].find(r=>r.id===id),name=kind==='games'?gameTitle(record):record.name;
@@ -380,7 +387,7 @@ function renderMaster(){
  }
  const standalone=masterTab==='officials';
  $(standalone?'#master':'#official-master').innerHTML='';
- $(standalone?'#official-master':'#master').innerHTML='<div class="panel"><h2>'+(standalone?'競技役員マスター':'大会・チーム・試合マスター')+'</h2>'+(standalone?'<p class="muted">全大会共通の役員情報です。大会マスターで参加役員を選択します。</p>':'<div class="chips">'+Object.keys(masterNames).filter(k=>k!=='officials'&&(mode!=='um'||['tournaments','teams','games'].includes(k))).map(k=>'<button data-mastertab="'+k+'" class="'+(k===masterTab?'active':'')+'">'+masterNames[k]+'</button>').join('')+'</div>')+'<h3>'+(editMasterId?'編集':'新規登録')+'：'+masterNames[masterTab]+'</h3><div class="subgrid">'+f.join('')+'</div>'+extra+'<div class="formactions">'+(mode==='um'&&masterTab==='tournaments'?'':'<button id="master-clear">新規</button>')+'<button id="master-save" class="primary">保存</button></div></div><div class="panel"><h2>登録済み'+masterNames[masterTab]+'</h2><p class="muted">'+(mode==='um'?(masterTab==='teams'?'全大会共通のチームを登録・編集できます。削除は管理者に依頼してください。':'担当大会のみ編集できます。削除は管理者に依頼してください。'):'未使用のデータのみ削除できます。関連するデータがある場合は削除できません。')+'</p>'+masterListHtml(rows)+'</div>';
+ $(standalone?'#official-master':'#master').innerHTML='<div class="panel"><h2>'+(standalone?'競技役員マスター':'大会・チーム・試合マスター')+'</h2>'+(standalone?'<p class="muted">全大会共通の役員情報です。大会マスターで参加役員を選択します。</p>':'<div class="chips">'+Object.keys(masterNames).filter(k=>k!=='officials'&&(mode!=='um'||['tournaments','teams','games'].includes(k))).map(k=>'<button data-mastertab="'+k+'" class="'+(k===masterTab?'active':'')+'">'+masterNames[k]+'</button>').join('')+'</div>')+'<h3>'+(editMasterId?'編集':'新規登録')+'：'+masterNames[masterTab]+'</h3><div class="subgrid">'+f.join('')+'</div>'+extra+'<div class="formactions">'+(mode==='um'&&masterTab==='tournaments'?'':'<button id="master-clear">新規</button>')+'<button id="master-save" class="primary">保存</button></div></div><div class="panel"><h2>登録済み'+masterNames[masterTab]+'</h2><p class="muted">'+(mode==='um'?(masterTab==='teams'?'全大会共通のチームを登録・編集できます。削除は管理者に依頼してください。':(masterTab==='games'?'担当大会の仮登録・アポイント未割当・評価未作成の試合のみ削除できます。':'担当大会のみ編集できます。大会の削除は管理者に依頼してください。')):'未使用のデータのみ削除できます。関連するデータがある場合は削除できません。')+'</p>'+masterListHtml(rows)+'</div>';
  if(masterTab==='officials'){
   const pref=$('#mt-prefecture'),block=$('#mt-block');
   block.disabled=true;
@@ -633,6 +640,74 @@ function tournamentGameReviewsHtml(reviews){
 }
 function renderApproval(){const items=[...state.matches.filter(m=>['submitted','approved','published'].includes(m.approval)).map(m=>({kind:'game',id:m.id,label:'試合：'+label(m),status:m.approval,body:m.people.map((p,i)=>'<h3>'+esc(m.meta[i?'umpB':'umpA'])+'</h3>'+personSummary(p)).join('')})),...db().tournamentReports.filter(r=>['submitted','approved','published'].includes(r.status)).map(r=>({kind:'tournament',id:r.id,label:'大会：'+tourname(r.tid)+' / '+oname(r.official),status:r.status,body:'<h3>大会前の課題・目標（本人入力）</h3>'+goalContent(r.tid,r.official)+personSummary(r)+tournamentGameReviewsHtml(Array.isArray(r.gameReviews)?r.gameReviews:gameReviewItems(r.tid,r.official))}))];$('#approval').innerHTML='<div class="panel"><h2>承認・公開管理</h2><p class="muted">提出 → 承認 → 公開。本人には大会総合評価の公開後、承認時点のゲーム別評価もまとめて表示されます。大会評価の承認前にゲーム別評価も確認してください。</p>'+items.map(x=>'<div class="listrow"><h3>'+esc(x.label)+' '+badge(stateLabel(x.status),x.status==='published'?'ok':'warn')+'</h3><details><summary>評価内容を確認</summary>'+x.body+'</details>'+(mode==='chief'?'<div class="row wrap">'+(x.status==='submitted'?'<button data-approve="'+x.kind+'/'+x.id+'">承認</button>':'')+(x.status==='approved'?'<button data-publish-report="'+x.kind+'/'+x.id+'" class="primary">本人に公開</button>':'')+'<button data-return="'+x.kind+'/'+x.id+'">差戻し</button></div>':'')+'</div>').join('')+(items.length?'':'<p class="muted">提出された評価がありません。</p>')+'</div>';
  for(const [selector,status] of [['[data-approve]','approved'],['[data-publish-report]','published'],['[data-return]','returned']])$$(selector).forEach(b=>b.onclick=()=>{if(mode!=='chief')return;const [kind,id]=(b.getAttribute(selector.slice(1,-1))).split('/');const r=kind==='game'?state.matches.find(m=>m.id===id):db().tournamentReports.find(r=>r.id===id);if(!r)return;if(status==='returned'){const reason=prompt('差戻し理由を入力してください');if(reason===null)return;r.returnReason=reason;if(kind==='game')r.status='draft'}if(kind==='game')r.approval=status;else{if(status==='approved'||status==='published'&&!Array.isArray(r.gameReviews))r.gameReviews=gameReviewItems(r.tid,r.official);if(status==='returned')delete r.gameReviews;r.status=status}mgSave('評価 '+stateLabel(status),id);renderApproval();mgNotice(stateLabel(status)+'しました')})}
+// Compare only this person's previously published tournament reports.
+// Use unweighted 0–100 item scores; incomplete evaluations are never treated as zero.
+const radarAxisLabels={
+ rules:['ルール・判定'],control:['マネジメント','コントロール'],
+ flow:['フロー・','タイミング'],presentation:['プレゼン','テーション'],
+ professional:['プロ意識・','パフォーマンス','マインド'],
+ communication:['コミュニケーション','関係構築'],teamwork:['チームワーク'],
+ fitness:['フィジカル','フィットネス']
+};
+function radarScores(report){
+ const values=criteria.map(([key])=>{
+  const raw=report?.ratings?.[key];
+  if(raw===null||raw===undefined||typeof raw!=='number'&&typeof raw!=='string'||String(raw).trim()==='')return null;
+  const n=Number(raw);return Number.isFinite(n)&&n>=0&&n<=100?n:null;
+ });
+ return values.every(v=>v!==null)?values:null;
+}
+function radarHistory(report,reports){
+ const start=tour(report.tid)?.start;
+ if(!start)return [];
+ return reports.filter(r=>r.status==='published'&&r.official===report.official&&r.tid!==report.tid&&tour(r.tid)?.end&&tour(r.tid).end<start&&radarScores(r))
+  .sort((a,b)=>String(tour(b.tid).end).localeCompare(String(tour(a.tid).end))||String(tour(b.tid).start||'').localeCompare(String(tour(a.tid).start||''))||String(b.tid).localeCompare(String(a.tid)));
+}
+function radarComparison(history,kind){
+ if(!history.length)return null;
+ if(kind==='average'){
+  const scoreRows=history.map(radarScores);
+  return {label:'過去平均（'+history.length+'大会）',values:criteria.map((_,i)=>scoreRows.reduce((sum,values)=>sum+values[i],0)/scoreRows.length)};
+ }
+ return {label:'前回：'+tourname(history[0].tid),values:radarScores(history[0])};
+}
+function radarChartSvg(current,comparison){
+ const cx=260,cy=212,radius=125,n=criteria.length;
+ const point=(i,value)=>{const a=-Math.PI/2+2*Math.PI*i/n;return [cx+radius*value/100*Math.cos(a),cy+radius*value/100*Math.sin(a)]};
+ const points=values=>values.map((v,i)=>point(i,v).map(x=>x.toFixed(2)).join(',')).join(' ');
+ const axes=criteria.map(([key,label],i)=>{
+  const [x,y]=point(i,100),[lx,ly]=point(i,122);
+  const anchor=lx>cx+8?'start':lx<cx-8?'end':'middle';
+  const lines=radarAxisLabels[key]||[label];
+  return '<line class="radar-axis" x1="'+cx+'" y1="'+cy+'" x2="'+x+'" y2="'+y+'"/>'+
+   '<text class="radar-label" x="'+lx+'" y="'+(ly-(lines.length-1)*8)+'" text-anchor="'+anchor+'">'+lines.map((line,j)=>'<tspan x="'+lx+'" dy="'+(j?16:0)+'">'+esc(line)+'</tspan>').join('')+'</text>';
+ }).join('');
+ const rings=[20,40,60,80,100].map(v=>'<polygon class="radar-grid" points="'+points(Array(n).fill(v))+'"/><text class="radar-tick" x="'+(cx+5)+'" y="'+(cy-radius*v/100+13)+'">'+v+'</text>').join('');
+ return '<svg class="radar-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 424" role="img" aria-label="大会総合評価の8項目レーダーチャート">'+rings+axes+
+  (comparison?'<polygon class="radar-previous" points="'+points(comparison.values)+'"/>':'')+
+  '<polygon class="radar-current" points="'+points(current)+'"/>'+
+  current.map((v,i)=>{const [x,y]=point(i,v);return '<circle class="radar-dot" cx="'+x+'" cy="'+y+'" r="3.2"><title>'+esc(criteria[i][1]+' '+v+'点')+'</title></circle>'}).join('')+'</svg>';
+}
+function radarContents(report,history,kind){
+ const values=radarScores(report);
+ if(!values)return '<p class="muted">8項目の評価点がそろっていないため、グラフは表示できません。</p>';
+ const comparison=radarComparison(history,kind);
+ const num=v=>Number.isInteger(v)?String(v):v.toFixed(1);
+ const delta=v=>Math.abs(v)<0.05?'0':(v>0?'+':'')+num(v);
+ return '<div class="radar-legend"><span><i class="radar-line current"></i>今回</span>'+
+  (comparison?'<span><i class="radar-line previous"></i>'+esc(comparison.label)+'</span>':'')+'</div>'+
+  radarChartSvg(values,comparison)+
+  (!comparison?'<p class="muted">比較できる過去の公開評価はありません。今回の評価のみ表示します。</p>':'')+
+  '<div class="scrolltable"><table class="radar-table"><thead><tr><th scope="col">評価項目</th><th scope="col">今回</th>'+(comparison?'<th scope="col">比較</th><th scope="col">差</th>':'')+'</tr></thead><tbody>'+
+  criteria.map(([key,label],i)=>{const base=comparison?.values[i],d=base===undefined?null:values[i]-base;return '<tr><th scope="row">'+esc(label)+'</th><td>'+num(values[i])+'</td>'+(comparison?'<td>'+num(base)+'</td><td class="'+(d>0.05?'radar-gain':d< -0.05?'radar-loss':'')+'">'+delta(d)+'</td>':'')+'</tr>'}).join('')+
+  '</tbody></table></div><p class="muted">各項目0〜100点（配点による重み付け前）。比較対象は当該大会の開始前に終了した、8項目がそろった本人の公開済み大会評価です。過去平均は各大会を同じ比重で集計します。</p>';
+}
+function tournamentRadarHtml(report,reports,index){
+ const history=radarHistory(report,reports),valid=!!radarScores(report);
+ return '<section class="radar-panel"><h4>評価項目別の成長</h4>'+
+  (valid&&history.length?'<label class="radar-select">比較対象<select data-radar-compare="'+index+'"><option value="previous">前回の大会</option><option value="average">これまでの平均（'+history.length+'大会）</option></select></label>':'')+
+  '<div id="radar-result-'+index+'">'+radarContents(report,history,'previous')+'</div></section>';
+}
 function renderMyPage(){
  // Admin may preview the same restricted view; umpire mode can only select their own record.
  const p=mode==='umpire'?official(actor):allUmp().find(x=>x.id===analyticsPerson)||allUmp()[0];
@@ -643,7 +718,11 @@ function renderMyPage(){
  const info=mode==='umpire'&&current?'<div class="formactions"><button id="mypage-goals" class="primary">目標・課題を入力・確認</button></div><p class="muted">'+esc(current.name)+'：'+(goalFor(current.id,p.id)?'登録済み':'未登録')+'</p>':'';
  $('#mypage').innerHTML='<div class="panel"><h2>マイページ</h2>'+(mode!=='umpire'?selectField('mypage-person','閲覧対象',allUmp(),p.id):'')+'<h3>'+esc(p.name)+' / '+esc(roleGrade(p,'UMP'))+'級</h3>'+info+'</div>'
  +'<div class="panel"><h2>提出した目標・課題</h2>'+goals.map(r=>'<details class="review-q"><summary>'+esc(tourname(r.tid))+'</summary>'+goalContent(r.tid,p.id)+'</details>').join('')+(goals.length?'':'<p class="muted">登録済みの目標・課題はありません。</p>')+'</div>'
- +'<div class="panel"><h2>公開済み大会総合評価</h2><p class="muted">審判部長が公開した大会総合評価と、承認時点のゲーム別評価を確認できます。</p>'+reports.map(r=>'<details class="review-q"><summary>'+esc(tourname(r.tid))+' / '+esc(r.overall)+'点</summary><h3>大会前の目標・課題</h3>'+goalContent(r.tid,p.id)+'<h3>大会総合評価</h3>'+personSummary(r)+tournamentGameReviewsHtml(r.gameReviews)+'</details>').join('')+(reports.length?'':'<p class="muted">公開済み大会評価はありません。</p>')+'</div>';
+ +'<div class="panel"><h2>公開済み大会総合評価</h2><p class="muted">審判部長が公開した大会総合評価と、承認時点のゲーム別評価を確認できます。</p>'+reports.map((r,i)=>'<details class="review-q"><summary>'+esc(tourname(r.tid))+' / '+esc(r.overall)+'点</summary><h3>大会前の目標・課題</h3>'+goalContent(r.tid,p.id)+'<h3>大会総合評価</h3>'+tournamentRadarHtml(r,reports,i)+personSummary(r)+tournamentGameReviewsHtml(r.gameReviews)+'</details>').join('')+(reports.length?'':'<p class="muted">公開済み大会評価はありません。</p>')+'</div>';
+ $$('[data-radar-compare]').forEach(el=>el.onchange=()=>{
+  const i=Number(el.dataset.radarCompare),r=reports[i];if(!r)return;
+  $('#radar-result-'+i).innerHTML=radarContents(r,radarHistory(r,reports),el.value);
+ });
  if(mode==='umpire'&&current)$('#mypage-goals').onclick=()=>show('tournament-goals');
  if(mode!=='umpire')$('#mypage-person').onchange=e=>{analyticsPerson=e.target.value;renderMyPage()};
 }

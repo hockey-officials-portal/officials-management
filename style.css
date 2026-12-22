@@ -134,3 +134,27 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 .official-group-heading{background:var(--soft);padding:9px 12px;border-radius:8px;margin:0 0 10px}
 .official-group-heading small,.official-grade-heading small{font-weight:400;margin-left:8px;color:var(--muted)}
 .official-grade-heading{margin:14px 0 4px;padding:6px 0;border-bottom:1px solid var(--line)}
+
+.radar-panel{white-space:normal;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px;margin:8px 0 16px}
+.radar-panel h4{font-size:15px;margin:0 0 10px}
+.radar-select{max-width:340px}
+.radar-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:12px;font-weight:650}
+.radar-legend span{display:flex;align-items:center;gap:6px}
+.radar-line{display:inline-block;width:23px;height:0;border-top:3px solid #168879}
+.radar-line.previous{border-top:2px dashed #9daab2}
+.radar-svg{display:block;width:100%;max-width:600px;height:auto;margin:2px auto}
+.radar-grid{fill:none;stroke:var(--line);stroke-width:1.1}
+.radar-axis{stroke:var(--line);stroke-width:1}
+.radar-label{font-size:14px;font-weight:650;fill:var(--ink)}
+.radar-tick{font-size:10px;fill:var(--muted)}
+.radar-current{fill:#168879;fill-opacity:.20;stroke:#168879;stroke-width:2.7;stroke-linejoin:round}
+.radar-previous{fill:#9daab2;fill-opacity:.18;stroke:#9daab2;stroke-width:2.3;stroke-dasharray:6 4;stroke-linejoin:round}
+.radar-dot{fill:#168879;stroke:var(--panel);stroke-width:1.2}
+.radar-table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.radar-table th,.radar-table td{padding:7px 4px;border-bottom:1px solid var(--line)}
+.radar-table th:first-child{text-align:left;font-weight:600;overflow-wrap:anywhere}
+.radar-table td,.radar-table th:not(:first-child){text-align:right;white-space:nowrap}
+.radar-gain{color:#087b64;font-weight:700}.radar-loss{color:#ad4c30;font-weight:700}
+:root[data-theme=dark] .radar-current,:root[data-theme=dark] .radar-dot{stroke:#66d8bc;fill:#66d8bc}
+:root[data-theme=dark] .radar-line.current{border-color:#66d8bc}
+:root[data-theme=dark] .radar-gain{color:#7fdfbf}:root[data-theme=dark] .radar-loss{color:#ffab8c}
