@@ -30,6 +30,9 @@ function errorText(e){
  if(msg.includes('COURT_PM_IN_USE'))return '配置済みPMは先にアポイントで配置を解除してください。';
  if(msg.includes('INVALID_COURT_PM'))return 'PM、日付、コートの組み合わせを確認してください。';
  if(msg.includes('INVALID_TEAM'))return 'チーム名とユニフォーム2セットの入力形式を確認してください。';
+ if(msg.includes('SU2_CLIENT_OUTDATED'))return '新しいSU2の割当があるため、Ver.3.28へ更新・再読み込みしてください。';
+ if(msg.includes('INVALID_SLOT_OFFICIAL'))return 'アポイントの競技役員の資格・重複・登録状況を確認してください。';
+ if(msg.includes('INVALID_SLOT'))return 'Ver.3.28のSupabase更新用SQLとアポイントの役割欄を確認してください。';
  if(msg.includes('INVALID_PM'))return 'PMは重複なしの最大4名です。競技役員マスターの登録区分も確認してください。';
  if(msg.includes('UM_SELF_REMOVAL'))return '自分自身の担当UM登録の解除は管理者へ依頼してください。';
  if(msg.includes('ROSTER_IN_USE'))return 'アポイント・目標課題・評価に使用中の役員は参加登録から外せません。';
@@ -44,7 +47,7 @@ function errorText(e){
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.26のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.28のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }

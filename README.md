@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.27 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.28 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -275,3 +275,8 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - 提供された JHA_Appointment_Sheet_2024-03.xlsx の先頭シートに埋め込まれたカラーJHAロゴをページ右上に配置（画像はHTML内に埋め込み済み）。
 - 元様式に合わせ、スコアリング／タイミングジャッジ、RU、SU／VUを区分。大会名・日時・会場・PM・UM・TD、ふりがな、ユニフォーム、A4横・最大6試合を維持。
 - Ver.3.26導入済みならSQL・Edge Functions更新不要。ZIPの中身をGitHub Pagesに上書きし ?v=327 で再読み込み。未導入の場合はVer.3.26の更新も行う。
+
+## Ver.3.28 SU2名対応
+1. バックアップを確保し、Supabase SQL Editorで別添 update-v328.sql を全文実行（累積更新）。既存データを削除せず従来のSUをSU1として保持します。
+2. GitHub Pagesのファイルを officials-management-v328.zip の中身で上書きし ?v=328 で再読み込み。Ver.3.26のEdge Functionsが導入済みなら再デプロイ不要。
+3. アポイントでSU1・SU2を任意選択。JG印刷のS/T接頭辞を撤去、SU/VUの未割当は空欄。SU集計は2枠を合算し、ペアリング・チーム別担当には含めません。重複・連続担当・関連チーム・CSV出力・資格と大会参加者の検証をSU2にも適用します。

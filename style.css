@@ -183,3 +183,16 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
  .apo-compact .apo-split-head span{padding:.4mm .3mm;font-size:7.5pt}
  .apo-compact .apo-vu:has(.apo-um-line)>div{min-height:8.4mm}
 }
+
+/* SU1 and SU2 share the upper SU print cell, with optional VU below. */
+@media print{
+ .apo-stack>.apo-su-people{flex-direction:column;gap:.55mm}
+ .apo-su-people>.apo-role{flex:0 0 auto;width:100%}
+ .apo-compact .apo-stack>.apo-su-people{gap:.2mm;min-height:12.5mm;padding:.25mm .4mm}
+ .apo-compact .apo-stack>.apo-vu-person{min-height:8mm}
+ .apo-compact .apo-su-people .apo-name{font-size:8.5pt}
+ .apo-compact .apo-su-people .apo-kana{font-size:6pt}
+ /* For differing UM assignments keep the per-game UM note and fit within the same row. */
+ .apo-compact .apo-vu:has(.apo-um-line)>.apo-su-people{min-height:11.8mm}
+ .apo-compact .apo-vu:has(.apo-um-line)>.apo-vu-person{min-height:6.3mm}
+}
