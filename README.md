@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.28 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.31 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -280,3 +280,19 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 1. バックアップを確保し、Supabase SQL Editorで別添 update-v328.sql を全文実行（累積更新）。既存データを削除せず従来のSUをSU1として保持します。
 2. GitHub Pagesのファイルを officials-management-v328.zip の中身で上書きし ?v=328 で再読み込み。Ver.3.26のEdge Functionsが導入済みなら再デプロイ不要。
 3. アポイントでSU1・SU2を任意選択。JG印刷のS/T接頭辞を撤去、SU/VUの未割当は空欄。SU集計は2枠を合算し、ペアリング・チーム別担当には含めません。重複・連続担当・関連チーム・CSV出力・資格と大会参加者の検証をSU2にも適用します。
+
+## Ver.3.29 昇格検討候補から評価を参照
+- 80点以上の公開済みB級大会評価の各行に、評価レコードの担当UM名を表示。未記録の場合はその旨を表示（大会のUM一覧から推測しない）。
+- 「大会総合評価を開く」で該当する大会・アンパイアの公開済み評価を閲覧専用で表示（目標・課題、8項目・総合点・所見、ゲーム評価）。管理者と審判部長のみ。戻ると昇格検討記録の入力内容・一覧位置を維持する。
+- Ver.3.28導入済みならSQL・Edge Functions更新不要。ZIPの中身をGitHub Pagesに上書きし ?v=329 で再読み込み。
+
+## Ver.3.30 大会総合評価の担当UM複数選択
+- 大会総合評価の担当UMを大会参加UM（試合担当UMを含む）から複数選択可能。実際の共同評価者のみ登録し、提出時は1名以上必須。評価対象本人は除外。
+- 旧レコードは従来のumを1名として表示し、公開済みデータは書き換えない。既存評価への追記は従来の差戻し・再提出・承認・公開手順。評価入力者を記録するumと担当UM配列evaluationUmIdsは別管理。
+- 昇格検討候補・大会評価詳細・承認管理に全担当UMを表示。本人マイページへの公開内容及び権限は従来どおり。
+- バックアップを確保し、Supabase SQL Editorで別添 update-v330.sql を全文実行（累積更新）。GitHub Pagesを officials-management-v330.zip の中身で上書きし ?v=330 で再読み込み。Edge FunctionsはVer.3.26以降のものを維持。
+
+## Ver.3.31 TD担当大会の閲覧
+- 競技役員モードで大会マスターのTDに指定された有効なTDは、対象大会の全試合（仮登録を含む）、会場、参加競技役員、PM配置、チーム、ユニフォーム、アポイント、公開済み試合のペアリング・チーム別分析を閲覧できる。日付・会場で絞り込み、印刷/PDF可能。
+- 運営情報のみ・閲覧専用。ゲーム評価、大会評価、目標課題、UM内部メモ、昇格・アカウントをTDには送信しない。兼務時は競技役員モードとUMモードの権限は別。TO/JG/PMの従来の担当公開アポイント閲覧は維持。
+- バックアップを取った上でSupabase SQL Editorで別添 update-v331.sql を全文実行（累積）。ZIPをGitHub Pagesに上書きし ?v=331 で再読み込み。Ver.3.26のEdge Functions・SMTPはそのまま。

@@ -118,15 +118,38 @@ function renderAccountAdmin(){
  renderCSVPreview();bindLinkManagement();
  if(!cloudRefreshing&&!cloudSwitching)accountTask(loadAccountRows);else {$('#account-person').innerHTML='<option>一覧取得ボタンを押してください</option>';}
 }
+// TD uses the existing official mode. Scope is determined server-side by tdId.
+function isTdTournament(t,p=official(actor)){return !!t&&!!p?.active&&hasRole(p,'TD')&&t.tdId===p.id}
+function techGameReadOnly(g,withStatus=false){
+ const t=tour(g.tid),myRoles=['to','tjg','sjg'].filter(k=>g.slots?.[k]===actor).map(k=>rolesText[k]);
+ if(gamePM(g)===actor)myRoles.push('PM');if(isTdTournament(t))myRoles.push('TD');
+ return '<div class="listrow"><div class="row wrap between"><strong>'+esc(gameTitle(g))+'</strong>'+(withStatus?badge(stateLabel(g.status),g.status==='published'?'ok':'warn'):badge(myRoles.join(' / '),'ok'))+'</div><div class="muted">'+esc([g.date+' '+g.time,g.venue||'会場未設定',gameKind(g),g.stage,g.duration?g.duration+'分':''].filter(Boolean).join(' / '))+'</div><div>PM：'+esc(gamePMName(g))+' ／ TD：'+esc(apptName(t?.tdId))+'</div><div>'+appointmentRoles.map(k=>'<span class="rolechip">'+rolesText[k]+'：'+esc(apptName(g.slots?.[k]))+'</span>').join('')+'</div><div class="muted">担当UM：'+esc(apptName(g.slots?.um))+'</div>'+uniformPublicHtml(g)+'</div>';
+}
+function tdRosterHtml(t){
+ const group=(label,ids,type)=>'<div class="listrow"><strong>'+esc(label)+'（'+ids.length+'人）</strong><div class="chips">'+ids.map(id=>'<span class="rolechip">'+esc(apptName(id))+(type&&official(id)?' '+esc(gradeText(type,roleGrade(official(id),type))):'')+'</span>').join('')+(ids.length?'':'<span class="muted">未登録</span>')+'</div></div>';
+ return '<details class="panel"><summary>大会参加競技役員</summary>'+group('TD',[t.tdId].filter(Boolean),'TD')+group('PM',tournamentPMs(t),'PM')+memberGroups.map(([key,label,type])=>group(label,t[key]||[],type)).join('')+'</details>';
+}
+function tdTeamsHtml(list){
+ const ids=[...new Set(list.flatMap(g=>[g.teamA,g.teamB]).filter(Boolean))];
+ return '<details class="panel"><summary>参加チーム・ユニフォーム（試合登録済み）</summary>'+ids.map(id=>{const t=team(id);return '<div class="listrow"><strong>'+esc(tname(id))+'</strong>'+[0,1].map(i=>'<p class="muted">セット'+(i+1)+'：'+esc(uniformParts.map(([k,l])=>l+' '+(t?.uniforms?.[i]?.[k]||'未設定')).join(' ／ '))+'</p>').join('')+'</div>'}).join('')+(ids.length?'':'<p class="muted">試合に登録されたチームはありません。</p>')+'</details>';
+}
+function tdActivityHtml(t,list){
+ const published=list.filter(g=>g.status==='published'),people=(t.participants||[]).map(official).filter(Boolean),teams=[...new Set(list.flatMap(g=>[g.teamA,g.teamB]))].map(team).filter(Boolean);
+ return '<details class="panel"><summary>活動実績・アポイント分析（公開済み試合）</summary>'+(people.length?matrixHtml('ペアリング回数（UMP1・UMP2）',people,people,(a,b)=>countPair(a.id,b.id,published),true,{compact:true,rowLabel:'アンパイア'}):'<p class="muted">対象アンパイアなし</p>')+(people.length&&teams.length?matrixHtml('チーム別担当回数（UMP1・UMP2）',teams,people,(t,p)=>countTeam(p.id,t.id,published),false,{compact:true,rowLabel:'チーム',firstWidth:124}):'')+'</details>';
+}
+function tdTournamentHtml(t){
+ const all=gamesFor(t.id),date=workDate(),venue=workVenue(),list=workGames();
+ const courts=tournamentCourtPMs(t);
+ return '<div class="panel"><div class="sectionhead"><h2>TD担当大会</h2>'+badge('閲覧専用','ok')+'</div><h3>'+esc(t.name)+'</h3><p>'+esc([t.year,t.category,t.start+' ～ '+t.end].filter(Boolean).join(' ／ '))+'</p><p>会場：'+esc((t.venues||[]).join('、')||'未設定')+'</p><p>種別：'+esc(eventKinds(t).join('、')||'未設定')+'</p><p>TD：'+esc(apptName(t.tdId))+'</p><div class="stats">'+stat('登録試合',all.length)+stat('アポ公開済',all.filter(g=>g.status==='published').length)+stat('仮登録',all.filter(g=>g.status==='draft').length)+'</div></div>'+tdRosterHtml(t)+tdTeamsHtml(all)+tdActivityHtml(t,all)+dateSelectionPanel('td-work-date')+(date&&venue!==null?'<div class="panel"><div class="sectionhead"><h2>試合・アポイント一覧</h2><button id="td-print">印刷 / PDF</button></div><div id="appt-print-options" hidden></div><p>コート担当PM：'+esc(courtPMId(t,date,venue)?apptName(courtPMId(t,date,venue)):'未設定')+'</p>'+list.map(g=>techGameReadOnly(g,true)).join('')+(list.length?'':'<p class="muted">該当する試合はありません。</p>')+'</div>':'');
+}
 function renderTechPage(){
  if(mode!=='official')return;
- const p=official(actor);
- const games=db().games.filter(g=>g.status==='published').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- $('#technical-page').innerHTML='<div class="panel"><h2>'+esc(p?.name||'競技役員')+' の公開アポイント</h2><p class="muted">担当する公開済みの試合のみ表示しています。</p>'+games.map(g=>{
-  const t=tour(g.tid),myRoles=['to','tjg','sjg'].filter(k=>g.slots?.[k]===actor).map(k=>rolesText[k]);
-  if(gamePM(g)===actor)myRoles.push('PM');if(t?.tdId===actor)myRoles.push('TD');
-  return '<div class="listrow"><strong>'+esc(t?.name||'')+' / '+esc(gameTitle(g))+'</strong><div>'+esc(g.date+' '+g.time+' / '+(g.venue||'会場未設定'))+' '+badge(myRoles.join(' / '),'ok')+'</div><div>PM：'+esc(gamePMName(g))+' ／ TD：'+esc(apptName(t?.tdId))+'</div><div>'+appointmentRoles.map(k=>'<span class="rolechip">'+rolesText[k]+'：'+esc(apptName(g.slots?.[k]))+'</span>').join('')+'</div>'+uniformPublicHtml(g)+'</div>';
- }).join('')+(games.length?'':'<p>担当する公開済み試合はありません。</p>')+'</div>';
+ const p=official(actor),tds=db().tournaments.filter(t=>isTdTournament(t,p)),t=tour(currentTid);
+ const tdView=isTdTournament(t,p);
+ const games=db().games.filter(g=>g.status==='published'&&!isTdTournament(tour(g.tid),p)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ $('#technical-page').innerHTML=(tdView?tdTournamentHtml(t):tds.length?'<div class="panel"><h2>TD担当大会</h2><p>上部の対象大会から担当大会を選択してください。</p>'+tds.map(x=>'<button class="secondary" data-td-tour="'+esc(x.id)+'">'+esc(x.name)+'</button>').join('')+'</div>':'')+'<div class="panel"><h2>'+esc(p?.name||'競技役員')+' の'+(tds.length?'その他の':'')+'公開アポイント</h2><p class="muted">TO・JG・PM等として担当する公開済みの試合のみ表示します。</p>'+games.map(g=>'<h3>'+esc(tourname(g.tid))+'</h3>'+techGameReadOnly(g)).join('')+(games.length?'':'<p>担当する公開済み試合はありません。</p>')+'</div>';
+ $$('[data-td-tour]').forEach(b=>b.onclick=()=>{const chosen=tour(b.dataset.tdTour);if(!isTdTournament(chosen))return;currentTid=chosen.id;$('#current-tournament').value=currentTid;setWorkDate(currentTid,'');renderTechPage()});
+ if(tdView){bindWorkDate('td-work-date',renderTechPage);if($('#td-print'))$('#td-print').onclick=()=>openAppointmentPrint(workGames());}
 }
 const passwordRedirect='https://hockey-officials-portal.github.io/officials-management/?password=1';
 async function sendSelfReset(){
