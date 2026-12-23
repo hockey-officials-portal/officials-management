@@ -365,7 +365,18 @@ function officialListResults(rows){
  const groups=officialQualificationGroups(rows).filter(group=>officialListType==='all'||group.type===officialListType);
  return '<p class="muted">表示人数：'+(officialListType==='all'?rows.length:groups.reduce((n,g)=>n+g.count,0))+'人。資格級ごとに北海道から沖縄県の順に表示します。</p>'+ (groups.length?groups.map(group=>'<section class="official-qualification-group"><h3 class="official-group-heading">'+esc(group.label)+' <small>'+group.count+'人</small></h3>'+group.subgroups.map(sub=>'<div class="official-grade-group">'+(sub.label?'<h4 class="official-grade-heading">'+esc(sub.label)+' <small>'+sub.people.length+'人</small></h4>':'')+sub.people.map(masterListRow).join('')+'</div>').join('')+'</section>').join(''):'<p class="muted">該当する競技役員は登録されていません。</p>');
 }
+let teamListCategory='all';
+function teamListResults(rows){
+ const filtered=rows.filter(t=>teamListCategory==='all'||(teamListCategory==='unassigned'?!teamCategories(t).length:teamListCategory==='legacy'?legacyTeamCategory(t):teamCategories(t).includes(teamListCategory)));
+ return '<p class="muted">表示件数：'+filtered.length+'件 ／ 登録 '+rows.length+'件</p>'+(filtered.length?filtered.map(masterListRow).join(''):'<p class="muted">該当するチームは登録されていません。</p>');
+}
 function masterListHtml(rows){
+ if(masterTab==='teams'){
+  const options=[{id:'all',name:'すべて'},...toOptions(tournamentCategories),{id:'unassigned',name:'新カテゴリ未設定'}];
+  if(rows.some(legacyTeamCategory))options.push({id:'legacy',name:'旧カテゴリ：全日本・HJL'});
+  if(!options.some(o=>o.id===teamListCategory))teamListCategory='all';
+  return selectField('team-list-category','大会カテゴリ',options,teamListCategory)+'<div id="team-list-results">'+teamListResults(rows)+'</div>';
+ }
  if(masterTab!=='officials')return rows.map(masterListRow).join('');
  const types=[{id:'all',name:'すべて'},...officialRoles.map(id=>({id,name:roleLabel(id)})),{id:'',name:'区分未登録'}];
  return '<p class="muted">登録人数：'+rows.length+'人。兼務者は該当する各区分に表示されます。</p>'+selectField('official-list-type','競技役員種別',types,officialListType)+'<div id="official-list-results">'+officialListResults(rows)+'</div>';
@@ -453,7 +464,7 @@ function renderMaster(){
  }
  if(masterTab==='games')bindGameTeamFields(record,locked);
  if(locked)for(const id of ['number','date','time','duration','teamA','teamB','stage'])$('#mt-'+id).disabled=true;
- $$('[data-mastertab]').forEach(b=>b.onclick=()=>{masterTab=b.dataset.mastertab;editMasterId='';renderMaster()});bindMasterRows();if(standalone)$('#official-list-type').onchange=e=>{officialListType=e.target.value;$('#official-list-results').innerHTML=officialListResults(rows);bindMasterRows()};if($('#master-clear'))$('#master-clear').onclick=()=>{editMasterId='';renderMaster()};$('#master-save').onclick=saveMaster;bindCommon();
+ $$('[data-mastertab]').forEach(b=>b.onclick=()=>{masterTab=b.dataset.mastertab;editMasterId='';renderMaster()});bindMasterRows();if(masterTab==='teams')$('#team-list-category').onchange=e=>{teamListCategory=e.target.value;$('#team-list-results').innerHTML=teamListResults(rows);bindMasterRows()};if(standalone)$('#official-list-type').onchange=e=>{officialListType=e.target.value;$('#official-list-results').innerHTML=officialListResults(rows);bindMasterRows()};if($('#master-clear'))$('#master-clear').onclick=()=>{editMasterId='';renderMaster()};$('#master-save').onclick=saveMaster;bindCommon();
 }
 async function saveMaster(){
  const old=db()[masterTab].find(x=>x.id===editMasterId),id=old?.id||uid();let r;
@@ -806,7 +817,7 @@ function renderMyPage(){
  const current=mode==='umpire'?tour(currentTid):null;
  const info=mode==='umpire'&&current?'<div class="formactions"><button id="mypage-goals" class="primary">目標・課題を入力・確認</button></div><p class="muted">'+esc(current.name)+'：'+(goalFor(current.id,p.id)?'登録済み':'未登録')+'</p>':'';
  $('#mypage').innerHTML='<div class="panel"><h2>マイページ</h2>'+(mode!=='umpire'?selectField('mypage-person','閲覧対象',allUmp(),p.id):'')+'<h3>'+esc(p.name)+' / '+esc(roleGrade(p,'UMP'))+'級</h3></div>'
- +'<div class="panel"><h2>公開済み大会総合評価</h2><p class="muted">審判部長が公開した大会総合評価と、承認時点のゲーム別評価を確認できます。</p>'+reports.map((r,i)=>'<details class="review-q"><summary>'+esc(tourname(r.tid))+' / '+esc(r.overall)+'点</summary><h3>大会総合評価</h3>'+tournamentRadarHtml(r,reports,i)+personSummary(r)+tournamentGameReviewsHtml(r.gameReviews)+'<h3>大会前の目標・課題</h3>'+goalContent(r.tid,p.id)+'</details>').join('')+(reports.length?'':'<p class="muted">公開済み大会評価はありません。</p>')+'</div>'
+ +'<div class="panel"><h2>公開済み大会総合評価</h2><p class="muted">審判部長が公開した大会総合評価と、承認時点のゲーム別評価を確認できます。</p>'+reports.map((r,i)=>'<details class="review-q"'+(i===0?' open':'')+'><summary>'+esc(tourname(r.tid))+' / '+esc(r.overall)+'点</summary><h3>大会総合評価</h3>'+tournamentRadarHtml(r,reports,i)+personSummary(r)+tournamentGameReviewsHtml(r.gameReviews)+'<h3>大会前の目標・課題</h3>'+goalContent(r.tid,p.id)+'</details>').join('')+(reports.length?'':'<p class="muted">公開済み大会評価はありません。</p>')+'</div>'
  +'<div class="panel"><h2>提出した目標・課題</h2>'+info+goals.map(r=>'<details class="review-q"><summary>'+esc(tourname(r.tid))+'</summary>'+goalContent(r.tid,p.id)+'</details>').join('')+(goals.length?'':'<p class="muted">登録済みの目標・課題はありません。</p>')+'</div>';
  $$('[data-radar-compare]').forEach(el=>el.onchange=()=>{
   const i=Number(el.dataset.radarCompare),r=reports[i];if(!r)return;

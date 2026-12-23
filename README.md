@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.40 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.41 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -344,3 +344,8 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 ## Ver.3.40 アンパイアのマイページ
 - 公開済み大会総合評価（ゲーム別評価含む）を上に、提出した目標・課題と入力ボタンを下に表示。大会総合評価の詳細でも評価の後に目標・課題を表示する。本人限定・公開済み評価のみの権限を維持。
 - Ver.3.38のSQLが適用済みならSupabase更新不要。GitHub PagesをZIPで更新し ?v=340 で再ログイン。
+
+## Ver.3.41 最新大会評価の初期展開・チーム一覧の絞り込み
+- マイページの公開済み大会総合評価は大会開始日が最新の評価だけ最初から展開。過去大会はタイトルで展開・折りたたみ可能。本人・公開済みのみの制限を維持。
+- チームマスター登録済み一覧を大会カテゴリで絞り込み。複数カテゴリのチームはそれぞれに該当。新カテゴリ未設定や旧カテゴリも確認可能。切替時に編集フォームは保持。
+- Ver.3.38のSQLが適用済みであればSupabase更新不要。GitHub PagesをZIPで更新し ?v=341 で再ログイン。
