@@ -29,6 +29,8 @@ function errorText(e){
  if(msg.includes('COURT_PM_DUPLICATE'))return '同日に同じPMを複数コートに配置できません。';
  if(msg.includes('COURT_PM_IN_USE'))return '配置済みPMは先にアポイントで配置を解除してください。';
  if(msg.includes('INVALID_COURT_PM'))return 'PM、日付、コートの組み合わせを確認してください。';
+ if(msg.includes('FORBIDDEN_UM_TEAM'))return '対象大会の参加チームのみ編集できます。';
+ if(msg.includes('INVALID_TEAM_ROSTER'))return '参加チームの大会カテゴリ・種別と登録状況を確認してください。';
  if(msg.includes('INVALID_TEAM_GENDER'))return 'チームマスターでチーム区分（男子・女子・少年男子・少年女子・成年男子・成年女子）を選択してください。';
  if(msg.includes('INVALID_TOURNAMENT_KINDS'))return '大会マスターの種別は指定の6種類から選択してください。';
  if(msg.includes('INVALID_TOURNAMENT_CATEGORY'))return '大会マスターで新しい大会カテゴリを選択してください。';
@@ -40,7 +42,7 @@ function errorText(e){
  if(msg.includes('INVALID_REPORT_EVALUATORS'))return '大会総合評価の担当UMを確認してください。提出時は1名以上、大会の担当UMから重複なしで選択してください。';
  if(msg.includes('SU2_CLIENT_OUTDATED'))return '新しいSU2の割当があるため、Ver.3.28へ更新・再読み込みしてください。';
  if(msg.includes('INVALID_SLOT_OFFICIAL'))return 'アポイントの競技役員の資格・重複・登録状況を確認してください。';
- if(msg.includes('INVALID_SLOT'))return 'Ver.3.38のSupabase更新用SQLとアポイントの役割欄を確認してください。';
+ if(msg.includes('INVALID_SLOT'))return 'Ver.3.42のSupabase更新用SQLとアポイントの役割欄を確認してください。';
  if(msg.includes('INVALID_PM'))return 'PMは重複なしの最大4名です。競技役員マスターの登録区分も確認してください。';
  if(msg.includes('UM_SELF_REMOVAL'))return '自分自身の担当UM登録の解除は管理者へ依頼してください。';
  if(msg.includes('ROSTER_IN_USE'))return 'アポイント・目標課題・評価に使用中の役員は参加登録から外せません。';
@@ -57,7 +59,7 @@ function errorText(e){
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.38のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.42のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
@@ -153,13 +155,34 @@ async function switchMode(next){
 }
 $('#mode-select').onchange=e=>switchMode(e.target.value);
 // Refresh scoped role details after the roster has been saved (candidate data is read-only).
-window.cloudReloadRoster=async()=>{
+window.cloudReloadRoster=async(message='大会マスターを保存しました')=>{
  if(!cloudReady||cloudProfile?.role!=='um'||cloudSwitching||cloudRefreshing)return false;
  cloudRefreshing=true;$('#cloud-app').inert=true;
  try{
   if(!await window.cloudFlush()||window.cloudPending())return false;
-  await cloudLoad('um');toast('大会マスターを保存しました');return true;
+  await cloudLoad('um');toast(message);return true;
  }catch(e){cloudStatus('保存後の取得失敗：'+errorText(e));toast('最新データを取得してください');return false}
+ finally{cloudRefreshing=false;$('#cloud-app').inert=false}
+};
+// Send the selected tournament as request metadata, never a stored team property.
+window.cloudSaveUmTeam=async(tid,record,existing)=>{
+ if(!cloudReady||cloudProfile?.role!=='um'||cloudSwitching||cloudRefreshing||tid!==currentTid||!tour(tid)||existing&&!canEditUmTeam(tid,record.id))return false;
+ cloudRefreshing=true;$('#cloud-app').inert=true;let saved=false;
+ try{
+  if(!await window.cloudFlush()||window.cloudPending())throw Error('未保存のデータがあります。保存後に再度実行してください。');
+  const t=tour(tid),key=recordKey('teams',record.id),version=cloudVersions.get(key)||0;
+  if(existing&&(!canEditUmTeam(tid,record.id)||version<1)||!existing&&version!==0)throw Error('FORBIDDEN_UM_TEAM');
+  const body={id:record.id,name:record.name,gender:record.gender,categories:record.categories,uniforms:record.uniforms};
+  const changes=[{kind:'teams',key:record.id,body,version,tournament_id:tid}];
+  if(!existing){
+   const tv=cloudVersions.get(recordKey('tournaments',tid));if(!Number.isSafeInteger(tv)||tv<1||!rosterTeamEligible(record,t))throw Error('INVALID_TEAM_ROSTER');
+   changes.push({kind:'tournaments',key:tid,version:tv,body:{...t,teamIds:[...new Set([...explicitTeamIds(t),record.id])]}});
+  }
+  cloudStatus('チームマスターを保存中…');
+  const result=await rpc('hockey_save_mode',{changes,requested_role:'um'});
+  if(!Array.isArray(result)||result.length!==changes.length||!changes.every(c=>result.some(x=>x.kind===c.kind&&x.key===c.key&&Number.isSafeInteger(Number(x.version)))))throw Error('保存結果を確認できません。最新データを取得してください。');
+  saved=true;await cloudLoad('um');toast('チームを登録しました');return true;
+ }catch(e){cloudStatus((saved?'保存済み・再取得失敗：':'チームを保存できません：')+errorText(e));toast(saved?'最新データを再取得してください':errorText(e));return saved}
  finally{cloudRefreshing=false;$('#cloud-app').inert=false}
 };
 window.cloudSaveCourtPMs=async(tid,assignments)=>{
