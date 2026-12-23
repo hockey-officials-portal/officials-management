@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.39 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.40 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -340,3 +340,7 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - 直近3年度の公開済み80点以上大会総合評価をB級アンパイアごとに集計。件数、異なる担当UMの人数、氏名・担当件数、異なるUMと対応付けられる評価件数を表示。大会別評価詳細と検討記録への導線を維持。
 - 3件以上の異なる大会評価をそれぞれ異なる3名以上のUMと対応させられる場合に「昇格基準を満たす」と表示。複数UMによる共同評価は1件のみ、同一UMの繰り返しは重複カウントしない。担当者不明・本人を基準判定から除外。最終判断と検討状況は別管理。基準を満たす候補を先に表示する。
 - 既存のデータから画面で集計する変更のため Ver.3.38 のSQLが適用済みならSupabase更新不要。GitHub PagesをZIPで更新し ?v=339 で再ログイン。
+
+## Ver.3.40 アンパイアのマイページ
+- 公開済み大会総合評価（ゲーム別評価含む）を上に、提出した目標・課題と入力ボタンを下に表示。大会総合評価の詳細でも評価の後に目標・課題を表示する。本人限定・公開済み評価のみの権限を維持。
+- Ver.3.38のSQLが適用済みならSupabase更新不要。GitHub PagesをZIPで更新し ?v=340 で再ログイン。

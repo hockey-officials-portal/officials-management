@@ -805,9 +805,9 @@ function renderMyPage(){
  const reports=db().tournamentReports.filter(r=>r.official===p.id&&r.status==='published').sort((a,b)=>String(tour(b.tid)?.start||'').localeCompare(String(tour(a.tid)?.start||'')));
  const current=mode==='umpire'?tour(currentTid):null;
  const info=mode==='umpire'&&current?'<div class="formactions"><button id="mypage-goals" class="primary">目標・課題を入力・確認</button></div><p class="muted">'+esc(current.name)+'：'+(goalFor(current.id,p.id)?'登録済み':'未登録')+'</p>':'';
- $('#mypage').innerHTML='<div class="panel"><h2>マイページ</h2>'+(mode!=='umpire'?selectField('mypage-person','閲覧対象',allUmp(),p.id):'')+'<h3>'+esc(p.name)+' / '+esc(roleGrade(p,'UMP'))+'級</h3>'+info+'</div>'
- +'<div class="panel"><h2>提出した目標・課題</h2>'+goals.map(r=>'<details class="review-q"><summary>'+esc(tourname(r.tid))+'</summary>'+goalContent(r.tid,p.id)+'</details>').join('')+(goals.length?'':'<p class="muted">登録済みの目標・課題はありません。</p>')+'</div>'
- +'<div class="panel"><h2>公開済み大会総合評価</h2><p class="muted">審判部長が公開した大会総合評価と、承認時点のゲーム別評価を確認できます。</p>'+reports.map((r,i)=>'<details class="review-q"><summary>'+esc(tourname(r.tid))+' / '+esc(r.overall)+'点</summary><h3>大会前の目標・課題</h3>'+goalContent(r.tid,p.id)+'<h3>大会総合評価</h3>'+tournamentRadarHtml(r,reports,i)+personSummary(r)+tournamentGameReviewsHtml(r.gameReviews)+'</details>').join('')+(reports.length?'':'<p class="muted">公開済み大会評価はありません。</p>')+'</div>';
+ $('#mypage').innerHTML='<div class="panel"><h2>マイページ</h2>'+(mode!=='umpire'?selectField('mypage-person','閲覧対象',allUmp(),p.id):'')+'<h3>'+esc(p.name)+' / '+esc(roleGrade(p,'UMP'))+'級</h3></div>'
+ +'<div class="panel"><h2>公開済み大会総合評価</h2><p class="muted">審判部長が公開した大会総合評価と、承認時点のゲーム別評価を確認できます。</p>'+reports.map((r,i)=>'<details class="review-q"><summary>'+esc(tourname(r.tid))+' / '+esc(r.overall)+'点</summary><h3>大会総合評価</h3>'+tournamentRadarHtml(r,reports,i)+personSummary(r)+tournamentGameReviewsHtml(r.gameReviews)+'<h3>大会前の目標・課題</h3>'+goalContent(r.tid,p.id)+'</details>').join('')+(reports.length?'':'<p class="muted">公開済み大会評価はありません。</p>')+'</div>'
+ +'<div class="panel"><h2>提出した目標・課題</h2>'+info+goals.map(r=>'<details class="review-q"><summary>'+esc(tourname(r.tid))+'</summary>'+goalContent(r.tid,p.id)+'</details>').join('')+(goals.length?'':'<p class="muted">登録済みの目標・課題はありません。</p>')+'</div>';
  $$('[data-radar-compare]').forEach(el=>el.onchange=()=>{
   const i=Number(el.dataset.radarCompare),r=reports[i];if(!r)return;
   $('#radar-result-'+i).innerHTML=radarContents(r,radarHistory(r,reports),el.value);
