@@ -113,6 +113,15 @@ function teamCategoryFields(record){
  return (legacyTeamCategory(record)?'<p class="notice">旧カテゴリ「全日本・HJL」が登録されています。該当する新カテゴリを選び直してください。</p>':'')+'<fieldset class="master-fieldset"><legend>大会カテゴリ（複数選択可）</legend><div class="relation-grid">'+tournamentCategories.map(c=>'<label class="relation-item"><input type="checkbox" data-team-category value="'+esc(c)+'" '+(teamCategories(record).includes(c)?'checked':'')+'> '+esc(c)+'</label>').join('')+'</div></fieldset>';
 }
 function eventKinds(t){return Array.isArray(t?.categories)?normalizeVenues(t.categories.join('\n')):legacyKinds(t)}
+const legacyTournamentKinds=t=>eventKinds(t).filter(k=>!teamGenders.includes(k));
+function tournamentKindFields(record){
+ const selected=eventKinds(record),legacy=legacyTournamentKinds(record);
+ return '<fieldset class="master-fieldset"><legend>種別（任意・複数選択可）</legend><div class="relation-grid">'+teamGenders.map(k=>'<label class="relation-item"><input type="checkbox" data-tournament-kind value="'+esc(k)+'" '+(selected.includes(k)?'checked':'')+'> '+esc(k)+'</label>').join('')+'</div>'+(legacy.length?'<p class="muted">旧種別（既存データ保持・新規試合では選択不可）：'+esc(legacy.join('、'))+'</p>':'')+'</fieldset>';
+}
+function selectedTournamentKinds(old){
+ const selected=new Set($$('[data-tournament-kind]:checked').map(el=>el.value));
+ return [...teamGenders.filter(k=>selected.has(k)),...legacyTournamentKinds(old)];
+}
 function gameKind(g,t=tour(g.tid)){const kinds=eventKinds(t);return typeof g.category==='string'?g.category.trim():(kinds.length===1?kinds[0]:'')}
 function migrateMasterData(m){
  if(!Array.isArray(m.tournamentGoals))m.tournamentGoals=[];
@@ -415,7 +424,7 @@ function renderMaster(){
   f.push(inputField('mt-name','大会名',record.name),inputField('mt-year','年度',record.year||'2026','number'),selectField('mt-cat','カテゴリ',toOptions(tournamentCategories),record.category,record.category&&!tournamentCategories.includes(record.category)?'選択してください（旧カテゴリ：'+record.category+'）':'選択してください'),inputField('mt-start','開始日',record.start,'date'),inputField('mt-end','終了日',record.end,'date'),selectField('mt-grade','最低UMP資格',Object.keys(rank).map(id=>({id,name:id+'級'})),record.minGrade||'B'));
   for(let i=0;i<maxPM;i++)f.push(selectField('mt-pm-'+(i+1),'PM '+(i+1)+'（任意・最大4名）',tournamentStaffCandidates(record,'PM'),tournamentPMs(record)[i],'未設定'));
   f.push(selectField('mt-tdId','TD（競技役員マスター）',tournamentStaffCandidates(record,'TD'),record.tdId,'未設定'));
-  extra='<label class="venue-field">会場（複数登録可・1行に1会場）<textarea id="mt-venues" rows="3" placeholder="第1会場&#10;第2会場">'+esc((record.venues||[]).join('\n'))+'</textarea></label><label class="venue-field">種別（任意・1行に1種類。試合マスターで選択）<textarea id="mt-categories" rows="3" placeholder="男子&#10;女子">'+esc(eventKinds(record).join('\n'))+'</textarea></label>'+(mode==='um'?'<p class="muted">担当大会の参加役員・PM・TDも編集できます。担当UMを追加すると、そのUMも大会の管理権限を持ちます。</p>':'')+(memberGroups.map(([key,label,type])=>'<fieldset class="master-fieldset"><legend>'+label+'</legend><div class="relation-grid">'+tournamentMasterPeople().filter(p=>hasRole(p,type)&&(p.active||(record[key]||[]).includes(p.id))).map(p=>'<label class="relation-item"><input type="checkbox" data-member="'+key+'" value="'+esc(p.id)+'" '+((record[key]||[]).includes(p.id)?'checked':'')+'> '+esc(personLabel(p)+(p.active?'':'（非アクティブ）'))+'</label>').join('')+'</div></fieldset>').join(''));
+  extra='<label class="venue-field">会場（複数登録可・1行に1会場）<textarea id="mt-venues" rows="3" placeholder="第1会場&#10;第2会場">'+esc((record.venues||[]).join('\n'))+'</textarea></label>'+tournamentKindFields(record)+(mode==='um'?'<p class="muted">担当大会の参加役員・PM・TDも編集できます。担当UMを追加すると、そのUMも大会の管理権限を持ちます。</p>':'')+(memberGroups.map(([key,label,type])=>'<fieldset class="master-fieldset"><legend>'+label+'</legend><div class="relation-grid">'+tournamentMasterPeople().filter(p=>hasRole(p,type)&&(p.active||(record[key]||[]).includes(p.id))).map(p=>'<label class="relation-item"><input type="checkbox" data-member="'+key+'" value="'+esc(p.id)+'" '+((record[key]||[]).includes(p.id)?'checked':'')+'> '+esc(personLabel(p)+(p.active?'':'（非アクティブ）'))+'</label>').join('')+'</div></fieldset>').join(''));
  }
  if(masterTab==='teams'){f.push(inputField('mt-name','チーム名（アポシート印刷用）',record.name),selectField('mt-team-gender','チーム区分',toOptions(teamGenders),teamGender(record),record.gender&&!teamGender(record)?'選択してください（旧区分：'+record.gender+'）':'選択してください'));extra='<p class="muted">チーム名は男女共通で登録できます。選択画面では「チーム名（区分）」、アポシート印刷ではチーム名のみ表示します。</p>'+(mode==='um'?'<p class="notice">チームマスターは全大会共通です。登録内容の変更は他の大会にも反映されます。</p>':'')+teamCategoryFields(record)+uniformFields(record)}
  if(masterTab==='officials'){
@@ -423,7 +432,7 @@ function renderMaster(){
   extra=roleFields(record)+relationshipFields(record);
  }
  if(masterTab==='games'){
-  const selectedTournament=tour(currentTid),kinds=eventKinds(selectedTournament),selectedKind=record.id?gameKind(record,selectedTournament):'',kindOptions=toOptions([...new Set([...kinds,...(selectedKind?[selectedKind]:[])])]);
+  const selectedTournament=tour(currentTid),kinds=eventKinds(selectedTournament),selectedKind=record.id?gameKind(record,selectedTournament):'',kindOptions=toOptions([...new Set([...kinds.filter(k=>teamGenders.includes(k)),...(selectedKind?[selectedKind]:[])])]);
   const venues=selectedTournament?.venues||[],venueOptions=[...new Set([...venues,...(record.venue?[record.venue]:[])])].map(id=>({id,name:id}));
   f.push(inputField('mt-number','試合番号',record.number),inputField('mt-date','試合日',record.date||tour(currentTid)?.start,'date'),inputField('mt-time','開始時間',record.time||'10:00','time'),inputField('mt-duration','予定所要時間（分）',record.duration||90,'number'),selectField('mt-game-category','種別（大会マスターから先に選択）',kindOptions,selectedKind,'選択してください'),selectField('mt-teamA','チームA',gameTeamOptions(selectedTournament,selectedKind,record.teamA),record.teamA,'選択'),selectField('mt-teamB','チームB',gameTeamOptions(selectedTournament,selectedKind,record.teamB),record.teamB,'選択'),selectField('mt-stage','大会ステージ',stageList.map(id=>({id,name:id})),record.stage||'予選'),selectField('mt-venue','会場（大会マスターから選択）',venueOptions,record.venue||(venues.length===1?venues[0]:''),'未設定'));
   if(!venues.length)extra='<p class="muted">大会マスターで会場を登録すると、ここで選択できます。</p>';
@@ -453,7 +462,7 @@ async function saveMaster(){
  if(masterTab==='tournaments'){
   const pmIds=selectedPMs(),pmError=validatePMs(pmIds,old);if(pmError)return mgNotice(pmError);
   if(tournamentCourtPMs(old).some(x=>!pmIds.includes(x.pmId)))return mgNotice('コートに配置済みのPMは先にアポイントで配置を解除してください。');
-  r={id,name:fieldValue('mt-name'),year:fieldValue('mt-year'),category:fieldValue('mt-cat'),start:fieldValue('mt-start'),end:fieldValue('mt-end'),minGrade:fieldValue('mt-grade'),venues:normalizeVenues($('#mt-venues').value),categories:normalizeVenues($('#mt-categories').value),pmIds,pmId:pmIds[0]||'',tdId:fieldValue('mt-tdId'),...Object.fromEntries(memberGroups.map(([key])=>[key,$$('[data-member='+key+']:checked').map(e=>e.value)]))};
+  r={id,name:fieldValue('mt-name'),year:fieldValue('mt-year'),category:fieldValue('mt-cat'),start:fieldValue('mt-start'),end:fieldValue('mt-end'),minGrade:fieldValue('mt-grade'),venues:normalizeVenues($('#mt-venues').value),categories:selectedTournamentKinds(old),pmIds,pmId:pmIds[0]||'',tdId:fieldValue('mt-tdId'),...Object.fromEntries(memberGroups.map(([key])=>[key,$$('[data-member='+key+']:checked').map(e=>e.value)]))};
   if(r.tdId&&r.tdId!==old?.tdId&&(!tournamentMasterPerson(r.tdId)?.active||!hasRole(tournamentMasterPerson(r.tdId),'TD')))return mgNotice('TD区分を持つ競技役員を選択してください');
   if(old&&db().games.some(g=>g.tid===id&&mgRoles.some(k=>g.slots[k]&&!r[memberKey(slotType(k))].includes(g.slots[k]))))return mgNotice('アポイント済みの役員は参加登録から外せません');
   if(!r.name||!r.year||!r.start||!r.end||r.start>r.end)return mgNotice('大会名・年度・日程を確認してください');
@@ -858,11 +867,64 @@ function renderAnalytics(){
 }
 const promotionCutoff=80;
 const isPromotionUmp=p=>hasRole(p,'UMP')&&roleGrade(p,'UMP')==='B';
-function eligiblePromotionReports(id){return db().tournamentReports.filter(r=>isPromotionUmp(official(r.official))&&(!id||r.official===id)&&r.status==='published'&&r.overall!==''&&Number(r.overall)>=promotionCutoff)}
+// Japanese fiscal year: roll forward on April 1 in JST, independent of the device zone.
+function currentFiscalYear(now=new Date()){
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric'}).formatToParts(now).map(p=>[p.type,p.value]));
+ return Number(parts.year)-(Number(parts.month)<4?1:0);
+}
+function promotionTournamentYear(tid){
+ const year=String(tour(tid)?.year??'').trim();
+ return /^[0-9]{4}$/.test(year)?Number(year):null;
+}
+function eligiblePromotionReports(id,year=currentFiscalYear()){
+ return db().tournamentReports.filter(r=>{
+  const y=promotionTournamentYear(r.tid);
+  return y!==null&&y>=year-2&&y<=year&&isPromotionUmp(official(r.official))&&(!id||r.official===id)&&r.status==='published'&&r.overall!==''&&Number(r.overall)>=promotionCutoff;
+ });
+}
 // The evaluator recorded on the report, not every UM assigned to the tournament.
 function promotionEvaluatorName(r){
  const ids=reportEvaluatorIds(r);
  return ids.length?ids.map(reportEvaluatorLabel).join('、'):'未記録';
+}
+// One tournament report can be paired with only one evaluator for the
+// distinct-three-reports / distinct-three-UMs criterion, even when co-authored.
+// Maximum bipartite matching avoids a false negative caused by greedy selection.
+function promotionSummary(reports){
+ const sorted=[...reports].sort((a,b)=>promotionTournamentYear(b.tid)-promotionTournamentYear(a.tid)||String(tour(b.tid)?.start||'').localeCompare(String(tour(a.tid)?.start||''))||tourname(a.tid).localeCompare(tourname(b.tid),'ja'));
+ const idsByReport=sorted.map(r=>reportEvaluatorIds(r));
+ const evaluatorCounts=new Map();
+ for(const ids of idsByReport)for(const id of ids)evaluatorCounts.set(id,(evaluatorCounts.get(id)||0)+1);
+ const verified=idsByReport.map((ids,i)=>ids.filter(id=>id!==sorted[i].official&&!!official(id)));
+ const matched=new Map();
+ function assign(i,visited){
+  for(const id of verified[i]){
+   if(visited.has(id))continue;
+   visited.add(id);
+   if(!matched.has(id)||assign(matched.get(id),visited)){matched.set(id,i);return true}
+  }
+  return false;
+ }
+ for(let i=0;i<verified.length;i++)assign(i,new Set());
+ const knownIds=[...new Set(verified.flat())];
+ return {reports:sorted,evaluatorCounts,knownIds,matchedCount:matched.size,meets:matched.size>=3};
+}
+function promotionCriterionBadge(summary){
+ return badge(summary.meets?'昇格基準を満たす':'昇格基準未達',summary.meets?'ok':'warn');
+}
+function promotionGroups(year=currentFiscalYear()){
+ const byPerson=new Map();
+ for(const r of eligiblePromotionReports(null,year)){
+  if(!byPerson.has(r.official))byPerson.set(r.official,[]);
+  byPerson.get(r.official).push(r);
+ }
+ return [...byPerson].map(([id,reports])=>({id,...promotionSummary(reports)}))
+  .sort((a,b)=>Number(b.meets)-Number(a.meets)||b.matchedCount-a.matchedCount||b.reports.length-a.reports.length||oname(a.id).localeCompare(oname(b.id),'ja'));
+}
+function promotionCandidateHtml(group){
+ const count=group.reports.length,known=group.knownIds.length,matched=group.matchedCount;
+ const evaluatorText=[...group.evaluatorCounts].map(([id,n])=>reportEvaluatorLabel(id)+'（'+n+'件）').join('、')||'未記録';
+ return '<article class="listrow"><div class="row between wrap"><h3>'+esc(oname(group.id))+' '+esc(roleGrade(official(group.id),'UMP'))+'級</h3>'+promotionCriterionBadge(group)+'</div><div class="stats">'+stat('80点以上の大会評価',count+'件')+stat('異なる担当UM',known+'名')+stat('異なるUMによる評価',matched+'件')+'</div><p><strong>担当UM：</strong>'+esc(evaluatorText)+'</p>'+(group.evaluatorCounts.size>known?'<p class="muted">氏名不明等の担当UMは昇格基準の判定に含めません。</p>':'')+'<details><summary>対象大会評価（'+count+'件）</summary>'+group.reports.map(r=>'<div class="listrow"><div class="row between"><div><strong>'+esc(promotionTournamentYear(r.tid)+'年度 ／ '+tourname(r.tid))+'</strong><div class="muted">担当UM：'+esc(promotionEvaluatorName(r))+'</div></div><strong class="score">'+esc(r.overall)+'<small>点</small></strong></div><button class="secondary" data-promotion-report-tid="'+esc(r.tid)+'" data-promotion-report-person="'+esc(r.official)+'">大会総合評価を開く</button></div>').join('')+'</details><div class="row wrap">'+badge(db().promotions.find(p=>p.official===group.id)?.status||'未検討')+'<button data-promotion-edit="'+esc(group.id)+'">検討する</button></div></article>';
 }
 function openPromotionReport(tid,personId,trigger){
  // Chief and admin already receive these reports from the scoped load RPC.
@@ -878,8 +940,8 @@ function openPromotionReport(tid,personId,trigger){
  window.scrollTo({top:0,behavior:'instant'});$('#promotion-report-back').focus?.({preventScroll:true});
 }
 function renderPromotion(){
- const list=allUmp().filter(isPromotionUmp),p=list.find(x=>x.id===promotionPerson)||list[0],reports=p?eligiblePromotionReports(p.id):[],record=db().promotions.find(r=>r.official===p?.id),qualified=eligiblePromotionReports().sort((a,b)=>Number(b.overall)-Number(a.overall)||tourname(a.tid).localeCompare(tourname(b.tid)));
- $('#promotion').innerHTML='<div id="promotion-list"><div class="panel"><h2>昇格検討候補（大会評価80点以上）</h2><p class="muted">B級アンパイアの公開済み大会総合評価（UMが選択した総合評価）が80点以上の大会を抽出します。昇格の最終判断は別途行います。</p>'+qualified.map(r=>'<div class="listrow"><div class="row between"><div><strong>'+esc(oname(r.official))+' '+esc(roleGrade(official(r.official),'UMP'))+'級</strong><div class="muted">'+esc(tourname(r.tid))+'</div><div class="muted">担当UM：'+esc(promotionEvaluatorName(r))+'</div></div><strong class="score">'+esc(r.overall)+'<small>点</small></strong></div><div class="row wrap">'+badge(db().promotions.find(p=>p.official===r.official)?.status||'未検討')+'<button class="secondary" data-promotion-report-tid="'+esc(r.tid)+'" data-promotion-report-person="'+esc(r.official)+'">大会総合評価を開く</button><button data-promotion-edit="'+esc(r.official)+'">検討する</button></div></div>').join('')+(qualified.length?'':'<p class="muted">対象となる公開済み大会評価はありません。</p>')+'</div><div class="panel"><h2>昇格検討記録</h2>'+selectField('promotion-person','B級アンパイア',list,p?.id,list.length?'':'対象者なし')+'<div class="stats" style="margin-top:10px">'+stat('現資格',p?'B級':'—')+stat('80点以上の大会',reports.length)+stat('参考抽出',reports.length?'対象':'対象外')+'</div>'+selectField('promotion-status','検討状況',['未検討','候補','継続検討','昇格決定','見送り'].map(id=>({id,name:id})),record?.status||'未検討')+'<label>備考<textarea id="promotion-note" rows="3">'+esc(record?.note||'')+'</textarea></label><div class="formactions"><button id="promotion-save" class="primary">記録する</button></div></div><div class="panel"><h2>保存済み検討記録</h2>'+db().promotions.map(r=>'<div class="listrow"><strong>'+esc(oname(r.official))+'</strong> '+badge(r.status)+'<p>'+esc(r.note||'')+'</p>'+(isPromotionUmp(official(r.official))?'<button data-promotion-edit="'+esc(r.official)+'">編集</button>':'<small class="muted">現在B級ではないため閲覧のみ</small>')+'</div>').join('')+(db().promotions.length?'':'<p class="muted">検討記録はありません。</p>')+'</div></div><div id="promotion-report-detail" hidden></div>';
+ const year=currentFiscalYear(),list=allUmp().filter(isPromotionUmp),p=list.find(x=>x.id===promotionPerson)||list[0],summary=promotionSummary(p?eligiblePromotionReports(p.id,year):[]),reports=summary.reports,record=db().promotions.find(r=>r.official===p?.id),qualified=promotionGroups(year);
+ $('#promotion').innerHTML='<div id="promotion-list"><div class="panel"><h2>昇格検討候補（大会評価80点以上）</h2><p class="muted">対象年度：'+(year-2)+'～'+year+'年度（現在年度を含む直近3年度）。B級アンパイアの公開済み大会総合評価のうち80点以上を本人ごとに集計します。昇格基準は異なる3大会以上で、それぞれ異なる3名以上のUMによる評価を確認できることです。共同評価は1大会1件として数え、昇格の最終判断は別途行います。</p><div class="stats">'+stat('昇格検討候補',qualified.length+'人')+stat('昇格基準を満たす',qualified.filter(g=>g.meets).length+'人')+'</div>'+qualified.map(promotionCandidateHtml).join('')+(qualified.length?'':'<p class="muted">対象となる公開済み大会評価はありません。</p>')+'</div><div class="panel"><h2>昇格検討記録</h2>'+selectField('promotion-person','B級アンパイア',list,p?.id,list.length?'':'対象者なし')+'<div class="stats" style="margin-top:10px">'+stat('現資格',p?'B級':'—')+stat('直近3年度の80点以上の大会',reports.length)+stat('異なる担当UM',summary.knownIds.length+'名')+stat('異なるUMによる評価',summary.matchedCount+'件')+'</div>'+(p?'<p>'+promotionCriterionBadge(summary)+'</p>':'')+selectField('promotion-status','検討状況',['未検討','候補','継続検討','昇格決定','見送り'].map(id=>({id,name:id})),record?.status||'未検討')+'<label>備考<textarea id="promotion-note" rows="3">'+esc(record?.note||'')+'</textarea></label><div class="formactions"><button id="promotion-save" class="primary">記録する</button></div></div><div class="panel"><h2>保存済み検討記録</h2>'+db().promotions.map(r=>'<div class="listrow"><strong>'+esc(oname(r.official))+'</strong> '+badge(r.status)+'<p>'+esc(r.note||'')+'</p>'+(isPromotionUmp(official(r.official))?'<button data-promotion-edit="'+esc(r.official)+'">編集</button>':'<small class="muted">現在B級ではないため閲覧のみ</small>')+'</div>').join('')+(db().promotions.length?'':'<p class="muted">検討記録はありません。</p>')+'</div></div><div id="promotion-report-detail" hidden></div>';
  $$('[data-promotion-report-tid]').forEach(b=>b.onclick=()=>openPromotionReport(b.dataset.promotionReportTid,b.dataset.promotionReportPerson,b));
  $$('[data-promotion-edit]').forEach(b=>b.onclick=()=>{promotionPerson=b.dataset.promotionEdit;renderPromotion();$('#promotion-person').scrollIntoView?.({block:'center'})});
  for(const id of ['promotion-person','promotion-status','promotion-note','promotion-save'])$('#'+id).disabled=!p;
