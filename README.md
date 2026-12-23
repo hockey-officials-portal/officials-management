@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.36 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.37 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -324,3 +324,9 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - アポシートの種別欄では大会種別の下に大会ステージを表示する。A4横・最大6試合の様式を維持。
 - チーム区分は男子、女子、少年男子、少年女子、成年男子、成年女子の6種類。旧「混合」は既存データを保持し旧区分として表示するが、新規・編集保存時の選択肢には含めない。試合の種別とは独立。
 - Supabase SQL Editorで update-v336.sql（累積更新）を実行し、GitHub Pagesを更新して ?v=336 で再ログイン。既存のEdge Functions・SMTPは変更不要。
+
+## Ver.3.37 試合マスターの種別優先・チーム絞り込み
+- 種別をチームA/Bより前に選択する。新規試合は種別未選択でチーム欄を無効化。大会カテゴリおよび種別（チーム区分と完全一致）の両方に該当するチームのみ候補に表示。種別を変更した際は対象外の選択を解除し、他の入力は維持する。
+- 大会マスターの種別には男子、女子、少年男子、少年女子、成年男子、成年女子の該当する名称を登録する。大会マスターの種別登録自体は任意だが新規試合登録には必要。
+- 既存試合は種別・対戦チームが変わらない場合に旧データの組み合わせを維持可能。新たな組み合わせや種別変更時は両チームのカテゴリ・区分を照合。公開済み・評価作成済み試合は既存権限どおりチーム変更不可。
+- Supabase SQL Editorで累積更新 update-v337.sql を実行し、GitHub Pagesを更新して ?v=337 で再ログイン。Edge Functions・SMTPは変更不要。

@@ -83,12 +83,31 @@ const teamGender=t=>teamGenders.includes(t?.gender)?t.gender:'';
 const teamLabel=t=>t?.name?t.name+'（'+(teamGender(t)||(t.gender?'旧区分：'+t.gender:'区分未設定'))+'）':'未定';
 const teamDisplayOptions=teams=>teams.map(t=>({...t,name:teamLabel(t)}));
 const teamCategories=t=>Array.isArray(t?.categories)?tournamentCategories.filter(c=>t.categories.includes(c)):[];
-const isTeamEligible=(t,tournament)=>tournamentCategories.includes(tournament?.category)&&teamCategories(t).includes(tournament.category);
-function gameTeamOptions(tournament,existing){
- const options=teamDisplayOptions(db().teams.filter(t=>isTeamEligible(t,tournament)));
+// Match the tournament category AND the exact event kind (team division).
+const validGameKind=(tournament,kind)=>teamGenders.includes(kind)&&eventKinds(tournament).includes(kind);
+const isTeamEligible=(t,tournament,kind)=>validGameKind(tournament,kind)&&tournamentCategories.includes(tournament?.category)&&teamCategories(t).includes(tournament.category)&&teamGender(t)===kind;
+function gameTeamOptions(tournament,kind,existing){
+ const options=teamDisplayOptions(db().teams.filter(t=>isTeamEligible(t,tournament,kind)));
  const saved=team(existing);
- if(saved&&!options.some(t=>t.id===existing))options.push({...saved,name:teamLabel(saved)+'（登録済み・カテゴリ対象外）'});
+ if(saved&&!options.some(t=>t.id===existing))options.push({...saved,name:teamLabel(saved)+'（登録済み・対象外）'});
  return options;
+}
+function bindGameTeamFields(record,locked){
+ const t=tour(currentTid),kindField=$('#mt-game-category'),priorKind=record.id?gameKind(record,t):'';
+ const refresh=()=>{
+  const kind=kindField.value,valid=validGameKind(t,kind),same=!!record.id&&kind===priorKind;
+  if(!locked)for(const side of uniformSides){
+   const field=$('#mt-team'+side),prior=field.value,options=gameTeamOptions(t,kind,same?record['team'+side]:'');
+   const keep=options.some(x=>x.id===prior)?prior:'';
+   field.innerHTML=opt(options,keep,valid?'選択':'種別を先に選択');
+   field.disabled=!valid;
+  }
+  const count=gameTeamOptions(t,kind,'').length;
+  const oldMismatch=record.id&&[record.teamA,record.teamB].some(id=>!isTeamEligible(team(id),t,kind));
+  $('#mt-team-kind-status').textContent=!kind?(eventKinds(t).some(k=>teamGenders.includes(k))?'先に種別を選択してください。':'大会マスターで種別（男子・女子・少年男子・少年女子・成年男子・成年女子）を登録してください。'):!valid?'大会マスターの種別に、チーム区分と同じ名称を設定してください。':count?'該当チーム：'+count+'件':'該当するチームがありません。チームマスターのカテゴリ・区分を確認してください。';
+  $('#mt-team-legacy-status').textContent=oldMismatch&&same?'既存の対象外チームは、種別と登録済みチームを変更しない場合に限り維持できます。':oldMismatch&&locked?'公開済み・評価作成済みの試合の種別を変更するには、登録済みの両チームが変更後の種別に該当する必要があります。':'';
+ };
+ kindField.onchange=refresh;refresh();
 }
 function teamCategoryFields(record){
  return (legacyTeamCategory(record)?'<p class="notice">旧カテゴリ「全日本・HJL」が登録されています。該当する新カテゴリを選び直してください。</p>':'')+'<fieldset class="master-fieldset"><legend>大会カテゴリ（複数選択可）</legend><div class="relation-grid">'+tournamentCategories.map(c=>'<label class="relation-item"><input type="checkbox" data-team-category value="'+esc(c)+'" '+(teamCategories(record).includes(c)?'checked':'')+'> '+esc(c)+'</label>').join('')+'</div></fieldset>';
@@ -404,11 +423,11 @@ function renderMaster(){
   extra=roleFields(record)+relationshipFields(record);
  }
  if(masterTab==='games'){
-  const venues=tour(currentTid)?.venues||[],venueOptions=[...new Set([...venues,...(record.venue?[record.venue]:[])])].map(id=>({id,name:id}));
-  f.push(inputField('mt-number','試合番号',record.number),inputField('mt-date','試合日',record.date||tour(currentTid)?.start,'date'),inputField('mt-time','開始時間',record.time||'10:00','time'),inputField('mt-duration','予定所要時間（分）',record.duration||90,'number'),selectField('mt-teamA','チームA',gameTeamOptions(tour(currentTid),record.teamA),record.teamA,'選択'),selectField('mt-teamB','チームB',gameTeamOptions(tour(currentTid),record.teamB),record.teamB,'選択'),selectField('mt-game-category','種別（任意・大会マスターから選択）',toOptions(eventKinds(tour(currentTid))),gameKind(record,tour(currentTid)),'未設定'),selectField('mt-stage','大会ステージ',stageList.map(id=>({id,name:id})),record.stage||'予選'),selectField('mt-venue','会場（大会マスターから選択）',venueOptions,record.venue||(venues.length===1?venues[0]:''),'未設定'));
+  const selectedTournament=tour(currentTid),kinds=eventKinds(selectedTournament),selectedKind=record.id?gameKind(record,selectedTournament):'',kindOptions=toOptions([...new Set([...kinds,...(selectedKind?[selectedKind]:[])])]);
+  const venues=selectedTournament?.venues||[],venueOptions=[...new Set([...venues,...(record.venue?[record.venue]:[])])].map(id=>({id,name:id}));
+  f.push(inputField('mt-number','試合番号',record.number),inputField('mt-date','試合日',record.date||tour(currentTid)?.start,'date'),inputField('mt-time','開始時間',record.time||'10:00','time'),inputField('mt-duration','予定所要時間（分）',record.duration||90,'number'),selectField('mt-game-category','種別（大会マスターから先に選択）',kindOptions,selectedKind,'選択してください'),selectField('mt-teamA','チームA',gameTeamOptions(selectedTournament,selectedKind,record.teamA),record.teamA,'選択'),selectField('mt-teamB','チームB',gameTeamOptions(selectedTournament,selectedKind,record.teamB),record.teamB,'選択'),selectField('mt-stage','大会ステージ',stageList.map(id=>({id,name:id})),record.stage||'予選'),selectField('mt-venue','会場（大会マスターから選択）',venueOptions,record.venue||(venues.length===1?venues[0]:''),'未設定'));
   if(!venues.length)extra='<p class="muted">大会マスターで会場を登録すると、ここで選択できます。</p>';
-  extra+='<p class="muted">大会カテゴリ：'+esc(tour(currentTid)?.category||'未設定')+'。該当カテゴリのチームのみ選択できます。対象のチームがない場合はチームマスターでカテゴリを設定してください。</p>';
-  if(record.id&&[record.teamA,record.teamB].some(id=>!isTeamEligible(team(id),tour(currentTid))))extra+='<p class="notice">既存のカテゴリ対象外チームは登録済みの組み合わせを維持できます。新しく選択するチームには大会カテゴリの設定が必要です。</p>';
+  extra+='<p class="muted">大会カテゴリ：'+esc(selectedTournament?.category||'未設定')+'。種別を先に選択すると、大会カテゴリ・種別の両方に一致するチームが表示されます。</p><p class="muted" id="mt-team-kind-status" aria-live="polite"></p><p class="muted" id="mt-team-legacy-status" aria-live="polite"></p>';
   if(locked)extra+='<p class="muted">公開済み・評価作成済みの試合は、会場と種別のみ修正できます。</p>';
  }
  const standalone=masterTab==='officials';
@@ -423,6 +442,7 @@ function renderMaster(){
   const cb=$('#mt-role-'+type);
   {const grade=$('#mt-grade-'+type);const sync=()=>{grade.disabled=!cb.checked};cb.onchange=sync;sync()}
  }
+ if(masterTab==='games')bindGameTeamFields(record,locked);
  if(locked)for(const id of ['number','date','time','duration','teamA','teamB','stage'])$('#mt-'+id).disabled=true;
  $$('[data-mastertab]').forEach(b=>b.onclick=()=>{masterTab=b.dataset.mastertab;editMasterId='';renderMaster()});bindMasterRows();if(standalone)$('#official-list-type').onchange=e=>{officialListType=e.target.value;$('#official-list-results').innerHTML=officialListResults(rows);bindMasterRows()};if($('#master-clear'))$('#master-clear').onclick=()=>{editMasterId='';renderMaster()};$('#master-save').onclick=saveMaster;bindCommon();
 }
@@ -465,14 +485,23 @@ async function saveMaster(){
  }
  if(masterTab==='games'){
   if(!tour(currentTid))return mgNotice('大会を先に登録してください');const venues=tour(currentTid)?.venues||[],venue=fieldValue('mt-venue'),category=fieldValue('mt-game-category');
-  if(category&&!eventKinds(tour(currentTid)).includes(category))return mgNotice('大会マスターに登録した種別を選択してください');
+  const selectedTournament=tour(currentTid),kindChanged=!old||category!==gameKind(old,selectedTournament);
+  if(kindChanged&&!validGameKind(selectedTournament,category))return mgNotice('大会マスターに登録された種別（チーム区分と同じ名称）を選択してください');
   if(venues.length&&!venues.includes(venue))return mgNotice('大会マスターの会場を選択してください');
   if(old&&(gameHasFeedback(old)||old.status==='published'))r={...old,venue,category};
   else{
    r={...old,id,tid:currentTid,number:fieldValue('mt-number'),date:fieldValue('mt-date'),time:fieldValue('mt-time'),duration:Number(fieldValue('mt-duration')),teamA:fieldValue('mt-teamA'),teamB:fieldValue('mt-teamB'),stage:fieldValue('mt-stage'),venue,category,slots:old?.slots||blankSlots(),status:'draft',revision:old?.revision||0};
    if(!r.number||!r.date||!r.time||!r.teamA||!r.teamB||r.teamA===r.teamB||!Number.isInteger(r.duration)||r.duration<1||r.date<tour(currentTid).start||r.date>tour(currentTid).end||!stageList.includes(r.stage))return mgNotice('試合情報・大会期間・チームを確認してください');
-   if(['teamA','teamB'].some(k=>r[k]!==old?.[k]&&!isTeamEligible(team(r[k]),tour(currentTid))))return mgNotice('大会カテゴリに該当するチームを選択してください');
    if(db().games.some(g=>g.id!==id&&g.tid===currentTid&&g.number===r.number))return mgNotice('試合番号が重複しています');
+  }
+  const teamChanged=!old||['teamA','teamB'].some(k=>r[k]!==old[k]);
+  // Validate both teams on any new assignment or kind change. Preserve unchanged legacy games,
+  // including records where the original kind was only implicitly displayed.
+  if(kindChanged||teamChanged){
+   if(!validGameKind(selectedTournament,category))return mgNotice('先に大会の種別を選択してください');
+   if(['teamA','teamB'].some(k=>!isTeamEligible(team(r[k]),selectedTournament,category)))return mgNotice('大会カテゴリと種別の両方に該当するチームを選択してください');
+  }else if(old){
+   if(Object.hasOwn(old,'category'))r.category=old.category;else delete r.category;
   }
  }
  if(masterTab==='games')r.uniformSelection=normalizeGameUniforms(r);
