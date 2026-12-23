@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.34 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.36 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -314,3 +314,13 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - チームマスターにチーム区分（男子・女子・混合）を追加し、保存時必須。既存チームは区分未設定として保持する。同じチーム名でも独立したIDの別チームとして登録・選択・集計できる。アポイントシートの印刷時だけ区分を付けない。既存試合への紐付けは変更しない。
 - 新しい試合で選択するチームは大会カテゴリ一致が必須。従来の既存試合の組み合わせを維持することは可能。
 - Supabase SQL Editorで update-v334.sql を実行し、GitHub Pagesを更新して ?v=334 で再ログイン。既存のEdge FunctionsとSMTPは変更不要。
+
+## Ver.3.35 大会ステージ
+- 試合マスターの大会ステージ「3位決定戦」を準決勝と決勝の間に追加。保存時の選択肢検証にも反映。
+- Ver.3.34のSQLが適用済みであれば、Supabaseの更新は不要。GitHub PagesをZIPで更新し、?v=335 で再ログイン。
+
+## Ver.3.36 ステージ順・アポシート種別欄・チーム区分
+- ステージ順は予選、1回戦、2回戦、準々決勝、準決勝、3位決定戦、決勝、順位決定戦、その他。
+- アポシートの種別欄では大会種別の下に大会ステージを表示する。A4横・最大6試合の様式を維持。
+- チーム区分は男子、女子、少年男子、少年女子、成年男子、成年女子の6種類。旧「混合」は既存データを保持し旧区分として表示するが、新規・編集保存時の選択肢には含めない。試合の種別とは独立。
+- Supabase SQL Editorで update-v336.sql（累積更新）を実行し、GitHub Pagesを更新して ?v=336 で再ログイン。既存のEdge Functions・SMTPは変更不要。

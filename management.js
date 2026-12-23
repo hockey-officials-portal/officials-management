@@ -15,7 +15,7 @@ function normalizeGameUniforms(g){return Object.fromEntries(uniformSides.map(sid
  partSets:Object.fromEntries(uniformParts.map(([k])=>[k,source==='1'||source==='2'?source:same&&['1','2'].includes(old.partSets?.[k])?old.partSets[k]:'']))}];
 }))}
 
-const stageList=['予選','1回戦','2回戦','準々決勝','順位決定戦','準決勝','決勝','その他'];
+const stageList=['予選','1回戦','2回戦','準々決勝','準決勝','3位決定戦','決勝','順位決定戦','その他'];
 const memberGroups=[['participants','参加アンパイア','UMP'],['ums','担当UM','UM'],['tos','参加TO','TO'],['jgs','参加JG','JG']];
 const memberKey=type=>memberGroups.find(x=>x[2]===type)?.[0];
 const prefectures='北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県'.split(' ');
@@ -77,10 +77,10 @@ function legacyKinds(t){
  return [];
 }
 const tournamentCategories=['HJLさくら','HJLサムライD1','HJLサムライD2','全日本','国スポ','社会人','大学生','高校生'];
-const teamGenders=['男子','女子','混合'];
+const teamGenders=['男子','女子','少年男子','少年女子','成年男子','成年女子'];
 const legacyTeamCategory=t=>Array.isArray(t?.categories)&&t.categories.includes('全日本・HJL');
 const teamGender=t=>teamGenders.includes(t?.gender)?t.gender:'';
-const teamLabel=t=>t?.name?t.name+'（'+(teamGender(t)||'区分未設定')+'）':'未定';
+const teamLabel=t=>t?.name?t.name+'（'+(teamGender(t)||(t.gender?'旧区分：'+t.gender:'区分未設定'))+'）':'未定';
 const teamDisplayOptions=teams=>teams.map(t=>({...t,name:teamLabel(t)}));
 const teamCategories=t=>Array.isArray(t?.categories)?tournamentCategories.filter(c=>t.categories.includes(c)):[];
 const isTeamEligible=(t,tournament)=>tournamentCategories.includes(tournament?.category)&&teamCategories(t).includes(tournament.category);
@@ -398,7 +398,7 @@ function renderMaster(){
   f.push(selectField('mt-tdId','TD（競技役員マスター）',tournamentStaffCandidates(record,'TD'),record.tdId,'未設定'));
   extra='<label class="venue-field">会場（複数登録可・1行に1会場）<textarea id="mt-venues" rows="3" placeholder="第1会場&#10;第2会場">'+esc((record.venues||[]).join('\n'))+'</textarea></label><label class="venue-field">種別（任意・1行に1種類。試合マスターで選択）<textarea id="mt-categories" rows="3" placeholder="男子&#10;女子">'+esc(eventKinds(record).join('\n'))+'</textarea></label>'+(mode==='um'?'<p class="muted">担当大会の参加役員・PM・TDも編集できます。担当UMを追加すると、そのUMも大会の管理権限を持ちます。</p>':'')+(memberGroups.map(([key,label,type])=>'<fieldset class="master-fieldset"><legend>'+label+'</legend><div class="relation-grid">'+tournamentMasterPeople().filter(p=>hasRole(p,type)&&(p.active||(record[key]||[]).includes(p.id))).map(p=>'<label class="relation-item"><input type="checkbox" data-member="'+key+'" value="'+esc(p.id)+'" '+((record[key]||[]).includes(p.id)?'checked':'')+'> '+esc(personLabel(p)+(p.active?'':'（非アクティブ）'))+'</label>').join('')+'</div></fieldset>').join(''));
  }
- if(masterTab==='teams'){f.push(inputField('mt-name','チーム名（アポシート印刷用）',record.name),selectField('mt-team-gender','チーム区分',toOptions(teamGenders),teamGender(record),'選択してください'));extra='<p class="muted">チーム名は男女共通で登録できます。選択画面では「チーム名（男子／女子／混合）」、アポシート印刷ではチーム名のみ表示します。</p>'+(mode==='um'?'<p class="notice">チームマスターは全大会共通です。登録内容の変更は他の大会にも反映されます。</p>':'')+teamCategoryFields(record)+uniformFields(record)}
+ if(masterTab==='teams'){f.push(inputField('mt-name','チーム名（アポシート印刷用）',record.name),selectField('mt-team-gender','チーム区分',toOptions(teamGenders),teamGender(record),record.gender&&!teamGender(record)?'選択してください（旧区分：'+record.gender+'）':'選択してください'));extra='<p class="muted">チーム名は男女共通で登録できます。選択画面では「チーム名（区分）」、アポシート印刷ではチーム名のみ表示します。</p>'+(mode==='um'?'<p class="notice">チームマスターは全大会共通です。登録内容の変更は他の大会にも反映されます。</p>':'')+teamCategoryFields(record)+uniformFields(record)}
  if(masterTab==='officials'){
   f.push(inputField('mt-name','氏名',record.name),inputField('mt-kana','ふりがな',record.kana),inputField('mt-jhaId','JHA-ID',record.jhaId),selectField('mt-prefecture','所属都道府県',toOptions(prefectures),record.prefecture,'未設定'),selectField('mt-block','所属ブロック（都道府県から自動設定）',toOptions(blocks),officialBlock(record),'未設定'),inputField('mt-unavail','活動不可日（YYYY-MM-DD、複数はカンマ）',record.unavailable),selectField('mt-active','登録状態',[{id:'yes',name:'活動中'},{id:'no',name:'非アクティブ'}],record.active===false?'no':'yes'));
   extra=roleFields(record)+relationshipFields(record);
@@ -608,7 +608,7 @@ function buildAppointmentPrint(groups,options={}){
   const multipleUM=new Set(group.games.map(g=>g.slots?.um).filter(Boolean)).size>1;
   for(const [i,games] of chunks.entries()){
    const draft=games.some(g=>g.status!=='published');
-   const rows=games.map(g=>'<tr class="apo-game"><td class="apo-number">'+esc(g.number)+(g.status==='published'?'':'<span class="apo-draft-cell">仮</span>')+'</td><td>'+esc(g.time||'—')+'</td><td class="apo-kind"><span>'+esc(gameKind(g,t)||'—')+'</span></td><td class="apo-teams">'+apptPrintTeams(g,t)+'</td><td>'+apptRole(g,'to')+'</td><td class="apo-stack"><div>'+apptRole(g,'sjg')+'</div><div>'+apptRole(g,'tjg')+'</div></td><td class="apo-stack"><div>'+apptRole(g,'ump1')+'</div><div>'+apptRole(g,'ump2')+'</div></td><td class="apo-ru">'+apptRole(g,'ru')+'</td><td class="apo-stack apo-vu"><div class="apo-su-people">'+['su','su2'].map(k=>apptOptionalRole(g,k)).join('')+'</div><div class="apo-vu-person">'+apptOptionalRole(g,'vu')+'</div>'+(multipleUM?'<aside class="apo-um-line">UM：'+esc(oname(g.slots?.um))+'</aside>':'')+'</td></tr>').join('');
+   const rows=games.map(g=>'<tr class="apo-game"><td class="apo-number">'+esc(g.number)+(g.status==='published'?'':'<span class="apo-draft-cell">仮</span>')+'</td><td>'+esc(g.time||'—')+'</td><td class="apo-kind"><span class="apo-kind-label">'+esc(gameKind(g,t)||'—')+'</span>'+(g.stage?'<span class="apo-stage">'+esc(g.stage)+'</span>':'')+'</td><td class="apo-teams">'+apptPrintTeams(g,t)+'</td><td>'+apptRole(g,'to')+'</td><td class="apo-stack"><div>'+apptRole(g,'sjg')+'</div><div>'+apptRole(g,'tjg')+'</div></td><td class="apo-stack"><div>'+apptRole(g,'ump1')+'</div><div>'+apptRole(g,'ump2')+'</div></td><td class="apo-ru">'+apptRole(g,'ru')+'</td><td class="apo-stack apo-vu"><div class="apo-su-people">'+['su','su2'].map(k=>apptOptionalRole(g,k)).join('')+'</div><div class="apo-vu-person">'+apptOptionalRole(g,'vu')+'</div>'+(multipleUM?'<aside class="apo-um-line">UM：'+esc(oname(g.slots?.um))+'</aside>':'')+'</td></tr>').join('');
    sheets.push('<section class="appointment-sheet'+(games.length>4?' apo-compact':'')+'"><div class="apo-header"><div class="apo-header-info"><div class="apo-heading"><h1>TO／ジャッジ／アンパイア／アポイントメントシート</h1><span class="apo-issue">'+(draft?'案（仮登録を含む）':'確定')+'</span></div><div class="apo-tournament">大会名：'+esc(t?.name||'')+'</div><div class="apo-meta"><span>日　時：'+esc(apptDateLabel(group.date))+'</span><strong>会　場：'+esc(group.venue||'会場未設定')+'</strong></div></div><div class="apo-brand"><img class="apo-logo" src="'+appointmentJhaLogo+'" width="145" height="90" alt="JAPAN HOCKEY">'+(options.organizer?'<span class="apo-organizer">'+esc(options.organizer)+'</span>':'')+'</div></div><table class="apo-table"><colgroup>'+[3.5,5,6.5,29,10.5,12,12,9.5,12].map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr><th>試合<br>No.</th><th>時間</th><th>種別</th><th><div class="apo-team-head"><span>チーム名</span><span></span><span>チーム名</span></div></th><th>テクニカル<br>オフィサー</th><th class="apo-split-head"><span>スコアリング<br>ジャッジ</span><span>タイミング<br>ジャッジ</span></th><th>アンパイア</th><th>リザーブ<br>アンパイア</th><th class="apo-split-head"><span>サジェスション<br>アンパイア</span><span>ビデオアンパイア</span></th></tr></thead><tbody>'+rows+'</tbody></table><div class="apo-footer"><div><div class="apo-signline apo-pm"><i>PM：</i><span>'+esc(staff.pm||'')+'</span></div><div class="apo-signline"><i>UM：</i>'+esc(um)+'</div></div><div class="apo-signline apo-td"><i>TD：</i>'+esc(staff.td||'')+'</div></div><div class="apo-page">'+(i+1)+' / '+chunks.length+'</div></section>');
   }
  }

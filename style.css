@@ -56,6 +56,8 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
  .apo-table td.apo-teams{padding:.6mm 1.5mm}
  .apo-number{font-size:11pt}.apo-draft-cell{display:block;font-size:8pt;color:#8b2b00}
  .apo-kind span{display:block}
+ .apo-kind .apo-stage{font-size:7.5pt;line-height:1.2;margin-top:.7mm;overflow-wrap:anywhere}
+ .apo-compact .apo-kind .apo-stage{font-size:7pt;margin-top:.4mm}
  .apo-team-grid,.apo-team-head{display:grid;grid-template-columns:minmax(0,1fr) 11mm minmax(0,1fr);align-items:stretch}
  .apo-team-grid strong{font-size:10.5pt;font-weight:500;display:flex;align-items:center;justify-content:center;min-height:6mm;padding-bottom:.7mm;overflow-wrap:anywhere}
  .apo-part{display:flex;align-items:center;justify-content:center;font-size:7pt;line-height:1.1}
