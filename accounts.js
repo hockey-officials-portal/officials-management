@@ -1,7 +1,7 @@
 /* Account administration. The browser holds only the public key and its own user session. */
 let accountRows=[], csvPreview=[], accountBusy=false, accountListGeneration=0;
 const accountRoleNames={um:'UM',umpire:'アンパイア',official:'競技役員'};
-const accountHeaders=['JHA-ID','氏名','ふりがな','所属都道府県','区分','UMP級','UM級','TO級','JG級','PM級','TD級','登録状態'];
+const accountHeaders=['JHA-ID','氏名','ふりがな','所属都道府県','区分','UMP級','UM級','TO級','JG級','PM級','TD級','登録状態','メールアドレス'];
 function parseOfficialCSV(raw){
  const str=raw.replace(/^\uFEFF/,''),rows=[];let row=[],field='',quoted=false,closed=false;
  for(let i=0;i<str.length;i++){
@@ -16,28 +16,127 @@ function parseOfficialCSV(raw){
  if(field||row.length||closed){row.push(field);rows.push(row)}
  return rows.filter(r=>r.some(v=>v.trim()));
 }
+// JHA export is often Windows-31J (Shift_JIS), with Excel text literals like ="000001".
+function decodeOfficialCSV(bytes){
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes)}
+ catch{return new TextDecoder('shift_jis',{fatal:true}).decode(bytes)}
+}
+function unwrapJhaCSVCell(value){
+ const text=String(value??'').trim(),literal=text.match(/^="([\s\S]*)"$/);
+ return literal?literal[1].replace(/""/g,'"').trim():text;
+}
+const jhaRequiredHeaders=['メンバーID','氏名','氏名カナ','保有資格','資格状態','都道府県'];
+const jhaQualification=value=>String(value??'').normalize('NFKC').trim();
+const jhaList=value=>jhaQualification(value).split(/[、,\r\n]+/).map(x=>x.trim()).filter(Boolean);
+function jhaRole(qualification){
+ const q=jhaQualification(qualification);
+ const ump=q.match(/^([ABCD])級公認審判員$/i),to=q.match(/^テクニカルオフィシャル([1-4])級$/);
+ if(ump)return ['UMP',ump[1].toUpperCase()];
+ if(q==='アンパイアマネージャー')return ['UM','UM'];
+ if(to)return ['TO','T'+to[1]];
+ return null;
+}
+function parseJhaOfficialRow(v,errors,notes){
+ const quals=[...new Set(jhaList(v('保有資格')))],statuses=new Map(),grades={},validQuals=[];
+ for(const value of jhaList(v('資格状態'))){
+  const m=value.match(/^([^()]+)\(([^()]+)\)$/);
+  if(!m)continue;
+  const q=jhaQualification(m[2]),status=m[1].trim();
+  if(statuses.has(q)&&statuses.get(q)!==status&&jhaRole(q))errors.push('資格状態が矛盾：'+q);
+  statuses.set(q,status);
+ }
+ for(const qualification of quals){
+  const mapping=jhaRole(qualification);
+  if(!mapping){notes.push('未対応資格（登録対象外）：'+qualification);continue}
+  const [role,grade]=mapping,status=statuses.get(qualification);
+  if(!status){errors.push('資格状態を確認できません：'+qualification);continue}
+  if(status!=='有効'){notes.push('有効でない資格（登録対象外）：'+qualification);continue}
+  if(grades[role]&&grades[role]!==grade){errors.push('同じ資格区分に複数の級：'+role);continue}
+  grades[role]=grade;validQuals.push(qualification);
+ }
+ const types=officialRoles.filter(role=>Object.hasOwn(grades,role));
+ if(!types.length)errors.push('有効な対応資格がありません');
+ // A master record has just one prefecture. Compare the prefecture of each valid qualification.
+ const prefByQualification=new Map(),plain=[];
+ for(const entry of jhaList(v('都道府県'))){
+  const m=entry.match(/^([^()]+)\(([^()]+)\)$/);
+  if(m){
+   const q=jhaQualification(m[2]),pref=m[1].trim();
+   if(!prefByQualification.has(q))prefByQualification.set(q,new Set());
+   prefByQualification.get(q).add(pref);
+  }else plain.push(entry);
+ }
+ const prefValues=new Set(plain);
+ for(const q of validQuals){
+  const values=prefByQualification.get(q);
+  if(values)for(const pref of values)prefValues.add(pref);
+  else if(!plain.length)errors.push('資格に対応する都道府県を確認できません：'+q);
+ }
+ if([...prefValues].some(pref=>!prefectures.includes(pref)))errors.push('都道府県が不正');
+ if(prefValues.size>1)errors.push('資格ごとの所属都道府県が異なるため個別登録してください');
+ const prefecture=prefValues.size===1?[...prefValues][0]:'';
+ return {jhaId:normalizeJhaId(v('メンバーID')),name:v('氏名'),kana:v('氏名カナ'),prefecture,types,grades,active:true};
+}
+// Convert readings only; keep original ID, name and internal spaces.
+function csvKanaToHiragana(value){
+ return String(value??'').replace(/[\uFF65-\uFF9F]+/g,s=>s.normalize('NFKC')).normalize('NFC')
+  .replace(/[\u30A1-\u30F6\u30FD\u30FE]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60))
+  .replace(/[\u30F7-\u30FA]/g,c=>'わゐゑを'[c.charCodeAt(0)-0x30F7]+'\u3099');
+}
+function normalizePersonSpaces(value){return String(value??'').trim().replace(/[\s\u3000]+/g,' ')}
+function validContactEmail(value){return !value||(value.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))}
+function csvOfficialDiff(before,after){
+ const values=p=>({name:p.name||'',kana:p.kana||'',prefecture:p.prefecture||'',block:officialBlock(p)||'',roles:officialRoleSummary(p),contactEmail:p.contactEmail||'',active:p.active===false?'非アクティブ':'活動中'});
+ const x=values(before),y=values(after),labels={name:'氏名',kana:'ふりがな',prefecture:'所属都道府県',block:'所属ブロック',roles:'資格・区分',contactEmail:'連絡用メール',active:'登録状態'};
+ return Object.keys(labels).filter(k=>x[k]!==y[k]).map(k=>({label:labels[k],before:x[k],after:y[k]}));
+}
 function validateOfficialCSV(raw,existing=db().officials){
  const rows=parseOfficialCSV(raw);if(rows.length<2)throw Error('CSVにデータ行がありません');
  if(rows.length>101)throw Error('1回に登録できるのは100人までです');
- const headers=rows.shift().map(x=>x.trim());if(new Set(headers).size!==headers.length||accountHeaders.filter(h=>!['PM級','TD級'].includes(h)).some(h=>!headers.includes(h)))throw Error('テンプレートの列見出しを確認してください');
- const idx=h=>headers.indexOf(h),seen=new Set(existing.map(p=>String(p.jhaId||'').trim()).filter(Boolean));
+ const headers=rows.shift().map(x=>x.trim());
+ const jhaFormat=jhaRequiredHeaders.every(h=>headers.includes(h));
+ if(new Set(headers).size!==headers.length||(!jhaFormat&&accountHeaders.filter(h=>!['PM級','TD級','メールアドレス'].includes(h)).some(h=>!headers.includes(h))))throw Error('JHAイベント申込者CSVまたはポータル用テンプレートの列見出しを確認してください');
+ const idx=h=>headers.indexOf(h),seen=new Set();
  return rows.map((row,i)=>{
-  const v=h=>String(row[idx(h)]??'').trim(),errors=[];
-  const jhaId=v('JHA-ID'),name=v('氏名'),kana=v('ふりがな'),prefecture=v('所属都道府県');
-  const types=v('区分').split(/[\/／;；|・、]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
-  const grades=Object.fromEntries(types.map(t=>[t,v(t+'級').replace(/級$/,'').toUpperCase()]));
-  const status=v('登録状態');
+  const v=h=>jhaFormat?unwrapJhaCSVCell(row[idx(h)]):String(row[idx(h)]??'').trim(),errors=[],notes=[];
+  let parsed;
   if(row.length!==headers.length)errors.push('列数が違います');
-  if(!jhaId||seen.has(jhaId))errors.push('JHA-ID未入力または重複');if(jhaId)seen.add(jhaId);
+  if(jhaFormat)parsed=parseJhaOfficialRow(v,errors,notes);
+  else{
+   const types=v('区分').split(/[\/／;；|・、]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+   const grades=Object.fromEntries(types.map(t=>[t,v(t+'級').replace(/級$/,'').toUpperCase()]));
+   const status=v('登録状態');
+   for(const t of officialRoles)if(v(t+'級')&&!types.includes(t))errors.push(t+'級は区分と不一致');
+   if(status&&!['活動中','非アクティブ'].includes(status))errors.push('登録状態が不正');
+   parsed={jhaId:normalizeJhaId(v('JHA-ID')),name:v('氏名'),kana:v('ふりがな'),prefecture:v('所属都道府県'),types,grades,active:status!=='非アクティブ'};
+  }
+  const {jhaId,prefecture,types,grades,active}=parsed;
+  const name=normalizePersonSpaces(parsed.name),kana=normalizePersonSpaces(csvKanaToHiragana(parsed.kana)),contactEmail=v('メールアドレス');
+  if(!jhaId)errors.push('JHA-ID未入力');if(seen.has(jhaId)&&jhaId)errors.push('CSV内でJHA-ID重複');if(jhaId)seen.add(jhaId);
+  const matches=jhaId?existing.filter(p=>normalizeJhaId(p.jhaId)===jhaId):[],old=matches[0];
+  if(matches.length>1)errors.push('マスター内のJHA-IDが重複しています');
+  if(!validContactEmail(contactEmail))errors.push('メールアドレスの形式が不正');
   if(!name)errors.push('氏名未入力');
   if(prefecture&&!prefectures.includes(prefecture))errors.push('都道府県が不正');
   if(!types.length||types.some(t=>!officialRoles.includes(t))||new Set(types).size!==types.length)errors.push('区分が不正');
   if(types.some(t=>officialRoles.includes(t)&&!gradeOptions(t).some(o=>o.id===grades[t])))errors.push('資格が不正');
-  for(const t of officialRoles)if(v(t+'級')&&!types.includes(t))errors.push(t+'級は区分と不一致');
-  if(status&&!['活動中','非アクティブ'].includes(status))errors.push('登録状態が不正');
   if([jhaId,name,kana].some(x=>x.length>150))errors.push('入力が長すぎます');
   const type=types[0]||'';
-  return {row:i+2,errors,body:{id:uid(),jhaId,name,kana,prefecture,block:blockForPrefecture(prefecture),types,grades,type,grade:grades[type]||'',relatedTeams:[],unavailable:'',active:status!=='非アクティブ'}};
+  let body={id:uid(),jhaId,name,kana,prefecture,block:blockForPrefecture(prefecture),types,grades,type,grade:grades[type]||'',relatedTeams:[],unavailable:'',active};
+  if(contactEmail)body.contactEmail=contactEmail;
+  if(old){
+   // Do not remove existing roles, erase blank contact details, or reactivate an inactive official on import.
+   const retained=officialTypes(old).filter(t=>!types.includes(t));
+   const mergedTypes=officialRoles.filter(t=>types.includes(t)||retained.includes(t));
+   const mergedGrades=Object.fromEntries(mergedTypes.map(t=>[t,types.includes(t)?grades[t]:roleGrade(old,t)]));
+   if(retained.length)notes.push('CSV未掲載の既存資格は保持（個別確認）：'+retained.join('、'));
+   const primary=mergedTypes.includes(old.type)?old.type:mergedTypes[0];
+   body={...old,name,kana,prefecture,block:blockForPrefecture(prefecture),types:mergedTypes,grades:mergedGrades,type:primary,grade:mergedGrades[primary]||'',active:old.active};
+   if(contactEmail)body.contactEmail=contactEmail;
+  }
+  const differences=old?csvOfficialDiff(old,body):[];
+  const action=old?(differences.length?'update':'same'):'new';
+  return {row:i+2,errors:[...new Set(errors)],notes,format:jhaFormat?'JHAイベント申込者CSV':'ポータル形式CSV',body,action,differences,selected:action==='new',oldId:old?.id||'',csvEmail:contactEmail};
  });
 }
 async function accountRequest(data){
@@ -56,15 +155,26 @@ async function accountTask(work){
  catch(e){accountNotice(errorText(e))}
  finally{accountBusy=false;cloudRefreshing=false;$('#cloud-app').inert=false}
 }
+function csvLoginWarnings(r){
+ if(!r.csvEmail||!r.oldId)return [];
+ if(typeof accountListLoaded==='undefined'||!accountListLoaded)return ['ログインメールは未確認（変更しません）'];
+ return accountRows.filter(a=>a.officialId===r.oldId&&a.email&&a.email.toLowerCase()!==r.csvEmail.toLowerCase()).map(a=>'ログインメールと不一致：'+a.email+'（変更しません）');
+}
 function renderCSVPreview(){
  const box=$('#csv-preview'),bad=csvPreview.filter(r=>r.errors.length).length;
- box.innerHTML=csvPreview.length?'<p>'+csvPreview.length+'件 ／ エラー '+bad+'件</p><div class="account-table"><table><thead><tr><th>行</th><th>JHA-ID</th><th>氏名</th><th>区分・資格</th><th>ブロック</th><th>確認結果</th></tr></thead><tbody>'+csvPreview.map(r=>'<tr><td>'+r.row+'</td><td>'+esc(r.body.jhaId)+'</td><td>'+esc(r.body.name)+'</td><td>'+esc(officialRoleSummary(r.body))+'</td><td>'+esc(r.body.block)+'</td><td>'+esc(r.errors.join('、')||'登録可')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">まだ確認するCSVはありません。</p>';
- $('#csv-register').disabled=!csvPreview.length||!!bad;
+ const counts=action=>csvPreview.filter(r=>r.action===action).length;
+ const diffHtml=r=>r.differences.map(d=>'<div><strong>'+esc(d.label)+'</strong>：'+esc(d.before||'未設定')+' → '+esc(d.after||'未設定')+'</div>').join('');
+ box.innerHTML=csvPreview.length?'<p>'+esc(csvPreview[0].format)+' ／ 新規 '+counts('new')+'件 ／ 変更候補 '+counts('update')+'件 ／ 変更なし '+counts('same')+'件 ／ エラー '+bad+'件</p><p class="muted">変更候補は内容を確認し、更新する行だけチェックしてください。既存のログインメール・アカウントは変更しません。</p><div class="account-table"><table><thead><tr><th>選択</th><th>JHA-ID・氏名</th><th>資格・所属</th><th>連絡用メール</th><th>確認結果・変更内容</th></tr></thead><tbody>'+csvPreview.map((r,i)=>'<tr><td>'+(!r.errors.length&&r.action!=='same'?'<input type="checkbox" aria-label="'+esc('行 '+r.row+' を登録・更新')+'" data-csv-choice="'+i+'" '+(r.selected?'checked':'')+'>':'—')+'</td><td>'+esc(r.body.jhaId)+'<br>'+esc(r.body.name)+'<div class="muted">'+esc(r.body.kana||'')+'</div></td><td>'+esc(officialRoleSummary(r.body))+'<div class="muted">'+esc([r.body.prefecture,r.body.block].filter(Boolean).join(' / '))+'</div></td><td>'+esc(r.body.contactEmail||'未設定')+'</td><td>'+esc(r.errors.join('、')||(r.action==='new'?'新規登録':r.action==='update'?'要確認・更新候補':'変更なし'))+diffHtml(r)+[...r.notes,...csvLoginWarnings(r)].map(n=>'<div class="muted">'+esc(n)+'</div>').join('')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">まだ確認するCSVはありません。</p>';
+ const sync=()=>{$('#csv-register').disabled=!!bad||!csvPreview.some(r=>r.selected&&r.action!=='same'&&!r.errors.length)};
+ $$('[data-csv-choice]').forEach(el=>el.onchange=()=>{csvPreview[Number(el.dataset.csvChoice)].selected=el.checked;sync()});
+ sync();
 }
+
 function renderAccountRows(){
  const p=official($('#account-person').value),linked=accountRows.filter(a=>a.officialId===p?.id);
  const target=$('#account-detail');
- target.innerHTML=p?(linked.length?linked.map(a=>'<div class="listrow"><strong>'+esc(a.email||'メール未登録')+'</strong> '+badge(!a.active?'利用停止':a.confirmed?'利用可能':'招待中',!a.active||!a.confirmed?'warn':'ok')+'<div class="muted">'+esc(accountRoleNames[a.role]||a.role)+'</div><div class="row wrap">'+(a.active?'<button data-account-action="'+(a.confirmed?'reset':'resend')+'" data-account-id="'+esc(a.id)+'">'+(a.confirmed?'再設定メール':'招待を再送')+'</button><button data-account-action="stop" data-account-id="'+esc(a.id)+'">利用停止</button>':'<button data-account-action="resume" data-account-id="'+esc(a.id)+'">利用再開</button>')+'<button data-account-password="'+esc(a.id)+'">パスワード指定</button></div></div>').join(''):'<label>本人のメールアドレス<input id="account-email" type="email" autocomplete="off" placeholder="name@example.com"></label><div class="row wrap"><button id="account-invite" class="primary" '+(!p.active?'disabled':'')+'>発行・招待メール送信</button><button id="account-link" '+(!p.active?'disabled':'')+'>既存アカウントを紐付け</button></div>'):'<p class="muted">登録済み競技役員を選択してください。</p>';
+ target.innerHTML=p?(linked.length?linked.map(a=>'<div class="listrow"><strong>'+esc(a.email||'メール未登録')+'</strong> '+badge(!a.active?'利用停止':a.confirmed?'利用可能':'招待中',!a.active||!a.confirmed?'warn':'ok')+'<div class="muted">'+esc(accountRoleNames[a.role]||a.role)+'</div><div class="row wrap">'+(a.active?'<button data-account-action="'+(a.confirmed?'reset':'resend')+'" data-account-id="'+esc(a.id)+'">'+(a.confirmed?'再設定メール':'招待を再送')+'</button><button data-account-action="stop" data-account-id="'+esc(a.id)+'">利用停止</button>':'<button data-account-action="resume" data-account-id="'+esc(a.id)+'">利用再開</button>')+'<button data-account-password="'+esc(a.id)+'">パスワード指定</button></div></div>').join(''):'<label>本人のメールアドレス<input id="account-email" type="email" autocomplete="off" placeholder="name@example.com" value="'+esc(p.contactEmail||'')+'"></label><div class="row wrap"><button id="account-invite" class="primary" '+(!p.active?'disabled':'')+'>発行・招待メール送信</button><button id="account-link" '+(!p.active?'disabled':'')+'>既存アカウントを紐付け</button></div>'):'<p class="muted">登録済み競技役員を選択してください。</p>';
+ if(p&&linked.length&&p.contactEmail){target.insertAdjacentHTML('afterbegin','<p class="muted">マスター連絡用メール：'+esc(p.contactEmail)+(linked.some(a=>a.email&&a.email.toLowerCase()!==p.contactEmail.toLowerCase())?' ／ ログインメールと不一致（自動変更なし）':'')+'</p>')}
  if(p&&!linked.length){
   const issue=action=>{const email=$('#account-email').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return accountNotice('メールアドレスを確認してください');
    if(!confirm(p.name+' と '+email+' を紐付け'+(action==='invite'?'、招待メールを送信しますか？':'ますか？ 本人の既存アカウントであることを確認してください。')))return;
@@ -92,29 +202,38 @@ async function loadAccountRows(){
  select.value=db().officials.some(p=>p.id===selected)?selected:'';
  select.disabled=false;renderAccountRows();
  $('#account-summary').textContent='登録役員 '+db().officials.length+'人 ／ 発行済み '+new Set(accountRows.map(a=>a.officialId).filter(Boolean)).size+'人 ／ 利用停止 '+accountRows.filter(a=>a.officialId&&!a.active).length+'アカウント';
- accountTable();renderLinkEditor();
+ accountTable();renderLinkEditor();if(csvPreview.length)renderCSVPreview();
 }
 function renderAccountAdmin(){
  if(mode!=='admin')return;
  csvPreview=[];accountRows=[];accountListLoaded=false;const generation=++accountListGeneration;
  $('#account-admin').innerHTML='<div class="panel"><h2>競技役員・アカウント管理</h2><p class="muted">マスター登録とログイン発行は別管理です。招待後に本人が設定するか、発行済みアカウントのパスワードを管理者が直接指定できます。</p><div class="row wrap"><button id="account-individual" class="primary">競技役員を個別登録</button><button id="account-reload">アカウント一覧を取得</button></div><p id="account-message" role="status" class="notice" aria-live="polite"></p></div>'+
- '<div class="panel"><h2>CSV一括登録</h2><p class="muted">新規登録のみ、1回最大100人。JHA-IDの重複を防止します。CSVはUTF-8で保存してください。</p><div class="row wrap"><button id="csv-template">CSVテンプレート</button><label>CSVファイル<input id="csv-file" type="file" accept=".csv,text/csv"></label></div><div id="csv-preview"></div><button id="csv-register" class="primary" disabled>確認した役員を一括登録</button></div>'+
+ '<div class="panel"><h2>CSV一括登録</h2><p class="muted">JHAイベント申込者CSV（ダウンロードしたファイルをそのまま使用可）と従来のポータル形式に対応。UTF-8・Shift-JISを自動判定し、氏名カナをひらがなに変換します。新規登録・既存情報の更新候補をJHA-IDで判定（1回最大100人）。既存情報は差分を確認し選択した場合のみ更新します。有効な審判員・UM・TO資格を読み込み、JG・PM・TDの役割は必要に応じ個別設定してください。メールアドレスは管理者専用の連絡用メールとして保存し、発行画面に反映。ログイン用メールを自動変更せず、電話番号等は保存しません。</p><div class="row wrap"><button id="csv-template">ポータル形式テンプレート</button><label>CSVファイル<input id="csv-file" type="file" accept=".csv,text/csv"></label></div><div id="csv-preview"></div><button id="csv-register" class="primary" disabled>選択した役員を登録・更新</button></div>'+
  '<div class="panel"><h2>ログインアカウント</h2><p id="account-summary" class="muted">一覧未取得</p><label>競技役員<select id="account-person" disabled><option>一覧取得中</option></select></label><div id="account-detail"></div><p class="muted">管理者・審判部長のアカウントは対象外です。利用停止はポータルへのアクセスを停止し、評価・アポイント履歴は削除しません。</p></div>'+
  '<div class="panel"><h2>アカウント紐付け一覧</h2><div class="subgrid"><label>検索<input id="account-search" placeholder="氏名・JHA-ID・メールアドレス"></label>'+selectField('account-filter','状態',toOptions(['利用中','招待中','利用停止','未紐付け','未発行']),'','すべて')+'</div><div id="account-table-results"></div><div id="account-link-editor"></div></div><div class="panel"><h2>紐付け変更履歴</h2><button id="account-history-load">最新200件を取得</button><div id="account-history-results"></div></div>';
  $('#account-individual').onclick=()=>{editMasterId='';show('official-master')};
  $('#account-reload').onclick=()=>accountTask(loadAccountRows);
  $('#account-person').onchange=renderAccountRows;
- $('#csv-template').onclick=()=>download('officials-template.csv','\uFEFF'+accountHeaders.map(cell).join(',')+'\r\n'+['000001','架空 太郎','かくう たろう','富山県','UM/UMP','A','UM','','','','','活動中'].map(cell).join(',')+'\r\n','text/csv;charset=utf-8');
- $('#csv-file').onchange=async()=>{csvPreview=[];try{const file=$('#csv-file').files[0];if(file){if(file.size>2000000)throw Error('CSVが大きすぎます');const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());if(view!=='account-admin'||mode!=='admin'||generation!==accountListGeneration)return;csvPreview=validateOfficialCSV(raw);accountNotice('確認結果を表示しました。必要に応じてCSVを修正してください。')}}catch(e){accountNotice('CSVを読み込めません：'+e.message)}renderCSVPreview()};
- $('#csv-register').onclick=()=>{if(!csvPreview.length||csvPreview.some(r=>r.errors.length))return;
-  if(!confirm(csvPreview.length+'人を新規登録します。既存役員は上書きしません。よろしいですか？'))return;
-  accountTask(async()=>{const batch=csvPreview.map(r=>({kind:'officials',key:r.body.id,body:r.body,version:0}));
-   if(batch.some(r=>db().officials.some(p=>p.jhaId===r.body.jhaId)))throw Error('JHA-ID重複。CSVを読み込み直してください。');
+ $('#csv-template').onclick=()=>download('officials-template.csv','\uFEFF'+accountHeaders.map(cell).join(',')+'\r\n'+['000001','架空 太郎','かくう たろう','富山県','UM/UMP','A','UM','','','','','活動中',''].map(cell).join(',')+'\r\n','text/csv;charset=utf-8');
+ $('#csv-file').onchange=async()=>{csvPreview=[];try{const file=$('#csv-file').files[0];if(file){if(file.size>2000000)throw Error('CSVが大きすぎます');const raw=decodeOfficialCSV(await file.arrayBuffer());if(view!=='account-admin'||mode!=='admin'||generation!==accountListGeneration)return;csvPreview=validateOfficialCSV(raw);for(const r of csvPreview)r.version=r.oldId?(cloudVersions.get(recordKey('officials',r.oldId))||0):0;accountNotice('確認結果を表示しました。必要に応じてCSVを修正してください。')}}catch(e){accountNotice('CSVを読み込めません：'+e.message)}renderCSVPreview()};
+ $('#csv-register').onclick=()=>{
+  if(!csvPreview.length||csvPreview.some(r=>r.errors.length))return;
+  const selected=csvPreview.filter(r=>r.selected&&r.action!=='same');
+  if(!selected.length)return;
+  const added=selected.filter(r=>r.action==='new').length,updated=selected.length-added;
+  if(!confirm('新規登録 '+added+'人、確認済みの既存役員更新 '+updated+'人を実行します。ログインメール・アカウントは変更しません。よろしいですか？'))return;
+  accountTask(async()=>{
+   for(const r of selected){
+    const current=duplicateJhaOfficial(r.body.jhaId);
+    if(r.action==='new'&&current||r.action==='update'&&(!current||current.id!==r.oldId||r.version<1||cloudVersions.get(recordKey('officials',r.oldId))!==r.version))throw Error('VERSION_CONFLICT');
+   }
+   const batch=selected.map(r=>({kind:'officials',key:r.body.id,body:r.body,version:r.version}));
    const result=await rpc('hockey_save_mode',{changes:batch,requested_role:'admin'});
    if(!Array.isArray(result)||result.length!==batch.length)throw Error('登録結果を確認できません。最新データを取得してください。');
-   csvPreview=[];await cloudLoad('admin');try{await loadAccountRows()}catch{}accountNotice(batch.length+'人を登録しました。');
+   csvPreview=[];await cloudLoad('admin');try{await loadAccountRows()}catch{}accountNotice('新規 '+added+'人・更新 '+updated+'人を保存しました。');
   });
  };
+
  renderCSVPreview();bindLinkManagement();
  if(!cloudRefreshing&&!cloudSwitching)accountTask(loadAccountRows);else {$('#account-person').innerHTML='<option>一覧取得ボタンを押してください</option>';}
 }
@@ -197,7 +316,7 @@ function accountTable(){
  }),...accountRows.filter(a=>!a.officialId||!official(a.officialId)).map(a=>({p:null,a}))];
  const matches=entries.filter(({p,a})=>{
   const status=accountStatus(a);
-  return (!filter||status===filter)&&[p?.name,p?.kana,p?.jhaId,a?.email,a?.officialId].join(' ').toLowerCase().includes(keyword);
+  return (!filter||status===filter)&&[p?.name,p?.kana,p?.jhaId,p?.contactEmail,a?.email,a?.officialId].join(' ').toLowerCase().includes(keyword);
  });
  $('#account-table-results').innerHTML='<p class="muted">'+matches.length+'件</p><div class="account-table"><table><thead><tr><th>競技役員</th><th>メールアドレス</th><th>ログイン区分</th><th>状態</th><th>操作</th></tr></thead><tbody>'+matches.map(({p,a})=>'<tr><td>'+esc(p?.name||'(未紐付け)')+'<br><small>'+esc(p?.jhaId||'')+'</small></td><td>'+esc(a?.email||'—')+'</td><td>'+esc(a?accountRoleNames[a.role]||'未設定':officialRoleSummary(p))+'</td><td>'+badge(accountStatus(a),a?.active&&a?.confirmed?'ok':'warn')+'</td><td>'+(a?'<button data-edit-account="'+esc(a.id)+'">編集</button>':'<button data-issue-official="'+esc(p.id)+'">発行</button>')+'</td></tr>').join('')+'</tbody></table></div>';
  $$('[data-edit-account]').forEach(b=>b.onclick=()=>{accountEditId=b.dataset.editAccount;renderLinkEditor();$('#account-link-editor').scrollIntoView?.({block:'start'})});

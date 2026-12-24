@@ -345,6 +345,23 @@ function bindCommon(){$$('[data-jump]').forEach(el=>el.onclick=()=>show(el.datas
 function inputField(id,label,value='',type='text'){return '<label>'+label+'<input id="'+id+'" type="'+type+'" value="'+esc(value)+'"></label>'}
 function selectField(id,label,options,value,empty=''){return '<label>'+label+'<select id="'+id+'">'+opt(options,value,empty)+'</select></label>'}
 const fieldValue=id=>$('#'+id).value.trim();
+// Keep IDs as strings (including leading zeroes); match full-width numerals and surrounding whitespace.
+const normalizeJhaId=value=>String(value??'').replace(/^[\x09-\x0d \u3000]+|[\x09-\x0d \u3000]+$/g,'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xfee0));
+function duplicateJhaOfficial(value,excludeId=''){
+ const key=normalizeJhaId(value);
+ return key?db().officials.find(p=>p.id!==excludeId&&normalizeJhaId(p.jhaId)===key):undefined;
+}
+function showJhaWarning(message=''){
+ const field=$('#mt-jhaId'),warning=$('#mt-jha-warning');
+ if(!field||!warning)return;
+ warning.textContent=message;warning.hidden=!message;
+ field.setAttribute('aria-invalid',message?'true':'false');
+}
+function checkJhaField(){
+ const field=$('#mt-jhaId'),duplicate=duplicateJhaOfficial(field.value,editMasterId);
+ showJhaWarning(duplicate?'JHA-IDが重複しています。登録済み：'+duplicate.name+(duplicate.active===false?'（非アクティブ）':'')+'。登録できません。':'');
+ return duplicate;
+}
 const masterNames={tournaments:'大会',teams:'チーム',officials:'競技役員',games:'試合'};
 function uniformFields(record){
  return [0,1].map(i=>'<fieldset class="master-fieldset"><legend>ユニフォーム 第'+(i+1)+'セット</legend><div class="subgrid">'+uniformParts.map(([k,label])=>inputField('mt-uniform-'+i+'-'+k,label,record.uniforms?.[i]?.[k]||'')).join('')+'</div></fieldset>').join('');
@@ -459,7 +476,7 @@ function renderMaster(){
  }
  if(masterTab==='teams'){f.push(inputField('mt-name','チーム名（アポシート印刷用）',record.name),selectField('mt-team-gender','チーム区分',toOptions(teamGenders),teamGender(record),record.gender&&!teamGender(record)?'選択してください（旧区分：'+record.gender+'）':'選択してください'));extra='<p class="muted">チーム名は男女共通で登録できます。選択画面では「チーム名（区分）」、アポシート印刷ではチーム名のみ表示します。</p>'+(mode==='um'?'<p class="notice">対象大会：'+esc(tourname(currentTid))+'。参加チームのみ表示します。新規登録は対象大会の参加チームに追加されます。チーム情報の変更は他大会にも反映されます。</p>':'')+teamCategoryFields(record)+uniformFields(record)}
  if(masterTab==='officials'){
-  f.push(inputField('mt-name','氏名',record.name),inputField('mt-kana','ふりがな',record.kana),inputField('mt-jhaId','JHA-ID',record.jhaId),selectField('mt-prefecture','所属都道府県',toOptions(prefectures),record.prefecture,'未設定'),selectField('mt-block','所属ブロック（都道府県から自動設定）',toOptions(blocks),officialBlock(record),'未設定'),inputField('mt-unavail','活動不可日（YYYY-MM-DD、複数はカンマ）',record.unavailable),selectField('mt-active','登録状態',[{id:'yes',name:'活動中'},{id:'no',name:'非アクティブ'}],record.active===false?'no':'yes'));
+  f.push(inputField('mt-name','氏名',record.name),inputField('mt-kana','ふりがな',record.kana),inputField('mt-contactEmail','連絡用メール（管理者専用）',record.contactEmail,'email'),'<label>JHA-ID<input id="mt-jhaId" type="text" value="'+esc(record.jhaId||'')+'" aria-describedby="mt-jha-warning" autocomplete="off"><span id="mt-jha-warning" class="jha-warning" role="alert" hidden></span></label>',selectField('mt-prefecture','所属都道府県',toOptions(prefectures),record.prefecture,'未設定'),selectField('mt-block','所属ブロック（都道府県から自動設定）',toOptions(blocks),officialBlock(record),'未設定'),inputField('mt-unavail','活動不可日（YYYY-MM-DD、複数はカンマ）',record.unavailable),selectField('mt-active','登録状態',[{id:'yes',name:'活動中'},{id:'no',name:'非アクティブ'}],record.active===false?'no':'yes'));
   extra=roleFields(record)+relationshipFields(record);
  }
  if(masterTab==='games'){
@@ -476,6 +493,10 @@ function renderMaster(){
  if(masterTab==='officials'){
   const pref=$('#mt-prefecture'),block=$('#mt-block');
   block.disabled=true;
+  const jhaField=$('#mt-jhaId');
+  jhaField.oninput=()=>checkJhaField();
+  jhaField.onblur=()=>{jhaField.value=normalizeJhaId(jhaField.value);checkJhaField()};
+  checkJhaField();
   pref.onchange=()=>{block.value=blockForPrefecture(pref.value)};
  }
  if(masterTab==='officials')for(const type of officialRoles){
@@ -523,9 +544,10 @@ async function saveMaster(){
  }
  if(masterTab==='officials'){
   const prefecture=fieldValue('mt-prefecture'),types=officialRoles.filter(type=>$('#mt-role-'+type).checked),grades=Object.fromEntries(types.map(type=>[type,fieldValue('mt-grade-'+type)])),type=types.includes(old?.type)?old.type:types[0];
-  r={id,name:fieldValue('mt-name'),kana:fieldValue('mt-kana'),jhaId:fieldValue('mt-jhaId'),prefecture,block:blockForPrefecture(prefecture)||(!prefecture&&old&&!old.prefecture&&fieldValue('mt-block')===officialBlock(old)?officialBlock(old):''),types,grades,type,grade:grades[type]||'',relatedTeams:$$('[data-related-team]').filter(el=>el.checked).map(el=>el.dataset.relatedTeam),unavailable:fieldValue('mt-unavail'),active:fieldValue('mt-active')==='yes'};
+  r={id,name:fieldValue('mt-name'),kana:fieldValue('mt-kana'),contactEmail:fieldValue('mt-contactEmail'),jhaId:normalizeJhaId($('#mt-jhaId').value),prefecture,block:blockForPrefecture(prefecture)||(!prefecture&&old&&!old.prefecture&&fieldValue('mt-block')===officialBlock(old)?officialBlock(old):''),types,grades,type,grade:grades[type]||'',relatedTeams:$$('[data-related-team]').filter(el=>el.checked).map(el=>el.dataset.relatedTeam),unavailable:fieldValue('mt-unavail'),active:fieldValue('mt-active')==='yes'};
+  if(!validContactEmail(r.contactEmail))return mgNotice('メールアドレスの形式を確認してください');
+  if(checkJhaField()){$('#mt-jhaId').focus();return mgNotice('JHA-IDが重複しています。登録できません。')}
   if(!r.name||!types.length||types.some(type=>!gradeOptions(type).some(o=>o.id===grades[type])))return mgNotice('氏名・選択したすべての区分の資格を確認してください');
-  if(r.jhaId&&db().officials.some(p=>p.id!==id&&p.jhaId===r.jhaId))return mgNotice('JHA-IDが重複しています');
   const removed=officialTypes(old).filter(type=>!types.includes(type));
   if(removed.some(type=>db().games.some(g=>mgRoles.some(k=>slotType(k)===type&&g.slots[k]===id))||db().tournaments.some(t=>memberGroups.some(([k,,rType])=>rType===type&&(t[k]||[]).includes(id))||(type==='PM'&&tournamentPMs(t).includes(id))||(type==='TD'&&t.tdId===id))))return mgNotice('大会参加登録済み・アポイント済みの役員区分は解除できません');
  }
@@ -550,9 +572,14 @@ async function saveMaster(){
    if(Object.hasOwn(old,'category'))r.category=old.category;else delete r.category;
   }
  }
+ if(masterTab==='officials'){
+  // Do not add an unconfirmed record to the local list, especially on a duplicate rejected by the server.
+  const body={...old,...r};delete body.affiliation;
+  if(!await window.cloudSaveOfficial(body,!!old))return;
+  editMasterId='';refreshPortal();renderMaster();mgNotice('登録しました');return;
+ }
  if(masterTab==='games')r.uniformSelection=normalizeGameUniforms(r);
  if(old)Object.assign(old,r);else db()[masterTab].push(r);
- if(masterTab==='officials')delete (old||r).affiliation;
  if(mode==='admin'&&masterTab==='tournaments'&&r.venues.length===1)for(const g of db().games.filter(g=>g.tid===id&&!g.venue))g.venue=r.venues[0];
  mgSave('マスター保存',masterNames[masterTab]);editMasterId='';refreshPortal();renderMaster();if(mode==='um'&&['tournaments','games'].includes(masterTab)&&window.cloudReloadRoster){await window.cloudReloadRoster(masterTab==='games'?'試合マスターを保存しました':'大会マスターを保存しました');return}mgNotice('登録しました');
 }

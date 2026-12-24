@@ -42,7 +42,7 @@ function errorText(e){
  if(msg.includes('INVALID_REPORT_EVALUATORS'))return '大会総合評価の担当UMを確認してください。提出時は1名以上、大会の担当UMから重複なしで選択してください。';
  if(msg.includes('SU2_CLIENT_OUTDATED'))return '新しいSU2の割当があるため、Ver.3.28へ更新・再読み込みしてください。';
  if(msg.includes('INVALID_SLOT_OFFICIAL'))return 'アポイントの競技役員の資格・重複・登録状況を確認してください。';
- if(msg.includes('INVALID_SLOT'))return 'Ver.3.42のSupabase更新用SQLとアポイントの役割欄を確認してください。';
+ if(msg.includes('INVALID_SLOT'))return 'Ver.3.46のSupabase更新用SQLとアポイントの役割欄を確認してください。';
  if(msg.includes('INVALID_PM'))return 'PMは重複なしの最大4名です。競技役員マスターの登録区分も確認してください。';
  if(msg.includes('UM_SELF_REMOVAL'))return '自分自身の担当UM登録の解除は管理者へ依頼してください。';
  if(msg.includes('ROSTER_IN_USE'))return 'アポイント・目標課題・評価に使用中の役員は参加登録から外せません。';
@@ -51,15 +51,16 @@ function errorText(e){
  if(msg.includes('FORBIDDEN_TD_APPOINTMENT'))return '担当TDの大会では、登録済み試合のアポイントとユニフォームのみ編集できます。';
  if(msg.includes('GAME_MASTER_PUBLISHED'))return '公開済み試合は会場・種別以外の基本情報を変更できません。';
  if(msg.includes('TOURNAMENT_GAME_IN_USE'))return '試合に設定済みの会場・種別・日程を確認してください。';
+ if(msg.includes('INVALID_CONTACT_EMAIL'))return '連絡用メールアドレスの形式を確認してください。';
  if(msg.includes('DUPLICATE_GAME_NUMBER'))return '試合番号が重複しています。';
- if(msg.includes('DUPLICATE_JHA_ID'))return 'JHA-IDが重複しています。最新データを確認してください。';
+ if(isDuplicateJhaError(e))return 'JHA-IDが重複しています。登録できません。最新データを確認してください。';
  if(msg.includes('VERSION_CONFLICT'))return '別の端末でデータが更新されています。再取得してから入力し直してください。';
  if(msg.includes('ACCOUNT_NOT_LINKED'))return 'ログインできましたが、システム権限が未登録です。管理者に確認してください。';
  if(msg.includes('OFFICIAL_INACTIVE'))return '競技役員マスターが未登録または非アクティブです。';
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.42のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.46のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }
@@ -163,6 +164,29 @@ window.cloudReloadRoster=async(message='大会マスターを保存しました'
   await cloudLoad('um');toast(message);return true;
  }catch(e){cloudStatus('保存後の取得失敗：'+errorText(e));toast('最新データを取得してください');return false}
  finally{cloudRefreshing=false;$('#cloud-app').inert=false}
+};
+function isDuplicateJhaError(e){const msg=String(e?.message||e);return msg.includes('DUPLICATE_JHA_ID')||msg.includes('hockey_unique_official_jha_id')}
+window.cloudSaveOfficial=async(body,existing)=>{
+ if(!cloudReady||cloudProfile?.role!=='admin'||mode!=='admin'||cloudSwitching||cloudRefreshing)return false;
+ cloudRefreshing=true;$('#cloud-app').inert=true;
+ try{
+  if(!await window.cloudFlush()||window.cloudPending())throw Error('未保存のデータがあります。保存後に再度実行してください。');
+  const duplicate=duplicateJhaOfficial(body.jhaId,body.id);
+  if(duplicate)throw Error('DUPLICATE_JHA_ID');
+  const key=recordKey('officials',body.id),version=cloudVersions.get(key)||0;
+  if(existing?version<1:version!==0)throw Error('VERSION_CONFLICT');
+  cloudStatus('競技役員マスターを保存中…');
+  const result=await rpc('hockey_save_mode',{changes:[{kind:'officials',key:body.id,body,version}],requested_role:'admin'});
+  if(!Array.isArray(result)||result.length!==1||result[0].kind!=='officials'||result[0].key!==body.id||Number(result[0].version)!==version+1)throw Error('保存結果を確認できません。最新データを取得してください。');
+  const index=db().officials.findIndex(p=>p.id===body.id);
+  if(index<0)db().officials.push(body);else db().officials[index]=body;
+  cloudVersions.set(key,version+1);cloudBase.set(key,stable(body));
+  cloudStatus('クラウド保存済み');return true;
+ }catch(e){
+  const message=errorText(e);cloudStatus('登録未完了：'+message);
+  if(isDuplicateJhaError(e))showJhaWarning(message);
+  toast(message);return false;
+ }finally{cloudRefreshing=false;$('#cloud-app').inert=false}
 };
 // Send the selected tournament as request metadata, never a stored team property.
 window.cloudSaveUmTeam=async(tid,record,existing)=>{

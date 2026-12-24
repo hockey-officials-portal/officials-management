@@ -198,3 +198,5 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
  .apo-compact .apo-vu:has(.apo-um-line)>.apo-su-people{min-height:11.8mm}
  .apo-compact .apo-vu:has(.apo-um-line)>.apo-vu-person{min-height:6.3mm}
 }
+
+.jha-warning{display:block;margin-top:6px;padding:8px;color:#991b1b;background:#fee2e2;border:1px solid #f87171;border-radius:6px;font-size:13px;font-weight:700;overflow-wrap:anywhere}#mt-jhaId[aria-invalid="true"]{border:2px solid #dc2626}
