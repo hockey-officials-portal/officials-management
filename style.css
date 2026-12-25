@@ -123,7 +123,7 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 
 /* PM may contain up to four names; give it more width than the TD signature. */
 @media print{
- .apo-footer{grid-template-columns:1.6fr 1fr}
+ .apo-footer{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
  .apo-pm{display:flex;align-items:flex-start;gap:1mm;line-height:1.2}
  .apo-pm i{flex:0 0 14mm}
  .apo-pm span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -269,4 +269,31 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
  .appointment-sheet .apo-meta .apo-venue-name{min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:left}
  .appointment-sheet .apo-meta-has-organizer .apo-venue-name{text-align:left}
  .appointment-sheet .apo-meta .apo-organizer{justify-self:end;min-width:0;max-width:100%;font:inherit;font-size:.88em;line-height:1.2;overflow-wrap:anywhere;text-align:right;margin:0;padding:0}
+}
+
+/* Ver.3.55: one physical A4 landscape sheet per group of up to six games. */
+@media print{
+ html,body{margin:0!important;padding:0!important}
+ #print-report.appointment-print .appointment-sheet{
+  position:relative;box-sizing:border-box;width:100%;max-width:297mm;
+  height:207mm;min-height:207mm;max-height:207mm;
+  break-inside:avoid;page-break-inside:avoid;
+  --apo-print-scale:.95;
+ }
+ #print-report.appointment-print .appointment-sheet.apo-compact{--apo-print-scale:.90}
+ #print-report.appointment-print .apo-sheet-content{
+  position:absolute;top:15mm;left:18mm;right:18mm;
+  transform:scale(var(--apo-print-scale));transform-origin:top center;
+ }
+ .appointment-sheet.apo-compact .apo-game{height:19mm}
+ .appointment-sheet.apo-compact .apo-stack>div{min-height:8.8mm;padding:.13mm .25mm}
+ .appointment-sheet.apo-compact .apo-stack.apo-jg-three>div{min-height:5.8mm;padding:.1mm .2mm}
+ .appointment-sheet.apo-compact .apo-team-grid strong{min-height:3.9mm;padding-bottom:0;font-size:8.75pt}
+ .appointment-sheet.apo-compact .apo-colour{min-height:3.2mm;font-size:7.7pt}
+ .appointment-sheet.apo-compact .apo-table td.apo-teams{padding:.2mm .7mm}
+ .appointment-sheet.apo-compact .apo-table th{height:6.5mm}
+ .appointment-sheet.apo-compact .apo-name{font-size:8.5pt}
+ .appointment-sheet.apo-compact .apo-kana{font-size:6pt}
+ .appointment-sheet.apo-compact .apo-footer{margin-top:1mm}
+ .appointment-sheet.apo-compact .apo-signline,.appointment-sheet.apo-compact .apo-footer .apo-td{min-height:5mm}
 }

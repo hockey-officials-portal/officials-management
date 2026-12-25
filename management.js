@@ -757,7 +757,7 @@ function buildAppointmentPrint(groups,options={}){
   for(const [i,games] of chunks.entries()){
    const draft=games.some(g=>g.status!=='published'),threeJudges=games.some(g=>!!g.slots?.sjg2),pageSU=games.some(apptHasSU),pageVU=games.some(apptHasVU);
    const rows=games.map(g=>'<tr class="apo-game"><td class="apo-number">'+esc(g.number)+(g.status==='published'?'':'<span class="apo-draft-cell">仮</span>')+'</td><td>'+esc(g.time||'—')+'</td>'+apptKindStageCell(g,t)+'<td class="apo-teams">'+apptPrintTeams(g,t)+'</td><td>'+apptRole(g,'to')+'</td>'+apptJudgeCell(g,threeJudges)+'<td class="apo-stack"><div>'+apptRole(g,'ump1')+'</div><div>'+apptRole(g,'ump2')+'</div></td><td class="apo-ru">'+apptRole(g,'ru')+(multipleUM?'<aside class="apo-um-line">UM：'+esc(oname(g.slots?.um))+'</aside>':'')+'</td>'+apptOptionalCell(g,pageSU,pageVU)+'</tr>').join('');
-   sheets.push('<section class="appointment-sheet'+(games.length>4?' apo-compact':'')+'"><div class="apo-header"><div class="apo-header-info"><div class="apo-heading"><h1>TO／ジャッジ／アンパイア／アポイントメントシート</h1>'+(draft?'<span class="apo-issue">（案）</span>':'')+'</div><div class="apo-tournament">大会名：'+esc(t?.name||'')+'</div></div><div class="apo-brand"><img class="apo-logo" src="'+appointmentJhaLogo+'" width="145" height="90" alt="JAPAN HOCKEY"></div><div class="apo-meta'+(String(options.organizer??'').trim()?' apo-meta-has-organizer':'')+'"><span class="apo-date">日　時：'+esc(apptDateLabel(group.date))+'</span><strong class="apo-venue-name">会　場：'+esc(group.venue||'会場未設定')+'</strong>'+(String(options.organizer??'').trim()?'<span class="apo-organizer">'+esc(String(options.organizer).trim())+'</span>':'')+'</div></div><table class="apo-table"><colgroup>'+(pageSU||pageVU?[3.5,5,6.5,29,10.5,12,12,9.5,12]:[4,5.5,7,33,12,14,14,10.5]).map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr><th>試合<br>No.</th><th>時間</th><th>'+esc(apptKindStageHeader(games,t))+'</th><th><div class="apo-team-head"><span>チーム名</span><span></span><span>チーム名</span></div></th><th>テクニカル<br>オフィサー</th>'+apptJudgeHeader(threeJudges)+'<th>アンパイア</th><th>リザーブ<br>アンパイア</th>'+apptOptionalHeader(pageSU,pageVU)+'</tr></thead><tbody>'+rows+'</tbody></table><div class="apo-footer'+(staff.pm?' apo-has-pm':'')+'">'+(staff.pm?'<div class="apo-signline apo-pm"><i>PM：</i><span>'+esc(staff.pm)+'</span></div>':'')+'<div class="apo-signline apo-um"><i>UM：</i>'+esc(um)+'</div><div class="apo-signline apo-td"><i>TD：</i>'+esc(staff.td||'')+'</div></div><div class="apo-page">'+(i+1)+' / '+chunks.length+'</div></section>');
+   sheets.push('<section class="appointment-sheet'+(games.length>4?' apo-compact':'')+'"><div class="apo-sheet-content"><div class="apo-header"><div class="apo-header-info"><div class="apo-heading"><h1>TO／ジャッジ／アンパイア／アポイントメントシート</h1>'+(draft?'<span class="apo-issue">（案）</span>':'')+'</div><div class="apo-tournament">大会名：'+esc(t?.name||'')+'</div></div><div class="apo-brand"><img class="apo-logo" src="'+appointmentJhaLogo+'" width="145" height="90" alt="JAPAN HOCKEY"></div><div class="apo-meta'+(String(options.organizer??'').trim()?' apo-meta-has-organizer':'')+'"><span class="apo-date">日　時：'+esc(apptDateLabel(group.date))+'</span><strong class="apo-venue-name">会　場：'+esc(group.venue||'会場未設定')+'</strong>'+(String(options.organizer??'').trim()?'<span class="apo-organizer">'+esc(String(options.organizer).trim())+'</span>':'')+'</div></div><table class="apo-table"><colgroup>'+(pageSU||pageVU?[3.5,5,6.5,29,10.5,12,12,9.5,12]:[4,5.5,7,33,12,14,14,10.5]).map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr><th>試合<br>No.</th><th>時間</th><th>'+esc(apptKindStageHeader(games,t))+'</th><th><div class="apo-team-head"><span>チーム名</span><span></span><span>チーム名</span></div></th><th>テクニカル<br>オフィサー</th>'+apptJudgeHeader(threeJudges)+'<th>アンパイア</th><th>リザーブ<br>アンパイア</th>'+apptOptionalHeader(pageSU,pageVU)+'</tr></thead><tbody>'+rows+'</tbody></table><div class="apo-footer'+(staff.pm?' apo-has-pm':'')+'">'+(staff.pm?'<div class="apo-signline apo-pm"><i>PM：</i><span>'+esc(staff.pm)+'</span></div>':'')+'<div class="apo-signline apo-um"><i>UM：</i>'+esc(um)+'</div><div class="apo-signline apo-td"><i>TD：</i>'+esc(staff.td||'')+'</div></div><div class="apo-page">'+(i+1)+' / '+chunks.length+'</div></div></section>');
   }
  }
  return sheets.join('');
@@ -773,7 +773,7 @@ function openAppointmentPrint(list){
  if(!list.length){box.innerHTML='<p class="notice">印刷できる試合がありません。</p>';return}
  const dates=[...new Set(list.map(g=>g.date).filter(Boolean))].sort(),venues=[...new Set(list.map(g=>g.venue||''))].sort();
  const edits=new Map();
- box.innerHTML='<fieldset class="master-fieldset"><legend>アポイントメントシート 印刷設定</legend><div class="subgrid"><label>日程<select id="apo-date"><option value="">全日程</option>'+dates.map(d=>'<option value="'+esc(d)+'">'+esc(apptDateLabel(d))+'</option>').join('')+'</select></label><label>会場<select id="apo-venue"><option value="*">全会場</option>'+venues.map((v,i)=>'<option value="'+i+'">'+esc(v||'会場未設定')+'</option>').join('')+'</select></label></div><label>協会名（任意・印刷のみ）<input id="apo-organizer" placeholder="〇〇ホッケー協会"></label><label class="flag"><input id="apo-draft" type="checkbox"> 仮登録を含める（案として印刷）</label><p class="muted">A4横・JHAロゴ入り・日付と会場別・1ページ最大6試合。PMは保存済みコート配置、TDは大会マスター、UMは担当試合から引用します。PMの変更はアポイントのPM配置で行ってください。UM・TDは印刷用に編集できます。</p><div id="apo-footer-fields"></div><p class="muted" id="apo-pdf-name" aria-live="polite"></p><div class="formactions"><button id="apo-cancel">閉じる</button><button class="primary" id="apo-run-print">印刷／PDFへ</button></div></fieldset>';
+ box.innerHTML='<fieldset class="master-fieldset"><legend>アポイントメントシート 印刷設定</legend><div class="subgrid"><label>日程<select id="apo-date"><option value="">全日程</option>'+dates.map(d=>'<option value="'+esc(d)+'">'+esc(apptDateLabel(d))+'</option>').join('')+'</select></label><label>会場<select id="apo-venue"><option value="*">全会場</option>'+venues.map((v,i)=>'<option value="'+i+'">'+esc(v||'会場未設定')+'</option>').join('')+'</select></label></div><label>協会名（任意・印刷のみ）<input id="apo-organizer" value="公益社団法人日本ホッケー協会" placeholder="〇〇ホッケー協会"></label><label class="flag"><input id="apo-draft" type="checkbox"> 仮登録を含める（案として印刷）</label><p class="muted">A4横・JHAロゴ入り・日付と会場別・1ページ最大6試合。PMは保存済みコート配置、TDは大会マスター、UMは担当試合から引用します。PMの変更はアポイントのPM配置で行ってください。UM・TDは印刷用に編集できます。</p><div id="apo-footer-fields"></div><p class="muted" id="apo-pdf-name" aria-live="polite"></p><div class="formactions"><button id="apo-cancel">閉じる</button><button class="primary" id="apo-run-print">印刷／PDFへ</button></div></fieldset>';
  const filtered=()=>apptPrintGroups(list,{date:$('#apo-date').value,venue:$('#apo-venue').value==='*'?null:venues[Number($('#apo-venue').value)],includeDraft:$('#apo-draft').checked});
  let prior=[];
  const remember=()=>{prior.forEach((g,i)=>{const um=$('#apo-um-'+i),td=$('#apo-td-'+i);if(um&&td)edits.set(g.key,{um:um.value,td:td.value})})};
@@ -785,9 +785,52 @@ function openAppointmentPrint(list){
 }
 let appointmentPrintRestore=null;
 function setPrintFormat(appointment){if(appointmentPrintRestore)appointmentPrintRestore();const el=$('#print-report');el.classList.toggle('appointment-print',appointment);$('#print-page-style').textContent=appointment?'@page { size: A4 landscape; margin: 0; }':''}
+
+// Replicate print-only rules in an off-screen frame at the physical paper width,
+// so long names can be fitted before the browser opens its own print preview.
+function appointmentFitScale(height,width,availableHeight,availableWidth){
+ if(!(height>0&&width>0&&availableHeight>0&&availableWidth>0))return null;
+ return Math.floor(Math.min(1,availableHeight/height,availableWidth/width)*1000)/1000;
+}
+function fitAppointmentSheets(report){
+ const sheets=[...report.querySelectorAll('.appointment-sheet')];
+ if(!sheets.length||!document.createElement)return;
+ let frame;
+ try{
+  const rules=[];
+  for(const sheet of Array.from(document.styleSheets)){
+   let list;try{list=sheet.cssRules}catch(_){continue}
+   for(const rule of Array.from(list||[])){
+    if(rule.media&&/^print$/i.test(rule.media.mediaText.trim())){
+     for(const child of Array.from(rule.cssRules||[]))rules.push(child.cssText);
+    }else if(!/^@page\b/i.test(rule.cssText))rules.push(rule.cssText);
+   }
+  }
+  if(!rules.length)return;
+  frame=document.createElement('iframe');frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;
+  frame.style.cssText='position:fixed;left:-10000px;top:0;width:297mm;height:210mm;border:0;visibility:hidden;pointer-events:none';
+  document.body.appendChild(frame);
+  const doc=frame.contentDocument;if(!doc)return;
+  doc.open();doc.write('<!doctype html><html lang="ja"><head><meta charset="utf-8"></head><body></body></html>');doc.close();
+  const style=doc.createElement('style');style.textContent=rules.join('\n')+'\nhtml,body{overflow:hidden!important;width:100%!important;margin:0!important;padding:0!important}';doc.head.appendChild(style);
+  const main=doc.createElement('main');main.id='cloud-app';const clone=doc.importNode(report,true);
+  clone.style.display='block';main.appendChild(clone);doc.body.appendChild(main);
+  const pxPerMm=96/25.4;
+  [...clone.querySelectorAll('.appointment-sheet')].forEach((sheet,i)=>{
+   const inner=sheet.querySelector('.apo-sheet-content');if(!inner)return;
+   sheet.style.setProperty('--apo-print-scale','1');
+   const computed=doc.defaultView.getComputedStyle(sheet),availableHeight=sheet.clientHeight-parseFloat(computed.paddingTop)-parseFloat(computed.paddingBottom)-2*pxPerMm;
+   const availableWidth=sheet.clientWidth-parseFloat(computed.paddingLeft)-parseFloat(computed.paddingRight);
+   const rect=inner.getBoundingClientRect(),scale=appointmentFitScale(Math.max(rect.height,inner.scrollHeight),Math.max(rect.width,inner.scrollWidth),availableHeight,availableWidth);
+   if(scale!==null&&scale>0)sheets[i].style.setProperty('--apo-print-scale',String(scale));
+  });
+ }catch(error){console.warn('Appointment fit fallback:',error)}
+ finally{frame?.remove()}
+}
 function printContent(content,appointment=false,pdfName=''){
  setPrintFormat(appointment);const report=$('#print-report');report.innerHTML=content;
  const startPrint=()=>{
+  if(appointment)fitAppointmentSheets(report);
   if(appointment&&pdfName){
    const priorTitle=document.title;
    const restore=()=>{document.title=priorTitle;window.removeEventListener('afterprint',restore);if(appointmentPrintRestore===restore)appointmentPrintRestore=null};

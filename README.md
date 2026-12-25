@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.54 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.56 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -415,3 +415,12 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - 種別未登録（旧データのダッシュも含む）は空欄。各ページの種別・ステージの登録状況に応じて見出し切り替え。
 - ユニフォームカラーの内枠線を削除、表本体の罫線は維持。会場名は日付の直後約3文字分の間隔で左揃え、協会名は右端揃えを維持。
 - Ver.3.49 SQL適用済みならSupabase・Edge Functions・SMTP変更なし。ZIPを反映し ?v=354 で再ログイン。
+
+## Ver.3.55 アポシート6試合のページ収容・協会名初期値
+- 用紙A4横・上下15mm、左右18mmの余白を維持し、1ページの高さを207mmに固定（3mmの印刷余裕）。5〜6試合の行高等を縮小し、印刷前に各ページの内容をオフスクリーンで測って必要な場合に全体を縮小する。測定できない場合は余裕を設けた縮小率を使用。
+- 印刷設定の協会名初期値は「公益社団法人日本ホッケー協会」。編集・削除可能。
+- Ver.3.49 SQL適用済みならSupabase・Edge Functions・SMTP変更なし。ZIPを反映し ?v=355 で再ログイン。
+
+## Ver.3.56 アポシート署名欄の幅
+- UM（左側、PMがいる場合はその下）とTD（右側）の署名欄を同じ幅に変更。列の間隔・高さ・PMの表示条件は維持。
+- Ver.3.49 SQL適用済みならSupabase・Edge Functions・SMTP変更なし。ZIPを反映し ?v=356 で再ログイン。
