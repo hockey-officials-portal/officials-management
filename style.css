@@ -258,9 +258,15 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
  }
 }
 
-/* Ver.3.52: association appended beside venue, not beneath the logo. */
+/* Ver.3.53: full-width date/venue/association row, right-aligned to the table. */
 @media print{
- .apo-meta .apo-venue-association{display:flex;flex-wrap:wrap;align-items:baseline;gap:.5mm 3mm;min-width:0}
- .apo-meta .apo-venue-association .apo-venue-name,
- .apo-meta .apo-venue-association .apo-organizer{font:inherit;line-height:inherit;overflow-wrap:anywhere;max-width:100%;text-align:left}
+ .appointment-sheet .apo-header{grid-template-columns:minmax(0,1fr) 29mm;column-gap:3mm;row-gap:.5mm;width:100%}
+ .appointment-sheet .apo-logo{width:24mm}
+ .appointment-sheet.apo-compact .apo-logo{width:22mm}
+ .appointment-sheet .apo-meta{grid-column:1/-1;grid-template-columns:minmax(0,auto) minmax(0,1fr);column-gap:3mm;align-items:end;width:100%;margin:0;padding:0}
+ .appointment-sheet .apo-meta-has-organizer{grid-template-columns:minmax(0,1.12fr) minmax(0,1.18fr) minmax(0,1fr)}
+ .appointment-sheet .apo-meta .apo-date,
+ .appointment-sheet .apo-meta .apo-venue-name{min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:left}
+ .appointment-sheet .apo-meta-has-organizer .apo-venue-name{text-align:center}
+ .appointment-sheet .apo-meta .apo-organizer{justify-self:end;min-width:0;max-width:100%;font:inherit;font-size:.88em;line-height:1.2;overflow-wrap:anywhere;text-align:right;margin:0;padding:0}
 }

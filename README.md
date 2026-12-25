@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.52 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.53 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -405,3 +405,7 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - 各ページ内の登録内容に応じて見出しを「種別・ステージ」「種別」「ステージ」に切り替える。どちらも未登録なら見出しとセルを空欄にし、列は維持。未登録種別はダッシュを印字しない。試合マスターでステージを未設定にもできる（新規時の初期値は従来どおり予選）。
 - 印刷設定の任意項目を協会名に変更し、ロゴ直下から会場名の隣へ移動。未入力なら表示しない。
 - Ver.3.49 SQL適用済みならSupabase・Edge Functions・SMTP変更なし。ZIPを反映し ?v=352 で再ログイン。
+
+## Ver.3.53 アポシート協会名の右端揃え
+- ヘッダーの日付・会場・協会名を表と同じ幅の独立した1行に変更。協会名は右揃え（表の右端と同一）、会場は中央。協会名未入力ならその項目は出力しない。ロゴは右上のまま幅24mm、6試合用は22mmに縮小。
+- Ver.3.49 SQL適用済みならSupabase・Edge Functions・SMTP変更なし。ZIPを反映し ?v=353 で再ログイン。
