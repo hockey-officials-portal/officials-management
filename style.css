@@ -257,3 +257,10 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
   padding:15mm 18mm!important;min-height:0;
  }
 }
+
+/* Ver.3.52: association appended beside venue, not beneath the logo. */
+@media print{
+ .apo-meta .apo-venue-association{display:flex;flex-wrap:wrap;align-items:baseline;gap:.5mm 3mm;min-width:0}
+ .apo-meta .apo-venue-association .apo-venue-name,
+ .apo-meta .apo-venue-association .apo-organizer{font:inherit;line-height:inherit;overflow-wrap:anywhere;max-width:100%;text-align:left}
+}

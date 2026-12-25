@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.51 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.52 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -400,3 +400,8 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - A4横、用紙内の上下15mm・左右18mmの余白を各シートのpaddingで確保。@pageの余白は0として二重加算を回避。印刷設定はA4横、倍率100%、ヘッダー・フッターなし推奨。
 - 印刷前にページタイトルを対象日付（YYYYMMDD）、大会名、アポシートに変更し、印刷設定にも予定ファイル名を表示。複数日なら初日-最終日。印刷終了後に元のタイトルに戻す。ブラウザがタイトルをファイル名に採用しない場合は表示名を使用。
 - 印刷様式のみ。Ver.3.49 SQL適用済みならSupabase・Edge Functions・SMTP変更なし。ZIPを反映し ?v=351 で再ログイン。
+
+## Ver.3.52 アポシートの種別・ステージと協会名
+- 各ページ内の登録内容に応じて見出しを「種別・ステージ」「種別」「ステージ」に切り替える。どちらも未登録なら見出しとセルを空欄にし、列は維持。未登録種別はダッシュを印字しない。試合マスターでステージを未設定にもできる（新規時の初期値は従来どおり予選）。
+- 印刷設定の任意項目を協会名に変更し、ロゴ直下から会場名の隣へ移動。未入力なら表示しない。
+- Ver.3.49 SQL適用済みならSupabase・Edge Functions・SMTP変更なし。ZIPを反映し ?v=352 で再ログイン。
