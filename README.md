@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.53 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.54 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -409,3 +409,9 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 ## Ver.3.53 アポシート協会名の右端揃え
 - ヘッダーの日付・会場・協会名を表と同じ幅の独立した1行に変更。協会名は右揃え（表の右端と同一）、会場は中央。協会名未入力ならその項目は出力しない。ロゴは右上のまま幅24mm、6試合用は22mmに縮小。
 - Ver.3.49 SQL適用済みならSupabase・Edge Functions・SMTP変更なし。ZIPを反映し ?v=353 で再ログイン。
+
+## Ver.3.54 アポシートの案表示・ユニフォーム枠線・会場位置
+- 仮登録を1試合以上含むページはタイトル横に「（案）」のみ表示。全試合確定済みのページはステータス表記を出さない。仮登録行の試合番号に付く「仮」は維持。
+- 種別未登録（旧データのダッシュも含む）は空欄。各ページの種別・ステージの登録状況に応じて見出し切り替え。
+- ユニフォームカラーの内枠線を削除、表本体の罫線は維持。会場名は日付の直後約3文字分の間隔で左揃え、協会名は右端揃えを維持。
+- Ver.3.49 SQL適用済みならSupabase・Edge Functions・SMTP変更なし。ZIPを反映し ?v=354 で再ログイン。
