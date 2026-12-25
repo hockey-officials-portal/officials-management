@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.47 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.50 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -379,3 +379,19 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - アポイントの入力順：TO、T-JG、S-JG1、S-JG2、UMP1、UMP2、RU、SU1、SU2、VU、担当UM。S-JG2は任意。既存のsjg割当はS-JG1として維持。重複・連続担当・大会参加資格・CSV出力・競技役員本人の公開試合閲覧・TD編集に2枠目を対応。活動実績はS-JG1/2を合算。
 - アポシートは同一ページ内にS-JG2の割当が1件でもあればJG欄を3段（S-JG1、S-JG2、T-JG、未割当の2枠目は空欄）に統一。2人目がいなければ従来どおり2段。ふりがな・氏名のみ印字し、A4横・最大6試合を維持。
 - Supabase SQL Editorで update-v347.sql（累積版）を実行後、GitHub PagesをZIPで更新し ?v=347 で再ログイン。Edge Functions・SMTP変更不要。
+
+## Ver.3.48 アポシート印刷様式
+- A4横のページ余白を上下15mm、左右18mmに拡大（従来上下10mm、左右13mm）。6試合用の行高・余白を調整。
+- PM未配置なら名称・氏名・下線を含むPM欄を表示しない。UM・TDは同じ行・高さに配置。
+- S-JG2があるページはJG見出しも「スコアリングJG」「スコアリングJG」「タイミングJG」の3段。
+- 各ページに実際に配置されたSU/VUだけを見出しに表示。VUのみ・SUのみの試合はセル全体を使う。両方配置された試合は上下2段。SU/VU混在ページで片方のみの場合、SU/VUの略号で区別。両方未配置の場合は氏名欄に斜線、ページ全体で両方未配置なら見出しにも斜線。試合別UM表示はRU欄下に移動。
+- Ver.3.47のSQL適用済みならSupabase更新不要。ZIPを反映し ?v=348 で再ログイン。
+
+## Ver.3.49 SU・VUの排他と未使用列の削除
+- ページ内の全試合でSU・VU未配置なら、見出し・セル・列幅を丸ごと削除し残る8列を再配分。ページ内に配置がある場合は列を維持、該当しない試合は空欄（斜線なし）。VUは全体で1名、SUは2名を縦に表示。別試合でSU/VUが異なる場合、共通見出しと略号で識別する。既存の混在データは削除せず印刷可能。
+- 同一試合にSUとVUを割り当てるとエラーで保存不可。SU1・SU2の片方だけは仮登録時に警告、確定・公開時はエラー。既存記録は自動変更しない。
+- Supabase SQL Editorで update-v349.sql（累積版）を実行してからZIPを反映し ?v=349 で再ログイン。Edge Functions・SMTP変更不要。
+
+## Ver.3.50 アポシートの未配置欄の斜線
+- 同一ページの全試合でSU・VU未配置なら従来どおり列ごと削除。配置のある試合と未配置試合が混在する場合は未配置の氏名セルに斜線（右上から左下）。見出しは維持する。
+- 印刷様式だけの変更。Ver.3.49のSQLが適用済みならSupabase・Edge Functions・SMTPの更新不要。ZIPを反映し ?v=350 で再ログイン。

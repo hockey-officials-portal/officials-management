@@ -217,11 +217,47 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
  .apo-compact .apo-jg-three .apo-kana{font-size:6pt}
  .apo-jg-three .apo-name-line,.apo-jg-three .apo-kana{line-height:1.05}
 }
+
+/* Ver.3.48: 15 mm vertical / 18 mm horizontal margins, conditional SU/VU and staff. */
+@media print{
+ .apo-table th.apo-jg-head-three span{font-size:8pt;padding:.35mm .2mm;line-height:1.05}
+ .apo-compact .apo-table th.apo-jg-head-three span{font-size:7.3pt;padding:.25mm .15mm}
+ .apo-table .apo-unused{position:relative;padding:0;overflow:hidden}
+ .apo-slash-line{position:absolute;display:block;inset:0;width:100%;height:100%;pointer-events:none}
+ .apo-optional-single{vertical-align:middle}
+ .apo-optional-single .apo-su-people{display:flex;flex-direction:column;gap:.7mm}
+ .apo-optional-single .apo-vu-person{display:flex;justify-content:center;align-items:center}
+ .apo-optional-tag{display:block;text-align:center;font-size:7pt;line-height:1;margin-bottom:.4mm}
+ .apo-compact .apo-optional-tag{font-size:6pt;margin-bottom:.2mm}
+ .apo-compact .apo-optional-single .apo-su-people{gap:.3mm}
+ .apo-compact .apo-stack.apo-optional-both>.apo-su-people{min-height:12mm;padding:.15mm .25mm}
+ .apo-compact .apo-stack.apo-optional-both>.apo-vu-person{min-height:7.8mm;padding:.15mm .25mm}
+ .apo-ru .apo-um-line{margin-top:.5mm;padding-top:.4mm;line-height:1.05}
+ .apo-compact .apo-ru .apo-um-line{font-size:6pt;margin-top:.3mm;padding-top:.2mm}
+ .apo-footer{align-items:stretch;column-gap:5mm;row-gap:0}
+ .apo-footer .apo-pm{grid-column:1;grid-row:1}
+ .apo-footer .apo-um{grid-column:1;grid-row:1}
+ .apo-footer .apo-td{grid-column:2;grid-row:1;align-self:stretch;min-height:7mm}
+ .apo-footer.apo-has-pm .apo-um,.apo-footer.apo-has-pm .apo-td{grid-row:2}
+ .apo-compact .apo-footer .apo-td{min-height:5.5mm}
+ /* Keep six normal-sized games on one A4 page despite larger page margins. */
+ .apo-compact .apo-header{margin-bottom:1mm}
+ .apo-compact .apo-logo{width:25mm}
+ .apo-compact .apo-game{height:21mm}
+ .apo-compact .apo-stack>div{min-height:9.9mm;padding:.15mm .3mm}
+ .apo-compact .apo-stack.apo-jg-three>div{min-height:6.65mm;padding:.12mm .25mm}
+ .apo-compact .apo-team-grid strong{min-height:4.25mm;padding-bottom:.15mm}
+ .apo-compact .apo-colour{min-height:3.55mm}
+ .apo-compact .apo-table td{padding:.3mm .45mm}
+ .apo-compact .apo-table td.apo-stack,.apo-compact .apo-table td.apo-unused{padding:0}
+ .apo-compact .apo-footer{margin:1.5mm 6mm 0;font-size:9.5pt}
+ .apo-compact .apo-issue{font-size:9pt}
+}
 </style><style id="print-page-style"></style><link rel="manifest" href="manifest.webmanifest"></head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="9" fill="#d9f57c"/><path d="M10 14h10l6-5v16h-9a7 7 0 0 1-7-7z" fill="none" stroke="#163d38" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 18h5" stroke="#163d38" stroke-width="2"/></svg><div><strong>OFFICIALS <span>PORTAL</span></strong><small>OFFICIALS MANAGEMENT</small></div></div><button id="theme" class="headbtn" aria-label="表示モード切替">◐</button></header>
 <section class="cloud-login" id="cloud-login"><div class="panel"><h1>競技役員管理ポータル</h1><p>登録済みアカウントでログインしてください。</p><form id="cloud-login-form"><label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label><label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label><button id="login-submit" class="primary" type="submit">ログイン</button></form><button id="forgot-password" type="button">パスワードを忘れた方</button><form id="password-setup" hidden><label>新しいパスワード（12文字以上）<input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label><label>新しいパスワード（確認）<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required></label><button id="password-submit" type="submit" class="primary">パスワードを登録</button></form><p id="login-error" role="alert" class="notice"></p><p class="muted">試験運用版・架空データ専用</p></div></section><main id="cloud-app" hidden>
-<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.47</strong></p></div><span class="pill" id="storage-status">Ver.3.47</span></div>
+<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.50</strong></p></div><span class="pill" id="storage-status">Ver.3.50</span></div>
 <div id="notice" class="notice">Supabase連携試験版。実名・実際の評価は権限テスト完了まで登録しないでください。</div>
 <div id="startup-warning" class="notice" role="alert">読み込み中です。この表示が消えない場合は、通信環境を確認しページを再読み込みしてください。</div><noscript><div class="notice">JavaScriptを有効にして再読み込みしてください。</div></noscript><div class="panel"><div class="sectionhead"><strong id="login-role"></strong><button id="cloud-logout">ログアウト</button></div><p id="cloud-status" aria-live="polite">ログイン後に取得します</p><div class="row wrap"><button id="cloud-refresh">最新データを取得</button><button id="cloud-retry" hidden>保存を再試行</button><button id="cloud-seed" hidden>架空データを登録</button></div></div><div class="panel portalbar"><label id="mode-switch-wrap" hidden>利用モード<select id="mode-select" aria-label="利用モード"></select></label><label hidden>利用者モード（認証済）<select id="demo-role"><option value="admin">管理者</option><option value="um">UM</option><option value="chief">審判部長</option><option value="umpire">アンパイア本人</option></select></label><label id="demo-person-wrap" hidden>利用者<select id="demo-person"></select></label><label>対象大会<select id="current-tournament"></select></label></div>
 <nav class="nav mainnav" aria-label="画面切替">
@@ -248,7 +284,7 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 <section id="review" class="view" hidden><div class="panel"><div class="sectionhead"><h2>試合後の振り返り</h2><span class="muted">アンパイア別</span></div><div class="tabs two" id="review-tabs"></div><div id="review-memos"></div></div><div class="panel"><h2>項目別評価</h2><p class="muted">FIH 2024の配点を参考にしたJHA向け試案（英語を除外）。100点満点、各項目は10点刻み。未評価の項目がある場合は総合点を算出しません。</p><div id="ratings"></div><div class="scorebox"><div><span class="eyebrow">加重総合点</span><div id="score" class="score">—</div></div><div id="score-info" class="muted"></div></div><details><summary>評価尺度（試案）</summary><p>100・90：現在の級の水準を大きく上回る／80：期待以上／70・60：期待水準／50・40：期待に届かない／30以下：級の水準を下回る。昇格・降格はこの点数のみで判断しません。</p></details></div><div class="panel" id="summary-fields"></div><div class="bottom-actions"><button id="back-live" class="secondary">試合入力へ</button><button id="back-match-picker" class="secondary">試合一覧</button><button id="complete" class="primary">評価を完了</button></div></section>
 <section id="history" class="view" hidden><div class="panel"><div class="sectionhead"><h2>保存済み試合</h2><button id="new-match" class="primary">＋ 新規試合</button></div><input id="search" placeholder="大会・試合番号・氏名で検索"><div id="history-list"></div></div><div class="panel"><h2>データ管理</h2><p class="muted">ログイン権限で取得した評価データを出力できます。復元は管理者の移行手順で行います。ファイルには評価情報が含まれるため、取扱いにご注意ください。</p><div class="row wrap"><button id="export-csv" class="secondary">CSV出力</button><button id="export-json" class="secondary">JSONバックアップ</button><button id="import-json" class="secondary">JSON復元</button><input type="file" id="import-file" accept=".json,application/json" hidden></div><div class="divider"></div><h3>PigeonCloud連携</h3><p class="muted">実送信は未接続です。登録用データの構成を確認できます。</p><button id="preview-api" class="secondary">送信データ確認（JSON）</button><pre id="api-preview" hidden></pre></div></section>
 <div class="panel print-only" id="print-report"></div>
-<div class="footer">競技役員管理ポータル / 試作版・非公式 / v3.47</div>
+<div class="footer">競技役員管理ポータル / 試作版・非公式 / v3.50</div>
 </main><div id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
@@ -606,7 +642,14 @@ function adjacentAssignments(g,id){
  const adjacent=new Set([times[i-1],times[i+1]].filter(Boolean));
  return day.filter(x=>x.id!==g.id&&adjacent.has(x.time)&&mgRoles.some(k=>x.slots[k]===id));
 }
+function optionalUmpireIssues(slots,strict=false){
+ const suCount=Number(!!slots?.su)+Number(!!slots?.su2),vu=!!slots?.vu,errors=[],warnings=[];
+ if(suCount&&vu)errors.push('SUとVUは同一試合に配置できません');
+ if(suCount===1)(strict?errors:warnings).push('SUを配置する場合は2名必要です');
+ return {errors,warnings};
+}
 function checks(g,slots,strict=false){const errors=[],warnings=[],t=tour(g.tid),others=db().games.filter(x=>x.id!==g.id&&['published','draft'].includes(x.status)), used=new Set();
+ const optional=optionalUmpireIssues(slots,strict);errors.push(...optional.errors);warnings.push(...optional.warnings);
  if(strict){for(const k of ['ump1','ump2','um'])if(!slots[k])errors.push(rolesText[k]+' は必須です')}
  for(const k of mgRoles){const id=slots[k];if(!id)continue;const p=official(id);if(used.has(id))errors.push(oname(id)+' の役割が重複しています');used.add(id);
  if(!p||!p.active){errors.push(oname(id)+' は非アクティブです');continue}
@@ -1015,10 +1058,34 @@ function apptRole(g,k,prefix=''){
  const p=official(g.slots?.[k]);
  return '<div class="apo-role">'+(p?.kana?'<span class="apo-kana">'+esc(p.kana)+'</span>':'')+'<span class="apo-name-line">'+(prefix?'<span class="apo-role-tag">'+esc(prefix)+'</span>':'')+'<span class="apo-name">'+esc(p?.name||'—')+'</span></span></div>';
 }
-// Optional print roles stay genuinely empty when unassigned. The original su field is SU1.
+// Optional print roles: omit unused page columns, slash unassigned rows. The original su field is SU1.
 function apptOptionalRole(g,k){return g.slots?.[k]?apptRole(g,k):''}
 function apptJudgeCell(g,three){
  return '<td class="apo-stack apo-jg'+(three?' apo-jg-three':'')+'"><div>'+apptRole(g,'sjg')+'</div>'+(three?'<div>'+apptOptionalRole(g,'sjg2')+'</div>':'')+'<div>'+apptRole(g,'tjg')+'</div></td>';
+}
+function apptJudgeHeader(three){
+ return three?'<th class="apo-split-head apo-jg-head-three"><span>スコアリングJG</span><span>スコアリングJG</span><span>タイミングJG</span></th>':'<th class="apo-split-head"><span>スコアリング<br>ジャッジ</span><span>タイミング<br>ジャッジ</span></th>';
+}
+const apptHasSU=g=>!!(g.slots?.su||g.slots?.su2);
+const apptHasVU=g=>!!g.slots?.vu;
+function apptSlash(tag){
+ return '<'+tag+' class="apo-unused" aria-label="該当なし"><svg class="apo-slash-line" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="100" x2="100" y2="0" stroke="#333" stroke-width="0.8" vector-effect="non-scaling-stroke"/></svg></'+tag+'>';
+}
+function apptOptionalHeader(hasSU,hasVU){
+ if(!hasSU&&!hasVU)return '';
+ if(hasSU&&hasVU)return '<th class="apo-split-head"><span>サジェスション<br>アンパイア</span><span>ビデオアンパイア</span></th>';
+ return '<th class="apo-optional-heading">'+(hasSU?'サジェスション<br>アンパイア':'ビデオアンパイア')+'</th>';
+}
+function apptOptionalCell(g,pageSU,pageVU){
+ const su=apptHasSU(g),vu=apptHasVU(g);
+ if(!pageSU&&!pageVU)return '';
+ if(!su&&!vu)return apptSlash('td');
+ const suPeople=['su','su2'].filter(k=>g.slots?.[k]).map(k=>apptOptionalRole(g,k)).join('');
+ const vuPerson=apptOptionalRole(g,'vu');
+ if(su&&vu)return '<td class="apo-stack apo-optional-both"><div class="apo-su-people">'+suPeople+'</div><div class="apo-vu-person">'+vuPerson+'</div></td>';
+ // Single role consumes the whole cell. A short role label disambiguates mixed-role pages.
+ const label=pageSU&&pageVU?'<span class="apo-optional-tag">'+(su?'SU':'VU')+'</span>':'';
+ return '<td class="apo-optional-single">'+label+'<div class="'+(su?'apo-su-people':'apo-vu-person')+'">'+(su?suPeople:vuPerson)+'</div></td>';
 }
 function apptPrintTeams(g,tournament){
  const a=normalizeGameUniforms(g).A.colors,b=normalizeGameUniforms(g).B.colors;
@@ -1026,7 +1093,7 @@ function apptPrintTeams(g,tournament){
  return '<div class="apo-team-grid"><strong>'+esc(teamPrintName(g.teamA))+'</strong><span class="apo-part">－</span><strong>'+esc(teamPrintName(g.teamB))+'</strong>'+[['shirt','シャツ'],['bottom',bottom],['socks','ソックス'],['gk','GK']].map(([k,label])=>apptUniformCell(a[k])+'<span class="apo-part">'+label+'</span>'+apptUniformCell(b[k])).join('')+'</div>';
 }
 function apptDefaultUM(group){return [...new Set(group.games.map(g=>g.slots?.um).filter(Boolean))].map(apptName).join('、')}
-function apptDefaultStaff(group){const t=tour(group.games[0]?.tid||currentTid);return {pm:(()=>{const id=courtPMId(t,group.date,group.venue);return id?apptName(id):'未設定'})(),td:personLabel(official(t?.tdId)),um:apptDefaultUM(group)}}
+function apptDefaultStaff(group){const t=tour(group.games[0]?.tid||currentTid);return {pm:(()=>{const id=courtPMId(t,group.date,group.venue);return id?personLabel(official(id)):''})(),td:personLabel(official(t?.tdId)),um:apptDefaultUM(group)}}
 function buildAppointmentPrint(groups,options={}){
  const t=tour(currentTid),sheets=[];
  for(const group of groups){
@@ -1035,9 +1102,9 @@ function buildAppointmentPrint(groups,options={}){
   const um=staff.um??apptDefaultUM(group);
   const multipleUM=new Set(group.games.map(g=>g.slots?.um).filter(Boolean)).size>1;
   for(const [i,games] of chunks.entries()){
-   const draft=games.some(g=>g.status!=='published'),threeJudges=games.some(g=>!!g.slots?.sjg2);
-   const rows=games.map(g=>'<tr class="apo-game"><td class="apo-number">'+esc(g.number)+(g.status==='published'?'':'<span class="apo-draft-cell">仮</span>')+'</td><td>'+esc(g.time||'—')+'</td><td class="apo-kind"><span class="apo-kind-label">'+esc(gameKind(g,t)||'—')+'</span>'+(g.stage?'<span class="apo-stage">'+esc(g.stage)+'</span>':'')+'</td><td class="apo-teams">'+apptPrintTeams(g,t)+'</td><td>'+apptRole(g,'to')+'</td>'+apptJudgeCell(g,threeJudges)+'<td class="apo-stack"><div>'+apptRole(g,'ump1')+'</div><div>'+apptRole(g,'ump2')+'</div></td><td class="apo-ru">'+apptRole(g,'ru')+'</td><td class="apo-stack apo-vu"><div class="apo-su-people">'+['su','su2'].map(k=>apptOptionalRole(g,k)).join('')+'</div><div class="apo-vu-person">'+apptOptionalRole(g,'vu')+'</div>'+(multipleUM?'<aside class="apo-um-line">UM：'+esc(oname(g.slots?.um))+'</aside>':'')+'</td></tr>').join('');
-   sheets.push('<section class="appointment-sheet'+(games.length>4?' apo-compact':'')+'"><div class="apo-header"><div class="apo-header-info"><div class="apo-heading"><h1>TO／ジャッジ／アンパイア／アポイントメントシート</h1><span class="apo-issue">'+(draft?'案（仮登録を含む）':'確定')+'</span></div><div class="apo-tournament">大会名：'+esc(t?.name||'')+'</div><div class="apo-meta"><span>日　時：'+esc(apptDateLabel(group.date))+'</span><strong>会　場：'+esc(group.venue||'会場未設定')+'</strong></div></div><div class="apo-brand"><img class="apo-logo" src="'+appointmentJhaLogo+'" width="145" height="90" alt="JAPAN HOCKEY">'+(options.organizer?'<span class="apo-organizer">'+esc(options.organizer)+'</span>':'')+'</div></div><table class="apo-table"><colgroup>'+[3.5,5,6.5,29,10.5,12,12,9.5,12].map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr><th>試合<br>No.</th><th>時間</th><th>種別</th><th><div class="apo-team-head"><span>チーム名</span><span></span><span>チーム名</span></div></th><th>テクニカル<br>オフィサー</th><th class="apo-split-head"><span>スコアリング<br>ジャッジ</span><span>タイミング<br>ジャッジ</span></th><th>アンパイア</th><th>リザーブ<br>アンパイア</th><th class="apo-split-head"><span>サジェスション<br>アンパイア</span><span>ビデオアンパイア</span></th></tr></thead><tbody>'+rows+'</tbody></table><div class="apo-footer"><div><div class="apo-signline apo-pm"><i>PM：</i><span>'+esc(staff.pm||'')+'</span></div><div class="apo-signline"><i>UM：</i>'+esc(um)+'</div></div><div class="apo-signline apo-td"><i>TD：</i>'+esc(staff.td||'')+'</div></div><div class="apo-page">'+(i+1)+' / '+chunks.length+'</div></section>');
+   const draft=games.some(g=>g.status!=='published'),threeJudges=games.some(g=>!!g.slots?.sjg2),pageSU=games.some(apptHasSU),pageVU=games.some(apptHasVU);
+   const rows=games.map(g=>'<tr class="apo-game"><td class="apo-number">'+esc(g.number)+(g.status==='published'?'':'<span class="apo-draft-cell">仮</span>')+'</td><td>'+esc(g.time||'—')+'</td><td class="apo-kind"><span class="apo-kind-label">'+esc(gameKind(g,t)||'—')+'</span>'+(g.stage?'<span class="apo-stage">'+esc(g.stage)+'</span>':'')+'</td><td class="apo-teams">'+apptPrintTeams(g,t)+'</td><td>'+apptRole(g,'to')+'</td>'+apptJudgeCell(g,threeJudges)+'<td class="apo-stack"><div>'+apptRole(g,'ump1')+'</div><div>'+apptRole(g,'ump2')+'</div></td><td class="apo-ru">'+apptRole(g,'ru')+(multipleUM?'<aside class="apo-um-line">UM：'+esc(oname(g.slots?.um))+'</aside>':'')+'</td>'+apptOptionalCell(g,pageSU,pageVU)+'</tr>').join('');
+   sheets.push('<section class="appointment-sheet'+(games.length>4?' apo-compact':'')+'"><div class="apo-header"><div class="apo-header-info"><div class="apo-heading"><h1>TO／ジャッジ／アンパイア／アポイントメントシート</h1><span class="apo-issue">'+(draft?'案（仮登録を含む）':'確定')+'</span></div><div class="apo-tournament">大会名：'+esc(t?.name||'')+'</div><div class="apo-meta"><span>日　時：'+esc(apptDateLabel(group.date))+'</span><strong>会　場：'+esc(group.venue||'会場未設定')+'</strong></div></div><div class="apo-brand"><img class="apo-logo" src="'+appointmentJhaLogo+'" width="145" height="90" alt="JAPAN HOCKEY">'+(options.organizer?'<span class="apo-organizer">'+esc(options.organizer)+'</span>':'')+'</div></div><table class="apo-table"><colgroup>'+(pageSU||pageVU?[3.5,5,6.5,29,10.5,12,12,9.5,12]:[4,5.5,7,33,12,14,14,10.5]).map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr><th>試合<br>No.</th><th>時間</th><th>種別</th><th><div class="apo-team-head"><span>チーム名</span><span></span><span>チーム名</span></div></th><th>テクニカル<br>オフィサー</th>'+apptJudgeHeader(threeJudges)+'<th>アンパイア</th><th>リザーブ<br>アンパイア</th>'+apptOptionalHeader(pageSU,pageVU)+'</tr></thead><tbody>'+rows+'</tbody></table><div class="apo-footer'+(staff.pm?' apo-has-pm':'')+'">'+(staff.pm?'<div class="apo-signline apo-pm"><i>PM：</i><span>'+esc(staff.pm)+'</span></div>':'')+'<div class="apo-signline apo-um"><i>UM：</i>'+esc(um)+'</div><div class="apo-signline apo-td"><i>TD：</i>'+esc(staff.td||'')+'</div></div><div class="apo-page">'+(i+1)+' / '+chunks.length+'</div></section>');
   }
  }
  return sheets.join('');
@@ -1057,7 +1124,7 @@ function openAppointmentPrint(list){
  $('#apo-run-print').onclick=()=>{if(window.cloudPending?.())return mgNotice('クラウド保存済みを確認してから印刷してください');remember();const groups=filtered();if(!groups.length)return mgNotice('印刷対象の試合がありません');printContent(buildAppointmentPrint(groups,{organizer:$('#apo-organizer').value,staff:Object.fromEntries(edits)}),true)};
  render();
 }
-function setPrintFormat(appointment){const el=$('#print-report');el.classList.toggle('appointment-print',appointment);$('#print-page-style').textContent=appointment?'@page { size: A4 landscape; margin: 10mm 13mm; }':''}
+function setPrintFormat(appointment){const el=$('#print-report');el.classList.toggle('appointment-print',appointment);$('#print-page-style').textContent=appointment?'@page { size: A4 landscape; margin: 15mm 18mm; }':''}
 function printContent(content,appointment=false){setPrintFormat(appointment);const report=$('#print-report');report.innerHTML=content;if(appointment){const logos=[...report.querySelectorAll('.apo-logo')];if(logos.some(img=>!img.complete||!img.naturalWidth)&&logos.every(img=>typeof img.decode==='function')){Promise.allSettled(logos.map(img=>img.decode())).then(()=>window.print());return}}window.print()}
 function reportFor(tid,id){return db().tournamentReports.find(r=>r.tid===tid&&r.official===id)}
 function goalFor(tid,id){return db().tournamentGoals.find(r=>r.tid===tid&&r.official===id)}
@@ -1390,10 +1457,12 @@ function errorText(e){
  if(msg.includes('INVALID_TEAM'))return 'チーム名とユニフォーム2セットの入力形式を確認してください。';
  if(msg.includes('EVALUATOR_CLIENT_OUTDATED'))return '大会評価の担当UMを登録するため、Ver.3.30に更新して再読み込みしてください。';
  if(msg.includes('INVALID_REPORT_EVALUATORS'))return '大会総合評価の担当UMを確認してください。提出時は1名以上、大会の担当UMから重複なしで選択してください。';
- if(msg.includes('SJG2_CLIENT_OUTDATED'))return 'S-JG2の割当があるため、Ver.3.47へ更新・再読み込みしてください。';
+ if(msg.includes('SJG2_CLIENT_OUTDATED'))return 'S-JG2の割当があるため、Ver.3.49へ更新・再読み込みしてください。';
  if(msg.includes('SU2_CLIENT_OUTDATED'))return '新しいSU2の割当があるため、Ver.3.28へ更新・再読み込みしてください。';
+ if(msg.includes('SU_VU_MUTUALLY_EXCLUSIVE'))return 'SUとVUは同一試合に配置できません。';
+ if(msg.includes('SU_REQUIRES_TWO'))return 'SUを配置する場合は2名必要です。';
  if(msg.includes('INVALID_SLOT_OFFICIAL'))return 'アポイントの競技役員の資格・重複・登録状況を確認してください。';
- if(msg.includes('INVALID_SLOT'))return 'Ver.3.47のSupabase更新用SQLとアポイントの役割欄を確認してください。';
+ if(msg.includes('INVALID_SLOT'))return 'Ver.3.49のSupabase更新用SQLとアポイントの役割欄を確認してください。';
  if(msg.includes('INVALID_PM'))return 'PMは重複なしの最大4名です。競技役員マスターの登録区分も確認してください。';
  if(msg.includes('UM_SELF_REMOVAL'))return '自分自身の担当UM登録の解除は管理者へ依頼してください。';
  if(msg.includes('ROSTER_IN_USE'))return 'アポイント・目標課題・評価に使用中の役員は参加登録から外せません。';
@@ -1411,7 +1480,7 @@ function errorText(e){
  if(msg.includes('ROLE_LINKED_ACCOUNT'))return 'ログイン権限に紐付く役員区分は解除できません。先にアカウント設定を変更してください。';
  if(msg.includes('ROLE_IN_USE'))return '大会参加登録済み・アポイント済みの役員区分は解除できません。';
  if(msg.includes('FORBIDDEN_MODE'))return 'このモードを利用する権限がありません。競技役員区分を確認してください。';
- if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.47のSupabase更新用SQLを先に実行してください。';
+ if(msg.includes('PGRST202')||msg.includes('hockey_load_mode')||msg.includes('hockey_save_mode')||msg.includes('hockey_delete_master')||msg.includes('hockey_set_court_pms'))return 'Ver.3.49のSupabase更新用SQLを先に実行してください。';
  if(msg.includes('FORBIDDEN')||msg.includes('LOCKED')||msg.includes('INVALID_APPROVAL'))return 'この操作は許可されていません。権限・評価の提出状態を確認してください。';
  return msg.slice(0,250);
 }

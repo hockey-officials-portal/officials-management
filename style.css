@@ -212,3 +212,39 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
  .apo-compact .apo-jg-three .apo-kana{font-size:6pt}
  .apo-jg-three .apo-name-line,.apo-jg-three .apo-kana{line-height:1.05}
 }
+
+/* Ver.3.48: 15 mm vertical / 18 mm horizontal margins, conditional SU/VU and staff. */
+@media print{
+ .apo-table th.apo-jg-head-three span{font-size:8pt;padding:.35mm .2mm;line-height:1.05}
+ .apo-compact .apo-table th.apo-jg-head-three span{font-size:7.3pt;padding:.25mm .15mm}
+ .apo-table .apo-unused{position:relative;padding:0;overflow:hidden}
+ .apo-slash-line{position:absolute;display:block;inset:0;width:100%;height:100%;pointer-events:none}
+ .apo-optional-single{vertical-align:middle}
+ .apo-optional-single .apo-su-people{display:flex;flex-direction:column;gap:.7mm}
+ .apo-optional-single .apo-vu-person{display:flex;justify-content:center;align-items:center}
+ .apo-optional-tag{display:block;text-align:center;font-size:7pt;line-height:1;margin-bottom:.4mm}
+ .apo-compact .apo-optional-tag{font-size:6pt;margin-bottom:.2mm}
+ .apo-compact .apo-optional-single .apo-su-people{gap:.3mm}
+ .apo-compact .apo-stack.apo-optional-both>.apo-su-people{min-height:12mm;padding:.15mm .25mm}
+ .apo-compact .apo-stack.apo-optional-both>.apo-vu-person{min-height:7.8mm;padding:.15mm .25mm}
+ .apo-ru .apo-um-line{margin-top:.5mm;padding-top:.4mm;line-height:1.05}
+ .apo-compact .apo-ru .apo-um-line{font-size:6pt;margin-top:.3mm;padding-top:.2mm}
+ .apo-footer{align-items:stretch;column-gap:5mm;row-gap:0}
+ .apo-footer .apo-pm{grid-column:1;grid-row:1}
+ .apo-footer .apo-um{grid-column:1;grid-row:1}
+ .apo-footer .apo-td{grid-column:2;grid-row:1;align-self:stretch;min-height:7mm}
+ .apo-footer.apo-has-pm .apo-um,.apo-footer.apo-has-pm .apo-td{grid-row:2}
+ .apo-compact .apo-footer .apo-td{min-height:5.5mm}
+ /* Keep six normal-sized games on one A4 page despite larger page margins. */
+ .apo-compact .apo-header{margin-bottom:1mm}
+ .apo-compact .apo-logo{width:25mm}
+ .apo-compact .apo-game{height:21mm}
+ .apo-compact .apo-stack>div{min-height:9.9mm;padding:.15mm .3mm}
+ .apo-compact .apo-stack.apo-jg-three>div{min-height:6.65mm;padding:.12mm .25mm}
+ .apo-compact .apo-team-grid strong{min-height:4.25mm;padding-bottom:.15mm}
+ .apo-compact .apo-colour{min-height:3.55mm}
+ .apo-compact .apo-table td{padding:.3mm .45mm}
+ .apo-compact .apo-table td.apo-stack,.apo-compact .apo-table td.apo-unused{padding:0}
+ .apo-compact .apo-footer{margin:1.5mm 6mm 0;font-size:9.5pt}
+ .apo-compact .apo-issue{font-size:9pt}
+}
