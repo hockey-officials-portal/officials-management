@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.50 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.51 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -395,3 +395,8 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 ## Ver.3.50 アポシートの未配置欄の斜線
 - 同一ページの全試合でSU・VU未配置なら従来どおり列ごと削除。配置のある試合と未配置試合が混在する場合は未配置の氏名セルに斜線（右上から左下）。見出しは維持する。
 - 印刷様式だけの変更。Ver.3.49のSQLが適用済みならSupabase・Edge Functions・SMTPの更新不要。ZIPを反映し ?v=350 で再ログイン。
+
+## Ver.3.51 アポシートPDFの余白・ファイル名
+- A4横、用紙内の上下15mm・左右18mmの余白を各シートのpaddingで確保。@pageの余白は0として二重加算を回避。印刷設定はA4横、倍率100%、ヘッダー・フッターなし推奨。
+- 印刷前にページタイトルを対象日付（YYYYMMDD）、大会名、アポシートに変更し、印刷設定にも予定ファイル名を表示。複数日なら初日-最終日。印刷終了後に元のタイトルに戻す。ブラウザがタイトルをファイル名に採用しない場合は表示名を使用。
+- 印刷様式のみ。Ver.3.49 SQL適用済みならSupabase・Edge Functions・SMTP変更なし。ZIPを反映し ?v=351 で再ログイン。

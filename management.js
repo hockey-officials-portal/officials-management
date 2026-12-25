@@ -750,23 +750,42 @@ function buildAppointmentPrint(groups,options={}){
  }
  return sheets.join('');
 }
+function appointmentPdfName(groups,tournament=tour(currentTid)){
+ const dates=[...new Set(groups.map(g=>g.date).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')).map(d=>d.replace(/-/g,'')))].sort();
+ const date=dates.length?(dates.length===1?dates[0]:dates[0]+'-'+dates[dates.length-1]):'日付未設定';
+ const name=String(tournament?.name||'大会名未設定').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim().replace(/[. ]+$/g,'')||'大会名未設定';
+ return date+'_'+name+'_アポシート';
+}
 function openAppointmentPrint(list){
  const box=$('#appt-print-options');box.hidden=!box.hidden;if(box.hidden)return;
  if(!list.length){box.innerHTML='<p class="notice">印刷できる試合がありません。</p>';return}
  const dates=[...new Set(list.map(g=>g.date).filter(Boolean))].sort(),venues=[...new Set(list.map(g=>g.venue||''))].sort();
  const edits=new Map();
- box.innerHTML='<fieldset class="master-fieldset"><legend>アポイントメントシート 印刷設定</legend><div class="subgrid"><label>日程<select id="apo-date"><option value="">全日程</option>'+dates.map(d=>'<option value="'+esc(d)+'">'+esc(apptDateLabel(d))+'</option>').join('')+'</select></label><label>会場<select id="apo-venue"><option value="*">全会場</option>'+venues.map((v,i)=>'<option value="'+i+'">'+esc(v||'会場未設定')+'</option>').join('')+'</select></label></div><label>主催者名（任意・印刷のみ）<input id="apo-organizer" placeholder="主催団体名"></label><label class="flag"><input id="apo-draft" type="checkbox"> 仮登録を含める（案として印刷）</label><p class="muted">A4横・JHAロゴ入り・日付と会場別・1ページ最大6試合。PMは保存済みコート配置、TDは大会マスター、UMは担当試合から引用します。PMの変更はアポイントのPM配置で行ってください。UM・TDは印刷用に編集できます。</p><div id="apo-footer-fields"></div><div class="formactions"><button id="apo-cancel">閉じる</button><button class="primary" id="apo-run-print">印刷／PDFへ</button></div></fieldset>';
+ box.innerHTML='<fieldset class="master-fieldset"><legend>アポイントメントシート 印刷設定</legend><div class="subgrid"><label>日程<select id="apo-date"><option value="">全日程</option>'+dates.map(d=>'<option value="'+esc(d)+'">'+esc(apptDateLabel(d))+'</option>').join('')+'</select></label><label>会場<select id="apo-venue"><option value="*">全会場</option>'+venues.map((v,i)=>'<option value="'+i+'">'+esc(v||'会場未設定')+'</option>').join('')+'</select></label></div><label>主催者名（任意・印刷のみ）<input id="apo-organizer" placeholder="主催団体名"></label><label class="flag"><input id="apo-draft" type="checkbox"> 仮登録を含める（案として印刷）</label><p class="muted">A4横・JHAロゴ入り・日付と会場別・1ページ最大6試合。PMは保存済みコート配置、TDは大会マスター、UMは担当試合から引用します。PMの変更はアポイントのPM配置で行ってください。UM・TDは印刷用に編集できます。</p><div id="apo-footer-fields"></div><p class="muted" id="apo-pdf-name" aria-live="polite"></p><div class="formactions"><button id="apo-cancel">閉じる</button><button class="primary" id="apo-run-print">印刷／PDFへ</button></div></fieldset>';
  const filtered=()=>apptPrintGroups(list,{date:$('#apo-date').value,venue:$('#apo-venue').value==='*'?null:venues[Number($('#apo-venue').value)],includeDraft:$('#apo-draft').checked});
  let prior=[];
  const remember=()=>{prior.forEach((g,i)=>{const um=$('#apo-um-'+i),td=$('#apo-td-'+i);if(um&&td)edits.set(g.key,{um:um.value,td:td.value})})};
- const render=()=>{remember();prior=filtered();$('#apo-footer-fields').innerHTML=prior.length?prior.map((g,i)=>{const v={...apptDefaultStaff(g),...edits.get(g.key)};return '<div class="listrow"><strong>'+esc(apptDateLabel(g.date)+' ／ '+(g.venue||'会場未設定'))+'（'+g.games.length+'試合）</strong><div class="subgrid">'+'<label>コート担当PM（保存済み）<div class="court-pm-readonly">'+esc(v.pm||'未設定')+'</div></label>'+inputField('apo-um-'+i,'UM',v.um??'')+inputField('apo-td-'+i,'TD',v.td||'')+'</div></div>'}).join(''):'<p class="notice">条件に合う試合がありません。</p>';$('#apo-run-print').disabled=!prior.length};
+ const render=()=>{remember();prior=filtered();$('#apo-footer-fields').innerHTML=prior.length?prior.map((g,i)=>{const v={...apptDefaultStaff(g),...edits.get(g.key)};return '<div class="listrow"><strong>'+esc(apptDateLabel(g.date)+' ／ '+(g.venue||'会場未設定'))+'（'+g.games.length+'試合）</strong><div class="subgrid">'+'<label>コート担当PM（保存済み）<div class="court-pm-readonly">'+esc(v.pm||'未設定')+'</div></label>'+inputField('apo-um-'+i,'UM',v.um??'')+inputField('apo-td-'+i,'TD',v.td||'')+'</div></div>'}).join(''):'<p class="notice">条件に合う試合がありません。</p>';$('#apo-run-print').disabled=!prior.length;$('#apo-pdf-name').textContent=prior.length?'PDFファイル名：'+appointmentPdfName(prior)+'.pdf':''};
  for(const id of ['apo-date','apo-venue','apo-draft'])$('#'+id).onchange=render;
  $('#apo-cancel').onclick=()=>{box.hidden=true};
- $('#apo-run-print').onclick=()=>{if(window.cloudPending?.())return mgNotice('クラウド保存済みを確認してから印刷してください');remember();const groups=filtered();if(!groups.length)return mgNotice('印刷対象の試合がありません');printContent(buildAppointmentPrint(groups,{organizer:$('#apo-organizer').value,staff:Object.fromEntries(edits)}),true)};
+ $('#apo-run-print').onclick=()=>{if(window.cloudPending?.())return mgNotice('クラウド保存済みを確認してから印刷してください');remember();const groups=filtered();if(!groups.length)return mgNotice('印刷対象の試合がありません');printContent(buildAppointmentPrint(groups,{organizer:$('#apo-organizer').value,staff:Object.fromEntries(edits)}),true,appointmentPdfName(groups))};
  render();
 }
-function setPrintFormat(appointment){const el=$('#print-report');el.classList.toggle('appointment-print',appointment);$('#print-page-style').textContent=appointment?'@page { size: A4 landscape; margin: 15mm 18mm; }':''}
-function printContent(content,appointment=false){setPrintFormat(appointment);const report=$('#print-report');report.innerHTML=content;if(appointment){const logos=[...report.querySelectorAll('.apo-logo')];if(logos.some(img=>!img.complete||!img.naturalWidth)&&logos.every(img=>typeof img.decode==='function')){Promise.allSettled(logos.map(img=>img.decode())).then(()=>window.print());return}}window.print()}
+let appointmentPrintRestore=null;
+function setPrintFormat(appointment){if(appointmentPrintRestore)appointmentPrintRestore();const el=$('#print-report');el.classList.toggle('appointment-print',appointment);$('#print-page-style').textContent=appointment?'@page { size: A4 landscape; margin: 0; }':''}
+function printContent(content,appointment=false,pdfName=''){
+ setPrintFormat(appointment);const report=$('#print-report');report.innerHTML=content;
+ const startPrint=()=>{
+  if(appointment&&pdfName){
+   const priorTitle=document.title;
+   const restore=()=>{document.title=priorTitle;window.removeEventListener('afterprint',restore);if(appointmentPrintRestore===restore)appointmentPrintRestore=null};
+   appointmentPrintRestore=restore;document.title=pdfName;window.addEventListener('afterprint',restore,{once:true});
+   try{window.print()}catch(error){restore();throw error}
+  }else window.print();
+ };
+ if(appointment){const logos=[...report.querySelectorAll('.apo-logo')];if(logos.some(img=>!img.complete||!img.naturalWidth)&&logos.every(img=>typeof img.decode==='function')){Promise.allSettled(logos.map(img=>img.decode())).then(startPrint);return}}
+ startPrint();
+}
 function reportFor(tid,id){return db().tournamentReports.find(r=>r.tid===tid&&r.official===id)}
 function goalFor(tid,id){return db().tournamentGoals.find(r=>r.tid===tid&&r.official===id)}
 function previousTournamentGoal(tid,id){

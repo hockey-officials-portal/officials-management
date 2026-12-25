@@ -248,3 +248,12 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
  .apo-compact .apo-footer{margin:1.5mm 6mm 0;font-size:9.5pt}
  .apo-compact .apo-issue{font-size:9pt}
 }
+
+/* Ver.3.51: physical A4 sheet inset; independent of the print dialog margin setting. */
+@media print{
+ #print-report.appointment-print{width:100%!important;max-width:none!important}
+ #print-report.appointment-print .appointment-sheet{
+  box-sizing:border-box;width:100%;max-width:297mm;margin:0 auto;
+  padding:15mm 18mm!important;min-height:0;
+ }
+}

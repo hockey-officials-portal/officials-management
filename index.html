@@ -253,11 +253,20 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
  .apo-compact .apo-footer{margin:1.5mm 6mm 0;font-size:9.5pt}
  .apo-compact .apo-issue{font-size:9pt}
 }
+
+/* Ver.3.51: physical A4 sheet inset; independent of the print dialog margin setting. */
+@media print{
+ #print-report.appointment-print{width:100%!important;max-width:none!important}
+ #print-report.appointment-print .appointment-sheet{
+  box-sizing:border-box;width:100%;max-width:297mm;margin:0 auto;
+  padding:15mm 18mm!important;min-height:0;
+ }
+}
 </style><style id="print-page-style"></style><link rel="manifest" href="manifest.webmanifest"></head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="9" fill="#d9f57c"/><path d="M10 14h10l6-5v16h-9a7 7 0 0 1-7-7z" fill="none" stroke="#163d38" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 18h5" stroke="#163d38" stroke-width="2"/></svg><div><strong>OFFICIALS <span>PORTAL</span></strong><small>OFFICIALS MANAGEMENT</small></div></div><button id="theme" class="headbtn" aria-label="表示モード切替">◐</button></header>
 <section class="cloud-login" id="cloud-login"><div class="panel"><h1>競技役員管理ポータル</h1><p>登録済みアカウントでログインしてください。</p><form id="cloud-login-form"><label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label><label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label><button id="login-submit" class="primary" type="submit">ログイン</button></form><button id="forgot-password" type="button">パスワードを忘れた方</button><form id="password-setup" hidden><label>新しいパスワード（12文字以上）<input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label><label>新しいパスワード（確認）<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required></label><button id="password-submit" type="submit" class="primary">パスワードを登録</button></form><p id="login-error" role="alert" class="notice"></p><p class="muted">試験運用版・架空データ専用</p></div></section><main id="cloud-app" hidden>
-<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.50</strong></p></div><span class="pill" id="storage-status">Ver.3.50</span></div>
+<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.51</strong></p></div><span class="pill" id="storage-status">Ver.3.51</span></div>
 <div id="notice" class="notice">Supabase連携試験版。実名・実際の評価は権限テスト完了まで登録しないでください。</div>
 <div id="startup-warning" class="notice" role="alert">読み込み中です。この表示が消えない場合は、通信環境を確認しページを再読み込みしてください。</div><noscript><div class="notice">JavaScriptを有効にして再読み込みしてください。</div></noscript><div class="panel"><div class="sectionhead"><strong id="login-role"></strong><button id="cloud-logout">ログアウト</button></div><p id="cloud-status" aria-live="polite">ログイン後に取得します</p><div class="row wrap"><button id="cloud-refresh">最新データを取得</button><button id="cloud-retry" hidden>保存を再試行</button><button id="cloud-seed" hidden>架空データを登録</button></div></div><div class="panel portalbar"><label id="mode-switch-wrap" hidden>利用モード<select id="mode-select" aria-label="利用モード"></select></label><label hidden>利用者モード（認証済）<select id="demo-role"><option value="admin">管理者</option><option value="um">UM</option><option value="chief">審判部長</option><option value="umpire">アンパイア本人</option></select></label><label id="demo-person-wrap" hidden>利用者<select id="demo-person"></select></label><label>対象大会<select id="current-tournament"></select></label></div>
 <nav class="nav mainnav" aria-label="画面切替">
@@ -284,7 +293,7 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 <section id="review" class="view" hidden><div class="panel"><div class="sectionhead"><h2>試合後の振り返り</h2><span class="muted">アンパイア別</span></div><div class="tabs two" id="review-tabs"></div><div id="review-memos"></div></div><div class="panel"><h2>項目別評価</h2><p class="muted">FIH 2024の配点を参考にしたJHA向け試案（英語を除外）。100点満点、各項目は10点刻み。未評価の項目がある場合は総合点を算出しません。</p><div id="ratings"></div><div class="scorebox"><div><span class="eyebrow">加重総合点</span><div id="score" class="score">—</div></div><div id="score-info" class="muted"></div></div><details><summary>評価尺度（試案）</summary><p>100・90：現在の級の水準を大きく上回る／80：期待以上／70・60：期待水準／50・40：期待に届かない／30以下：級の水準を下回る。昇格・降格はこの点数のみで判断しません。</p></details></div><div class="panel" id="summary-fields"></div><div class="bottom-actions"><button id="back-live" class="secondary">試合入力へ</button><button id="back-match-picker" class="secondary">試合一覧</button><button id="complete" class="primary">評価を完了</button></div></section>
 <section id="history" class="view" hidden><div class="panel"><div class="sectionhead"><h2>保存済み試合</h2><button id="new-match" class="primary">＋ 新規試合</button></div><input id="search" placeholder="大会・試合番号・氏名で検索"><div id="history-list"></div></div><div class="panel"><h2>データ管理</h2><p class="muted">ログイン権限で取得した評価データを出力できます。復元は管理者の移行手順で行います。ファイルには評価情報が含まれるため、取扱いにご注意ください。</p><div class="row wrap"><button id="export-csv" class="secondary">CSV出力</button><button id="export-json" class="secondary">JSONバックアップ</button><button id="import-json" class="secondary">JSON復元</button><input type="file" id="import-file" accept=".json,application/json" hidden></div><div class="divider"></div><h3>PigeonCloud連携</h3><p class="muted">実送信は未接続です。登録用データの構成を確認できます。</p><button id="preview-api" class="secondary">送信データ確認（JSON）</button><pre id="api-preview" hidden></pre></div></section>
 <div class="panel print-only" id="print-report"></div>
-<div class="footer">競技役員管理ポータル / 試作版・非公式 / v3.50</div>
+<div class="footer">競技役員管理ポータル / 試作版・非公式 / v3.51</div>
 </main><div id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
@@ -1109,23 +1118,42 @@ function buildAppointmentPrint(groups,options={}){
  }
  return sheets.join('');
 }
+function appointmentPdfName(groups,tournament=tour(currentTid)){
+ const dates=[...new Set(groups.map(g=>g.date).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')).map(d=>d.replace(/-/g,'')))].sort();
+ const date=dates.length?(dates.length===1?dates[0]:dates[0]+'-'+dates[dates.length-1]):'日付未設定';
+ const name=String(tournament?.name||'大会名未設定').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim().replace(/[. ]+$/g,'')||'大会名未設定';
+ return date+'_'+name+'_アポシート';
+}
 function openAppointmentPrint(list){
  const box=$('#appt-print-options');box.hidden=!box.hidden;if(box.hidden)return;
  if(!list.length){box.innerHTML='<p class="notice">印刷できる試合がありません。</p>';return}
  const dates=[...new Set(list.map(g=>g.date).filter(Boolean))].sort(),venues=[...new Set(list.map(g=>g.venue||''))].sort();
  const edits=new Map();
- box.innerHTML='<fieldset class="master-fieldset"><legend>アポイントメントシート 印刷設定</legend><div class="subgrid"><label>日程<select id="apo-date"><option value="">全日程</option>'+dates.map(d=>'<option value="'+esc(d)+'">'+esc(apptDateLabel(d))+'</option>').join('')+'</select></label><label>会場<select id="apo-venue"><option value="*">全会場</option>'+venues.map((v,i)=>'<option value="'+i+'">'+esc(v||'会場未設定')+'</option>').join('')+'</select></label></div><label>主催者名（任意・印刷のみ）<input id="apo-organizer" placeholder="主催団体名"></label><label class="flag"><input id="apo-draft" type="checkbox"> 仮登録を含める（案として印刷）</label><p class="muted">A4横・JHAロゴ入り・日付と会場別・1ページ最大6試合。PMは保存済みコート配置、TDは大会マスター、UMは担当試合から引用します。PMの変更はアポイントのPM配置で行ってください。UM・TDは印刷用に編集できます。</p><div id="apo-footer-fields"></div><div class="formactions"><button id="apo-cancel">閉じる</button><button class="primary" id="apo-run-print">印刷／PDFへ</button></div></fieldset>';
+ box.innerHTML='<fieldset class="master-fieldset"><legend>アポイントメントシート 印刷設定</legend><div class="subgrid"><label>日程<select id="apo-date"><option value="">全日程</option>'+dates.map(d=>'<option value="'+esc(d)+'">'+esc(apptDateLabel(d))+'</option>').join('')+'</select></label><label>会場<select id="apo-venue"><option value="*">全会場</option>'+venues.map((v,i)=>'<option value="'+i+'">'+esc(v||'会場未設定')+'</option>').join('')+'</select></label></div><label>主催者名（任意・印刷のみ）<input id="apo-organizer" placeholder="主催団体名"></label><label class="flag"><input id="apo-draft" type="checkbox"> 仮登録を含める（案として印刷）</label><p class="muted">A4横・JHAロゴ入り・日付と会場別・1ページ最大6試合。PMは保存済みコート配置、TDは大会マスター、UMは担当試合から引用します。PMの変更はアポイントのPM配置で行ってください。UM・TDは印刷用に編集できます。</p><div id="apo-footer-fields"></div><p class="muted" id="apo-pdf-name" aria-live="polite"></p><div class="formactions"><button id="apo-cancel">閉じる</button><button class="primary" id="apo-run-print">印刷／PDFへ</button></div></fieldset>';
  const filtered=()=>apptPrintGroups(list,{date:$('#apo-date').value,venue:$('#apo-venue').value==='*'?null:venues[Number($('#apo-venue').value)],includeDraft:$('#apo-draft').checked});
  let prior=[];
  const remember=()=>{prior.forEach((g,i)=>{const um=$('#apo-um-'+i),td=$('#apo-td-'+i);if(um&&td)edits.set(g.key,{um:um.value,td:td.value})})};
- const render=()=>{remember();prior=filtered();$('#apo-footer-fields').innerHTML=prior.length?prior.map((g,i)=>{const v={...apptDefaultStaff(g),...edits.get(g.key)};return '<div class="listrow"><strong>'+esc(apptDateLabel(g.date)+' ／ '+(g.venue||'会場未設定'))+'（'+g.games.length+'試合）</strong><div class="subgrid">'+'<label>コート担当PM（保存済み）<div class="court-pm-readonly">'+esc(v.pm||'未設定')+'</div></label>'+inputField('apo-um-'+i,'UM',v.um??'')+inputField('apo-td-'+i,'TD',v.td||'')+'</div></div>'}).join(''):'<p class="notice">条件に合う試合がありません。</p>';$('#apo-run-print').disabled=!prior.length};
+ const render=()=>{remember();prior=filtered();$('#apo-footer-fields').innerHTML=prior.length?prior.map((g,i)=>{const v={...apptDefaultStaff(g),...edits.get(g.key)};return '<div class="listrow"><strong>'+esc(apptDateLabel(g.date)+' ／ '+(g.venue||'会場未設定'))+'（'+g.games.length+'試合）</strong><div class="subgrid">'+'<label>コート担当PM（保存済み）<div class="court-pm-readonly">'+esc(v.pm||'未設定')+'</div></label>'+inputField('apo-um-'+i,'UM',v.um??'')+inputField('apo-td-'+i,'TD',v.td||'')+'</div></div>'}).join(''):'<p class="notice">条件に合う試合がありません。</p>';$('#apo-run-print').disabled=!prior.length;$('#apo-pdf-name').textContent=prior.length?'PDFファイル名：'+appointmentPdfName(prior)+'.pdf':''};
  for(const id of ['apo-date','apo-venue','apo-draft'])$('#'+id).onchange=render;
  $('#apo-cancel').onclick=()=>{box.hidden=true};
- $('#apo-run-print').onclick=()=>{if(window.cloudPending?.())return mgNotice('クラウド保存済みを確認してから印刷してください');remember();const groups=filtered();if(!groups.length)return mgNotice('印刷対象の試合がありません');printContent(buildAppointmentPrint(groups,{organizer:$('#apo-organizer').value,staff:Object.fromEntries(edits)}),true)};
+ $('#apo-run-print').onclick=()=>{if(window.cloudPending?.())return mgNotice('クラウド保存済みを確認してから印刷してください');remember();const groups=filtered();if(!groups.length)return mgNotice('印刷対象の試合がありません');printContent(buildAppointmentPrint(groups,{organizer:$('#apo-organizer').value,staff:Object.fromEntries(edits)}),true,appointmentPdfName(groups))};
  render();
 }
-function setPrintFormat(appointment){const el=$('#print-report');el.classList.toggle('appointment-print',appointment);$('#print-page-style').textContent=appointment?'@page { size: A4 landscape; margin: 15mm 18mm; }':''}
-function printContent(content,appointment=false){setPrintFormat(appointment);const report=$('#print-report');report.innerHTML=content;if(appointment){const logos=[...report.querySelectorAll('.apo-logo')];if(logos.some(img=>!img.complete||!img.naturalWidth)&&logos.every(img=>typeof img.decode==='function')){Promise.allSettled(logos.map(img=>img.decode())).then(()=>window.print());return}}window.print()}
+let appointmentPrintRestore=null;
+function setPrintFormat(appointment){if(appointmentPrintRestore)appointmentPrintRestore();const el=$('#print-report');el.classList.toggle('appointment-print',appointment);$('#print-page-style').textContent=appointment?'@page { size: A4 landscape; margin: 0; }':''}
+function printContent(content,appointment=false,pdfName=''){
+ setPrintFormat(appointment);const report=$('#print-report');report.innerHTML=content;
+ const startPrint=()=>{
+  if(appointment&&pdfName){
+   const priorTitle=document.title;
+   const restore=()=>{document.title=priorTitle;window.removeEventListener('afterprint',restore);if(appointmentPrintRestore===restore)appointmentPrintRestore=null};
+   appointmentPrintRestore=restore;document.title=pdfName;window.addEventListener('afterprint',restore,{once:true});
+   try{window.print()}catch(error){restore();throw error}
+  }else window.print();
+ };
+ if(appointment){const logos=[...report.querySelectorAll('.apo-logo')];if(logos.some(img=>!img.complete||!img.naturalWidth)&&logos.every(img=>typeof img.decode==='function')){Promise.allSettled(logos.map(img=>img.decode())).then(startPrint);return}}
+ startPrint();
+}
 function reportFor(tid,id){return db().tournamentReports.find(r=>r.tid===tid&&r.official===id)}
 function goalFor(tid,id){return db().tournamentGoals.find(r=>r.tid===tid&&r.official===id)}
 function previousTournamentGoal(tid,id){
