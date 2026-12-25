@@ -240,7 +240,7 @@ function renderAccountAdmin(){
 // TD uses the existing official mode. Scope is determined server-side by tdId.
 function isTdTournament(t,p=official(actor)){return !!t&&!!p?.active&&hasRole(p,'TD')&&t.tdId===p.id}
 function techGameReadOnly(g,withStatus=false){
- const t=tour(g.tid),myRoles=['to','tjg','sjg'].filter(k=>g.slots?.[k]===actor).map(k=>rolesText[k]);
+ const t=tour(g.tid),myRoles=['to','tjg','sjg','sjg2'].filter(k=>g.slots?.[k]===actor).map(k=>rolesText[k]);
  if(gamePM(g)===actor)myRoles.push('PM');if(isTdTournament(t))myRoles.push('TD');
  return '<div class="listrow"><div class="row wrap between"><strong>'+esc(gameTitle(g))+'</strong>'+(withStatus?badge(stateLabel(g.status),g.status==='published'?'ok':'warn'):badge(myRoles.join(' / '),'ok'))+'</div><div class="muted">'+esc([g.date+' '+g.time,g.venue||'会場未設定',gameKind(g),g.stage,g.duration?g.duration+'分':''].filter(Boolean).join(' / '))+'</div><div>PM：'+esc(gamePMName(g))+' ／ TD：'+esc(apptName(t?.tdId))+'</div><div>'+appointmentRoles.map(k=>'<span class="rolechip">'+rolesText[k]+'：'+esc(apptName(g.slots?.[k]))+'</span>').join('')+'</div><div class="muted">担当UM：'+esc(apptName(g.slots?.um))+'</div>'+uniformPublicHtml(g)+'</div>';
 }

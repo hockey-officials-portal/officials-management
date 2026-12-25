@@ -1,8 +1,8 @@
 /* Officials management demo: all records are local, no authentication or server. */
-const appointmentRoles=['to','tjg','sjg','ump1','ump2','ru','su','su2','vu'];
+const appointmentRoles=['to','tjg','sjg','sjg2','ump1','ump2','ru','su','su2','vu'];
 const mgRoles=[...appointmentRoles,'um'];
-const rolesText={to:'TO',tjg:'T-JG',sjg:'S-JG',ump1:'UMP1',ump2:'UMP2',ru:'RU',su:'SU1',su2:'SU2',vu:'VU',um:'担当UM（評価）'};
-const slotType=k=>k==='to'?'TO':k==='tjg'||k==='sjg'?'JG':k==='um'?'UM':'UMP';
+const rolesText={to:'TO',tjg:'T-JG',sjg:'S-JG1',sjg2:'S-JG2',ump1:'UMP1',ump2:'UMP2',ru:'RU',su:'SU1',su2:'SU2',vu:'VU',um:'担当UM（評価）'};
+const slotType=k=>k==='to'?'TO':['tjg','sjg','sjg2'].includes(k)?'JG':k==='um'?'UM':'UMP';
 const rank={D:1,C:2,B:3,A:4};
 const techGrades=['T1','T2','T3','T4'];
 const uniformParts=[['shirt','シャツ'],['bottom','パンツ／スコート'],['socks','ソックス'],['gk','GKシャツ']];
@@ -694,6 +694,9 @@ function apptRole(g,k,prefix=''){
 }
 // Optional print roles stay genuinely empty when unassigned. The original su field is SU1.
 function apptOptionalRole(g,k){return g.slots?.[k]?apptRole(g,k):''}
+function apptJudgeCell(g,three){
+ return '<td class="apo-stack apo-jg'+(three?' apo-jg-three':'')+'"><div>'+apptRole(g,'sjg')+'</div>'+(three?'<div>'+apptOptionalRole(g,'sjg2')+'</div>':'')+'<div>'+apptRole(g,'tjg')+'</div></td>';
+}
 function apptPrintTeams(g,tournament){
  const a=normalizeGameUniforms(g).A.colors,b=normalizeGameUniforms(g).B.colors;
  const kind=gameKind(g,tournament),bottom=kind.includes('女子')&&!kind.includes('男子')?'スコート':kind.includes('男子')&&!kind.includes('女子')?'パンツ':'パンツ等';
@@ -709,8 +712,8 @@ function buildAppointmentPrint(groups,options={}){
   const um=staff.um??apptDefaultUM(group);
   const multipleUM=new Set(group.games.map(g=>g.slots?.um).filter(Boolean)).size>1;
   for(const [i,games] of chunks.entries()){
-   const draft=games.some(g=>g.status!=='published');
-   const rows=games.map(g=>'<tr class="apo-game"><td class="apo-number">'+esc(g.number)+(g.status==='published'?'':'<span class="apo-draft-cell">仮</span>')+'</td><td>'+esc(g.time||'—')+'</td><td class="apo-kind"><span class="apo-kind-label">'+esc(gameKind(g,t)||'—')+'</span>'+(g.stage?'<span class="apo-stage">'+esc(g.stage)+'</span>':'')+'</td><td class="apo-teams">'+apptPrintTeams(g,t)+'</td><td>'+apptRole(g,'to')+'</td><td class="apo-stack"><div>'+apptRole(g,'sjg')+'</div><div>'+apptRole(g,'tjg')+'</div></td><td class="apo-stack"><div>'+apptRole(g,'ump1')+'</div><div>'+apptRole(g,'ump2')+'</div></td><td class="apo-ru">'+apptRole(g,'ru')+'</td><td class="apo-stack apo-vu"><div class="apo-su-people">'+['su','su2'].map(k=>apptOptionalRole(g,k)).join('')+'</div><div class="apo-vu-person">'+apptOptionalRole(g,'vu')+'</div>'+(multipleUM?'<aside class="apo-um-line">UM：'+esc(oname(g.slots?.um))+'</aside>':'')+'</td></tr>').join('');
+   const draft=games.some(g=>g.status!=='published'),threeJudges=games.some(g=>!!g.slots?.sjg2);
+   const rows=games.map(g=>'<tr class="apo-game"><td class="apo-number">'+esc(g.number)+(g.status==='published'?'':'<span class="apo-draft-cell">仮</span>')+'</td><td>'+esc(g.time||'—')+'</td><td class="apo-kind"><span class="apo-kind-label">'+esc(gameKind(g,t)||'—')+'</span>'+(g.stage?'<span class="apo-stage">'+esc(g.stage)+'</span>':'')+'</td><td class="apo-teams">'+apptPrintTeams(g,t)+'</td><td>'+apptRole(g,'to')+'</td>'+apptJudgeCell(g,threeJudges)+'<td class="apo-stack"><div>'+apptRole(g,'ump1')+'</div><div>'+apptRole(g,'ump2')+'</div></td><td class="apo-ru">'+apptRole(g,'ru')+'</td><td class="apo-stack apo-vu"><div class="apo-su-people">'+['su','su2'].map(k=>apptOptionalRole(g,k)).join('')+'</div><div class="apo-vu-person">'+apptOptionalRole(g,'vu')+'</div>'+(multipleUM?'<aside class="apo-um-line">UM：'+esc(oname(g.slots?.um))+'</aside>':'')+'</td></tr>').join('');
    sheets.push('<section class="appointment-sheet'+(games.length>4?' apo-compact':'')+'"><div class="apo-header"><div class="apo-header-info"><div class="apo-heading"><h1>TO／ジャッジ／アンパイア／アポイントメントシート</h1><span class="apo-issue">'+(draft?'案（仮登録を含む）':'確定')+'</span></div><div class="apo-tournament">大会名：'+esc(t?.name||'')+'</div><div class="apo-meta"><span>日　時：'+esc(apptDateLabel(group.date))+'</span><strong>会　場：'+esc(group.venue||'会場未設定')+'</strong></div></div><div class="apo-brand"><img class="apo-logo" src="'+appointmentJhaLogo+'" width="145" height="90" alt="JAPAN HOCKEY">'+(options.organizer?'<span class="apo-organizer">'+esc(options.organizer)+'</span>':'')+'</div></div><table class="apo-table"><colgroup>'+[3.5,5,6.5,29,10.5,12,12,9.5,12].map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr><th>試合<br>No.</th><th>時間</th><th>種別</th><th><div class="apo-team-head"><span>チーム名</span><span></span><span>チーム名</span></div></th><th>テクニカル<br>オフィサー</th><th class="apo-split-head"><span>スコアリング<br>ジャッジ</span><span>タイミング<br>ジャッジ</span></th><th>アンパイア</th><th>リザーブ<br>アンパイア</th><th class="apo-split-head"><span>サジェスション<br>アンパイア</span><span>ビデオアンパイア</span></th></tr></thead><tbody>'+rows+'</tbody></table><div class="apo-footer"><div><div class="apo-signline apo-pm"><i>PM：</i><span>'+esc(staff.pm||'')+'</span></div><div class="apo-signline"><i>UM：</i>'+esc(um)+'</div></div><div class="apo-signline apo-td"><i>TD：</i>'+esc(staff.td||'')+'</div></div><div class="apo-page">'+(i+1)+' / '+chunks.length+'</div></section>');
   }
  }
@@ -904,9 +907,9 @@ function analyticsFilterControls(){
  if(analysisCategory&&!categories.some(c=>c.id===analysisCategory))analysisCategory='';
  return '<div class="subgrid">'+selectField('analysis-year','年度',toOptions(years),analysisYear,'全年度')+selectField('analysis-category','大会カテゴリ',categories,analysisCategory,'全カテゴリ')+'</div>';
 }
-const analyticsRoles=mgRoles.filter(k=>!['ump2','su2'].includes(k)).map(k=>k==='ump1'?{id:'ump',name:'UMP'}:k==='su'?{id:'su',name:'SU'}:{id:k,name:rolesText[k]});
+const analyticsRoles=mgRoles.filter(k=>!['ump2','su2','sjg2'].includes(k)).map(k=>k==='ump1'?{id:'ump',name:'UMP'}:k==='su'?{id:'su',name:'SU'}:k==='sjg'?{id:'sjg',name:'S-JG'}:{id:k,name:rolesText[k]});
 function countActivity(id,role,list){
- return list.filter(g=>role==='ump'?onField(g,id):role==='su'?(g.slots?.su===id||g.slots?.su2===id):g.slots?.[role]===id).length;
+ return list.filter(g=>role==='ump'?onField(g,id):role==='su'?(g.slots?.su===id||g.slots?.su2===id):role==='sjg'?(g.slots?.sjg===id||g.slots?.sjg2===id):g.slots?.[role]===id).length;
 }
 function renderAnalytics(){
  const filters=scope==='filter'?analyticsFilterControls():'';

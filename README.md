@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.46 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.47 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -374,3 +374,8 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - CSVのメールアドレスを管理者だけが閲覧・編集するマスター連絡用メールとして保存。未発行役員の招待・紐付け画面に初期表示。ログイン用メールは自動変更しない。連絡用メールと既存ログインメールの相違を表示する。
 - JHA-IDで既存役員を照合し、差分なしはスキップ、差分ありは更新候補として旧値・新値を表示し初期未選択。選択した行だけ確認後に更新。CSV内の重複は登録不可。新規は選択済み。既存のシステムID・アカウント紐付け・評価等は維持する。CSVにない既存資格、登録状態、関係チーム、活動不可日は維持。空欄のメールで既存メールを消さない。名前とふりがなは半角スペースに統一。バージョン競合は拒否。
 - 先にSupabase SQL Editorで update-v346.sql（累積版）を実行する。連絡用メールを非管理者への取得結果から除外。Edge Functions・SMTP変更不要。GitHub PagesをZIPで更新して ?v=346 で再ログイン。
+
+## Ver.3.47 スコアリングジャッジ2名
+- アポイントの入力順：TO、T-JG、S-JG1、S-JG2、UMP1、UMP2、RU、SU1、SU2、VU、担当UM。S-JG2は任意。既存のsjg割当はS-JG1として維持。重複・連続担当・大会参加資格・CSV出力・競技役員本人の公開試合閲覧・TD編集に2枠目を対応。活動実績はS-JG1/2を合算。
+- アポシートは同一ページ内にS-JG2の割当が1件でもあればJG欄を3段（S-JG1、S-JG2、T-JG、未割当の2枠目は空欄）に統一。2人目がいなければ従来どおり2段。ふりがな・氏名のみ印字し、A4横・最大6試合を維持。
+- Supabase SQL Editorで update-v347.sql（累積版）を実行後、GitHub PagesをZIPで更新し ?v=347 で再ログイン。Edge Functions・SMTP変更不要。

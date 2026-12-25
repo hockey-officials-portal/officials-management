@@ -200,3 +200,15 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 }
 
 .jha-warning{display:block;margin-top:6px;padding:8px;color:#991b1b;background:#fee2e2;border:1px solid #f87171;border-radius:6px;font-size:13px;font-weight:700;overflow-wrap:anywhere}#mt-jhaId[aria-invalid="true"]{border:2px solid #dc2626}
+
+/* Two scoring judges and one timing judge: three equal subrows within each game. */
+@media print{
+ .apo-stack.apo-jg-three>div{min-height:9.5mm;padding:.35mm .5mm}
+ .apo-jg-three .apo-role{gap:.15mm;line-height:1.05}
+ .apo-jg-three .apo-name{font-size:10pt}
+ .apo-jg-three .apo-kana{font-size:6.5pt}
+ .apo-compact .apo-stack.apo-jg-three>div{min-height:7.05mm;padding:.12mm .3mm}
+ .apo-compact .apo-jg-three .apo-name{font-size:8.5pt}
+ .apo-compact .apo-jg-three .apo-kana{font-size:6pt}
+ .apo-jg-three .apo-name-line,.apo-jg-three .apo-kana{line-height:1.05}
+}
