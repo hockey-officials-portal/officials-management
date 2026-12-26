@@ -81,6 +81,7 @@ async function validSession(){if(!cloudSession)throw Error('再ログインし�
 async function rpc(name,body={}){await validSession();return request('/rest/v1/rpc/'+name,body)}
 const modeLabels={admin:'管理者',chief:'審判部長',um:'UM',umpire:'アンパイア',official:'競技役員'};
 function clearModeDom(){
+ opsClear();
  if(typeof accountListGeneration!=='undefined'){accountRows=[];csvPreview=[];++accountListGeneration;}
  for(const id of ['dashboard','master','official-master','account-admin','technical-page','appointments','match-picker','tournament-review','approval','analytics','promotion','mypage','tournament-goals','my-game-review','history-list','print-report','active-game-banner','match-fields','match-label','ump-tabs','q-tabs','memo-title','memo-count','event-list','event-time','review-tabs','review-memos','ratings','summary-fields','score-info','api-preview'])$('#'+id).innerHTML='';
  for(const id of ['quarter-note','event-note','remaining-code','search'])$('#'+id).value='';
@@ -134,12 +135,14 @@ function rehydrate(snapshot){
  $('#cloud-retry').hidden=true;cloudStatus('クラウド取得済み');
 }
 async function cloudLoad(requested=cloudProfile?.role||null){
+ if(opsBusy)throw Error('追加機能の保存完了を待ってください');
  const snapshot=await rpc('hockey_load_mode',{requested_role:requested});
  if(requested&&snapshot?.role!==requested)throw Error('FORBIDDEN_MODE');
  rehydrate(snapshot);
 }
 async function switchMode(next){
  const previous=cloudProfile?.role;
+ if(opsBusy)return toast('追加機能の保存完了を待ってください');
  if(!cloudReady||cloudSwitching||cloudRefreshing||next===previous||!cloudProfile?.availableModes.includes(next)){
   $('#mode-select').value=previous||'';return false;
  }
@@ -313,6 +316,7 @@ $('#cloud-refresh').onclick=async()=>{
  }finally{cloudRefreshing=false;$('#cloud-app').inert=false}
 };
 $('#cloud-logout').onclick=async()=>{
+ if(opsBusy)return toast('保存完了を待ってください');
  if(cloudSwitching||cloudRefreshing)return;
  const ok=await window.cloudFlush();
  if(!ok&&cloudDiff().length&&!confirm('未保存の変更を破棄してログアウトしますか？'))return;
