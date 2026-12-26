@@ -120,7 +120,7 @@ function rehydrate(snapshot){
  cloudBase=new Map(cloudRecords().map(r=>[recordKey(r.kind,r.key),stable(r.body)]));
  cloudReady=true;cloudError='';
  $('#cloud-login').hidden=true;$('#cloud-app').hidden=false;
- $('#login-role').textContent=modeLabels[mode]+'モード'+(actor?' / '+oname(actor):'');
+ $('#login-role').textContent=modeLabels[mode]+'モード'+(directorAccess?'／競技部長権限あり':'')+(actor?' / '+oname(actor):'');
  $('#mode-switch-wrap').hidden=availableModes.length<2;
  $('#mode-select').innerHTML=opt(availableModes.map(id=>({id,name:modeLabels[id]})),mode);
  $('#mode-select').value=mode;
@@ -138,6 +138,9 @@ async function cloudLoad(requested=cloudProfile?.role||null){
  if(opsBusy)throw Error('追加機能の保存完了を待ってください');
  const snapshot=await rpc('hockey_load_mode',{requested_role:requested});
  if(requested&&snapshot?.role!==requested)throw Error('FORBIDDEN_MODE');
+ const flags=await rpc('hockey_ops_flags',{requested_role:snapshot.role});
+ directorAccess=flags.director===true;
+ for(const [key,views] of Object.entries(roleViews)){if(key==='guest')continue;for(const v of ['technical-evaluation','tournament-report']){if(directorAccess&&!views.includes(v))views.push(v);else if(!directorAccess&&((key==='umpire')||(v==='technical-evaluation'&&['um','chief'].includes(key)))){const i=views.indexOf(v);if(i>=0)views.splice(i,1)}}}
  rehydrate(snapshot);
 }
 async function switchMode(next){
