@@ -33,16 +33,94 @@ $('#theme').onclick=()=>{state.theme=state.theme==='dark'?'light':'dark';theme()
 function fields(){const f=$('#match-fields');f.innerHTML=metadata.map(([k,label,type])=>'<label>'+label+'<input data-meta="'+k+'" type="'+(type||'text')+'" value="'+esc(match().meta[k])+'" placeholder="'+esc(label)+'"></label>').join('');$$('[data-meta]').forEach(el=>{el.disabled=!!match().appointmentId;el.oninput=()=>{match().meta[el.dataset.meta]=el.value;change();matchLabel();renderTabs()}});matchLabel()}
 function matchLabel(){$('#match-label').textContent=[match().meta.tournament,match().meta.number].filter(Boolean).join(' / ')}
 function renderTabs(){['ump-tabs','review-tabs'].forEach(id=>{$('#'+id).innerHTML=[0,1].map(i=>'<button data-ump="'+i+'" class="'+(u===i?'active':'')+'">'+esc(name(i))+'</button>').join('')});$$('[data-ump]').forEach(b=>b.onclick=()=>{u=+b.dataset.ump;clearComposer();renderLive();if(view==='review')renderReview()});$('#q-tabs').innerHTML=[0,1,2,3].map(i=>'<button data-q="'+i+'" class="'+(q===i?'active':'')+'">'+(i+1)+'Q<small>'+((person().notes[i]||person().events.some(e=>e.q===i))?'記録あり':'未記録')+'</small></button>').join('');$$('[data-q]').forEach(b=>b.onclick=()=>{if(q!==+b.dataset.q){q=+b.dataset.q;clearComposer();renderLive()}})}
-function clearComposer(){editing=null;$('#event-note').value='';$('#remaining-code').value='';updateTimePreview();$('#important').checked=false;$('#add-event').textContent='＋ メモを追加';cat=categories[0];kind=kinds[2]}
+function clearComposer(){courtReset();editing=null;$('#event-note').value='';$('#remaining-code').value='';updateTimePreview();$('#important').checked=false;$('#add-event').textContent='＋ メモを追加';cat=categories[0];kind=kinds[2]}
 function renderComposer(){$('#quick-cats').innerHTML=categories.map((c,i)=>'<button data-cat="'+i+'" class="'+(cat===c?'active':'')+'">'+esc(c)+'</button>').join('');$$('[data-cat]').forEach(b=>b.onclick=()=>{cat=categories[+b.dataset.cat];renderComposer()});$('#kinds').innerHTML=kinds.map((c,i)=>'<button data-kind="'+i+'" class="'+(kind===c?'active':'')+'">'+c+'</button>').join('');$$('[data-kind]').forEach(b=>b.onclick=()=>{kind=kinds[+b.dataset.kind];renderComposer()})}
-function eventHTML(e,controls=false){return '<article class="event"><div class="event-meta"><strong>'+ (e.q+1)+'Q 残り '+fmt(e.remaining)+'</strong><span class="badge">'+esc(e.category)+'</span><span class="badge">'+esc(e.kind)+'</span>'+(e.important?'<span class="star">★ 重要</span>':'')+'</div><p>'+esc(e.text||'（分類のみ）')+'</p>'+(controls?'<div class="row"><button data-edit="'+esc(e.id)+'">編集</button><button data-delete="'+esc(e.id)+'">削除</button></div>':'')+'</article>'}
-function renderEvents(){$('#event-list').innerHTML=person().events.filter(e=>e.q===q).sort((a,b)=>b.remaining-a.remaining||a.created.localeCompare(b.created)).map(e=>eventHTML(e,true)).join('');$$('[data-edit]').forEach(b=>b.onclick=()=>{const e=person().events.find(e=>e.id===b.dataset.edit);editing=e.id;cat=e.category;kind=e.kind;$('#event-note').value=e.text;$('#remaining-code').value=String(e.q+1)+String(Math.floor(e.remaining/60)).padStart(2,'0')+String(e.remaining%60).padStart(2,'0');updateTimePreview();$('#important').checked=e.important;$('#add-event').textContent='変更を保存';renderComposer();$('#event-note').focus()});$$('[data-delete]').forEach(b=>b.onclick=()=>{if(confirm('このメモを削除しますか？')){person().events=person().events.filter(e=>e.id!==b.dataset.delete);clearComposer();change();renderLive()}})}
-function renderLive(){renderTabs();$('#memo-title').textContent=(q+1)+'Q / '+name(u);$('#quarter-note').value=person().notes[q];$('#memo-count').textContent=person().notes[q].length+'文字';$('#event-time').textContent=name(u);updateTimePreview();renderComposer();renderEvents()}
+// Court diagrams are structured coordinate data, never user-supplied SVG/HTML.
+const courtTypes=['a','b','u1','u2','ball','arrow','pen'],courtMaxItems=60,courtMaxPoints=96;
+const courtLabels={a:'チームA',b:'チームB',u1:'UMP1',u2:'UMP2',ball:'ボール',arrow:'矢印',pen:'フリーハンド',move:'移動',erase:'消去'};
+const courtColors={a:'#2563eb',b:'#dc2626',u1:'#facc15',u2:'#facc15',ball:'#ffffff'};
+let courtDraft=[],courtTool='a',courtHistory=[],courtGesture=null;
+function courtPointOK(p){return Array.isArray(p)&&p.length===2&&p.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=[914,550][i])}
+function courtItems(diagram){
+ if(diagram?.v!==1||!Array.isArray(diagram.items))return [];
+ return diagram.items.slice(0,courtMaxItems).flatMap(o=>{
+  if(!o||!courtTypes.includes(o.t))return [];
+  if(['arrow','pen'].includes(o.t)){
+   if(!Array.isArray(o.p)||o.p.length<2||o.p.length>courtMaxPoints||!o.p.every(courtPointOK)||(o.t==='arrow'&&o.p.length!==2))return [];
+   return [{t:o.t,p:o.p.map(p=>p.slice())}];
+  }
+  return courtPointOK(o.p)?[{t:o.t,p:o.p.slice()}]:[];
+ });
+}
+function courtCopy(items){return courtItems({v:1,items})}
+function courtSvg(items,editable=false,preview=null){
+ const pitch='<rect x="0" y="0" width="914" height="550" rx="2" fill="#207a53"/><g fill="none" stroke="#fff" stroke-width="3" opacity=".95"><rect x="0" y="0" width="914" height="550"/><path d="M228.5 0V550 M457 0V550 M685.5 0V550 M0 110.4 A146.3 146.3 0 0 1 146.3 256.7 V293.3 A146.3 146.3 0 0 1 0 439.6 M914 110.4 A146.3 146.3 0 0 0 767.7 256.7 V293.3 A146.3 146.3 0 0 0 914 439.6"/><path d="M0 60.4 A196.3 196.3 0 0 1 196.3 256.7 V293.3 A196.3 196.3 0 0 1 0 489.6 M914 60.4 A196.3 196.3 0 0 0 717.7 256.7 V293.3 A196.3 196.3 0 0 0 914 489.6" stroke-dasharray="6 10" stroke-width="2"/><path d="M0 256.7H-12V293.3H0 M914 256.7H926V293.3H914"/></g><g fill="#fff"><circle cx="64" cy="275" r="3"/><circle cx="850" cy="275" r="3"/></g>';
+ const render=o=>{
+  if(o.t==='pen')return '<polyline points="'+o.p.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
+  if(o.t==='arrow'){
+   const [a,b]=o.p,ang=Math.atan2(b[1]-a[1],b[0]-a[0]),len=23,head=[b,[Math.round(b[0]-len*Math.cos(ang-.52)),Math.round(b[1]-len*Math.sin(ang-.52))],[Math.round(b[0]-len*Math.cos(ang+.52)),Math.round(b[1]-len*Math.sin(ang+.52))]];
+   return '<path d="M'+a.join(' ')+' L'+b.join(' ')+'" stroke="#fef08a" stroke-width="7" fill="none" stroke-linecap="round"/><polygon points="'+head.map(p=>p.join(',')).join(' ')+'" fill="#fef08a"/>';
+  }
+  const [x,y]=o.p,ball=o.t==='ball',label={a:'A',b:'B',u1:'U1',u2:'U2'}[o.t]||'';
+  return '<circle cx="'+x+'" cy="'+y+'" r="'+(ball?8:22)+'" fill="'+courtColors[o.t]+'" stroke="#172c27" stroke-width="'+(ball?3:2.5)+'"/>'+(ball?'':'<text x="'+x+'" y="'+y+'" fill="'+(o.t.startsWith('u')?'#172c27':'#fff')+'" font-size="23" text-anchor="middle" dominant-baseline="central" font-weight="700">'+label+'</text>');
+ };
+ return '<svg class="court-svg'+(editable?' court-edit-svg':'')+'" viewBox="-16 -16 946 582" role="img" aria-label="ホッケーコート図" xmlns="http://www.w3.org/2000/svg">'+pitch+items.map(render).join('')+(preview?render(preview):'')+'</svg>';
+}
+function courtPreview(diagram){const items=courtItems(diagram);return items.length?'<figure class="court-figure">'+courtSvg(items)+'<figcaption>コート図　A/B：チーム　U1/U2：アンパイア　白丸：ボール</figcaption></figure>':''}
+function courtRender(){
+ const el=$('#court-canvas');if(!el)return;
+ const preview=courtGesture&&['pen','arrow'].includes(courtGesture.tool)?{t:courtGesture.tool,p:courtGesture.points}:null;
+ el.innerHTML=courtSvg(courtDraft,true,preview);
+ $('#court-count').textContent=courtDraft.length?'図あり（'+courtDraft.length+'要素）':'未作成';
+ $('#court-undo').disabled=!courtHistory.length;$('#court-clear').disabled=!courtDraft.length;
+ $$('[data-court-tool]').forEach(b=>{b.classList.toggle('active',b.dataset.courtTool===courtTool);b.setAttribute('aria-pressed',String(b.dataset.courtTool===courtTool))});
+ $('#court-a-label').textContent=match()?.meta?.teamA||'チームA';$('#court-b-label').textContent=match()?.meta?.teamB||'チームB';
+}
+function courtReset(diagram=null,open=false){courtDraft=courtItems(diagram);courtTool='a';courtHistory=[];courtGesture=null;const box=$('#court-editor');if(box)box.open=open&&courtDraft.length>0;courtRender()}
+function courtRemember(items=courtDraft){courtHistory.push(courtCopy(items));if(courtHistory.length>30)courtHistory.shift()}
+function courtCoordinates(e){const svg=$('#court-canvas svg');if(!svg)return null;const m=svg.getScreenCTM();if(!m)return null;const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const v=p.matrixTransform(m.inverse());return [Math.max(0,Math.min(914,Math.round(v.x))),Math.max(0,Math.min(550,Math.round(v.y)))]}
+function courtDistance(p,a,b=a){const dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/d)):0;return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t)}
+function courtHit(p,markersOnly=false){let best=-1,dist=38;courtDraft.forEach((o,i)=>{const path=['arrow','pen'].includes(o.t);if(markersOnly&&path)return;const d=path?Math.min(...o.p.slice(1).map((b,j)=>courtDistance(p,o.p[j],b))):courtDistance(p,o.p);if(d<=dist){best=i;dist=d}});return best}
+function courtInit(){
+ const canvas=$('#court-canvas');if(!canvas)return;
+ $$('[data-court-tool]').forEach(b=>b.onclick=()=>{courtTool=b.dataset.courtTool;courtRender()});
+ $('#court-undo').onclick=()=>{if(courtHistory.length){courtDraft=courtHistory.pop();courtGesture=null;courtRender()}};
+ $('#court-clear').onclick=()=>{if(courtDraft.length&&confirm('コート図を消去しますか？')){courtRemember();courtDraft=[];courtRender()}};
+ canvas.onpointerdown=e=>{
+  if(e.button!==0||courtGesture||typeof window.allowView==='function'&&!window.allowView('live'))return;
+  const p=courtCoordinates(e);if(!p)return;e.preventDefault();
+  if(courtTool==='erase'){const i=courtHit(p);if(i>=0){courtRemember();courtDraft.splice(i,1);courtRender()}return}
+  if(courtTool==='move'){const i=courtHit(p,true);if(i<0)return;courtGesture={id:e.pointerId,tool:'move',index:i,before:courtCopy(courtDraft)}}
+  else if(courtDraft.length>=courtMaxItems){toast('図は最大'+courtMaxItems+'要素です');return}
+  else if(['arrow','pen'].includes(courtTool))courtGesture={id:e.pointerId,tool:courtTool,points:[p,p]};
+  else{courtRemember();courtDraft.push({t:courtTool,p});courtRender();return}
+  canvas.setPointerCapture(e.pointerId);courtRender();
+ };
+ canvas.onpointermove=e=>{
+  const g=courtGesture;if(!g||e.pointerId!==g.id)return;const p=courtCoordinates(e);if(!p)return;
+  if(g.tool==='move')courtDraft[g.index].p=p;
+  else if(g.tool==='arrow')g.points[1]=p;
+  else if(courtDistance(p,g.points.at(-1))>=5){if(g.points.length<courtMaxPoints)g.points.push(p);else g.points[g.points.length-1]=p}
+  courtRender();
+ };
+ const end=(e,cancel=false)=>{
+  const g=courtGesture;if(!g||g.id!==e.pointerId)return;const p=cancel?null:courtCoordinates(e);
+  if(g.tool==='move'){if(cancel)courtDraft=g.before;else{if(p)courtDraft[g.index].p=p;courtRemember(g.before)}}
+  else if(!cancel){if(p){if(g.tool==='arrow')g.points[1]=p;else if(g.points.length<courtMaxPoints)g.points.push(p);else g.points[g.points.length-1]=p}if(g.points.some(v=>courtDistance(v,g.points[0])>5)){courtRemember();courtDraft.push({t:g.tool,p:g.points})}}
+  courtGesture=null;courtRender();
+ };
+ canvas.onpointerup=e=>end(e);canvas.onpointercancel=e=>end(e,true);canvas.onlostpointercapture=e=>end(e,true);
+ courtRender();
+}
+
+function eventHTML(e,controls=false){return '<article class="event"><div class="event-meta"><strong>'+ (e.q+1)+'Q 残り '+fmt(e.remaining)+'</strong><span class="badge">'+esc(e.category)+'</span><span class="badge">'+esc(e.kind)+'</span>'+(e.important?'<span class="star">★ 重要</span>':'')+'</div><p>'+esc(e.text||(courtItems(e.courtDiagram).length?'':'（分類のみ）'))+'</p>'+courtPreview(e.courtDiagram)+(controls?'<div class="row"><button data-edit="'+esc(e.id)+'">編集</button><button data-delete="'+esc(e.id)+'">削除</button></div>':'')+'</article>'}
+function renderEvents(){$('#event-list').innerHTML=person().events.filter(e=>e.q===q).sort((a,b)=>b.remaining-a.remaining||a.created.localeCompare(b.created)).map(e=>eventHTML(e,true)).join('');$$('[data-edit]').forEach(b=>b.onclick=()=>{const e=person().events.find(e=>e.id===b.dataset.edit);editing=e.id;courtReset(e.courtDiagram,true);cat=e.category;kind=e.kind;$('#event-note').value=e.text;$('#remaining-code').value=String(e.q+1)+String(Math.floor(e.remaining/60)).padStart(2,'0')+String(e.remaining%60).padStart(2,'0');updateTimePreview();$('#important').checked=e.important;$('#add-event').textContent='変更を保存';renderComposer();$('#event-note').focus()});$$('[data-delete]').forEach(b=>b.onclick=()=>{if(confirm('このメモを削除しますか？')){person().events=person().events.filter(e=>e.id!==b.dataset.delete);clearComposer();change();renderLive()}})}
+function renderLive(){renderTabs();$('#memo-title').textContent=(q+1)+'Q / '+name(u);$('#quarter-note').value=person().notes[q];$('#memo-count').textContent=person().notes[q].length+'文字';$('#event-time').textContent=name(u);updateTimePreview();renderComposer();renderEvents();courtRender()}
 $('#quarter-note').oninput=e=>{person().notes[q]=e.target.value;$('#memo-count').textContent=e.target.value.length+'文字';change();renderTabs()};
 function parseTime(code){const v=String(code).trim();if(!/^[1-4]\d{4}$/.test(v))return null;const min=Number(v.slice(1,3)),sec=Number(v.slice(3,5)),remaining=min*60+sec;if(sec>59||remaining>900)return null;return {q:Number(v[0])-1,remaining}}
 function updateTimePreview(){const v=$('#remaining-code').value,parsed=parseTime(v);$('#time-preview').textContent=parsed?(parsed.q+1)+'Q 残り'+Math.floor(parsed.remaining/60)+'分'+String(parsed.remaining%60).padStart(2,'0')+'秒':v.length===5?'入力内容を確認してください（1〜4Q、0:00〜15:00）':'例：11235 → 1Q 残り12分35秒'}
 $('#remaining-code').oninput=e=>{e.target.value=e.target.value.replace(/[０-９]/g,c=>String(c.charCodeAt(0)-65296)).replace(/[^0-9]/g,'').slice(0,5);updateTimePreview()};
-$('#add-event').onclick=()=>{const value=$('#event-note').value.trim();if(!value){toast('メモの内容を入力してください');return}const parsed=parseTime($('#remaining-code').value);if(!parsed){toast('1〜4Qと残り時間を5桁で入力してください（例：11235）');return}const remaining=parsed.remaining;const old=person().events.find(e=>e.id===editing);const e={id:old?.id||uid(),q:parsed.q,remaining,category:cat,kind,important:$('#important').checked,text:value,created:old?.created||new Date().toISOString()};if(old)Object.assign(old,e);else person().events.push(e);q=parsed.q;clearComposer();change();renderLive();toast('メモを送信待ちにしました')};
+$('#add-event').onclick=()=>{const value=$('#event-note').value.trim();if(!value&&!courtDraft.length){toast('メモまたはコート図を入力してください');return}const parsed=parseTime($('#remaining-code').value);if(!parsed){toast('1〜4Qと残り時間を5桁で入力してください（例：11235）');return}const remaining=parsed.remaining;const old=person().events.find(e=>e.id===editing);const e={id:old?.id||uid(),q:parsed.q,remaining,category:cat,kind,important:$('#important').checked,text:value,created:old?.created||new Date().toISOString()};if(courtDraft.length)e.courtDiagram={v:1,items:courtCopy(courtDraft)};if(old){delete old.courtDiagram;Object.assign(old,e)}else person().events.push(e);q=parsed.q;clearComposer();change();renderLive();toast('メモを送信待ちにしました')};
 function calc(p){if(criteria.some(([k])=>p.ratings[k]===undefined||p.ratings[k]===''))return null;return criteria.reduce((a,[k,,w])=>a+Number(p.ratings[k])*w/100,0)}
 function scoreLabel(s){return s>=90?'級の水準を大きく上回る':s>=80?'期待以上':s>=60?'期待水準':s>=40?'期待に届かない':'級の水準を下回る'}
 function updateScore(){const s=calc(person()),count=criteria.filter(([k])=>person().ratings[k]!==undefined&&person().ratings[k]!=='').length;$('#score').textContent=s===null?'—':s.toFixed(1);$('#score-info').textContent=s===null?count+' / 8 項目入力済':scoreLabel(s)+' / 100点'}
@@ -65,5 +143,5 @@ $('#import-json').onclick=()=>$('#import-file').click();
 function valid(m){return m&&typeof m.id==='string'&&typeof m.updated==='string'&&typeof m.created==='string'&&['draft','complete'].includes(m.status)&&m.meta&&metadata.every(([k])=>typeof m.meta[k]==='string'||k==='venue'&&m.meta[k]===undefined)&&Array.isArray(m.people)&&m.people.length===2&&m.people.every(p=>p&&Array.isArray(p.notes)&&p.notes.length===4&&p.notes.every(n=>typeof n==='string')&&Array.isArray(p.events)&&p.events.every(e=>e&&typeof e.id==='string'&&Number.isInteger(e.q)&&e.q>=0&&e.q<4&&Number.isInteger(e.remaining)&&e.remaining>=0&&typeof e.text==='string'&&typeof e.category==='string'&&typeof e.kind==='string'&&typeof e.created==='string')&&p.ratings&&criteria.every(([k])=>p.ratings[k]===undefined||p.ratings[k]===''||[0,10,20,30,40,50,60,70,80,90,100].includes(Number(p.ratings[k])))&&['good','improve','summary','overall'].every(k=>typeof p[k]==='string'))}
 $('#import-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!==1||!Array.isArray(data.matches)||!data.matches.length||!data.matches.every(valid))throw Error();if(!confirm(data.matches.length+'件の試合を復元します。同じIDの試合は上書きし、その他の試合は保持します。よろしいですか？'))return;const map=new Map(state.matches.map(m=>[m.id,m]));data.matches.forEach(m=>map.set(m.id,migrate(m)));state.matches=[...map.values()];persist(false);renderHistory();toast('バックアップを復元しました')}catch{toast('復元できません。試作版のJSONファイルを確認してください。')}finally{e.target.value=''}};
 
-theme();fields();renderLive();persist(false);
+courtInit();theme();fields();renderLive();persist(false);
 /* No service-worker caching of this authenticated app. */

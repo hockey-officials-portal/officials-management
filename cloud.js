@@ -45,6 +45,7 @@ function errorText(e){
  if(msg.includes('SU_VU_MUTUALLY_EXCLUSIVE'))return 'SUとVUは同一試合に配置できません。';
  if(msg.includes('SU_REQUIRES_TWO'))return 'SUを配置する場合は2名必要です。';
  if(msg.includes('INVALID_SLOT_OFFICIAL'))return 'アポイントの競技役員の資格・重複・登録状況を確認してください。';
+ if(msg.includes('INVALID_COURT_DIAGRAM'))return 'コート図のデータが不正または上限を超えています。図を編集してから再保存してください。';
  if(msg.includes('INVALID_SLOT'))return 'Ver.3.49のSupabase更新用SQLとアポイントの役割欄を確認してください。';
  if(msg.includes('INVALID_PM'))return 'PMは重複なしの最大4名です。競技役員マスターの登録区分も確認してください。';
  if(msg.includes('UM_SELF_REMOVAL'))return '自分自身の担当UM登録の解除は管理者へ依頼してください。';
@@ -84,7 +85,7 @@ function clearModeDom(){
  for(const id of ['dashboard','master','official-master','account-admin','technical-page','appointments','match-picker','tournament-review','approval','analytics','promotion','mypage','tournament-goals','my-game-review','history-list','print-report','active-game-banner','match-fields','match-label','ump-tabs','q-tabs','memo-title','memo-count','event-list','event-time','review-tabs','review-memos','ratings','summary-fields','score-info','api-preview'])$('#'+id).innerHTML='';
  for(const id of ['quarter-note','event-note','remaining-code','search'])$('#'+id).value='';
  $('#score').textContent='—';$('#important').checked=false;
- q=0;u=0;editing=null;cat=categories[0];kind=kinds[2];
+ courtReset();$('#court-a-label').textContent='チームA';$('#court-b-label').textContent='チームB';q=0;u=0;editing=null;cat=categories[0];kind=kinds[2];
 }
 function rehydrate(snapshot){
  if(!snapshot||!['admin','chief','um','umpire','official'].includes(snapshot.role)||!Array.isArray(snapshot.rows))throw Error('データ形式が不正です');

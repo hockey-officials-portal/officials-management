@@ -1,4 +1,4 @@
-# 競技役員管理ポータル Ver.3.56 — Supabase連携試験版
+# 競技役員管理ポータル Ver.3.57 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/
 Supabase: https://csnrvuxashsdzlqlwava.supabase.co
@@ -424,3 +424,8 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 ## Ver.3.56 アポシート署名欄の幅
 - UM（左側、PMがいる場合はその下）とTD（右側）の署名欄を同じ幅に変更。列の間隔・高さ・PMの表示条件は維持。
 - Ver.3.49 SQL適用済みならSupabase・Edge Functions・SMTP変更なし。ZIPを反映し ?v=356 で再ログイン。
+
+## Ver.3.57 コート図付き時刻メモ
+- 試合中の時刻つきメモにコート図を追加。A/B選手、UMP1/2、ボールはタップ、矢印・フリーハンド・位置移動はドラッグ。消去・戻す・全消去。図のみのメモも時刻指定で保存できます。既存メモの編集・試合後振り返り・内部試合評価印刷に図を表示。
+- 図はバージョン付き座標JSON（最大60要素、線当たり96点）。画像・Storageバケット不要。既存の非公開game_memos.eventsに保存し、アンパイアの公開総合評価には含めない。担当UM・既存の管理者/審判部長の閲覧範囲は変更しない。
+- Ver.3.49までの累積SQLを適用済みであることを前提に、追加の update-v357.sql を実行して図データの形式とサイズ制限を有効化し、ZIPを反映して ?v=357 で再ログイン。Edge Functions・SMTP更新不要。

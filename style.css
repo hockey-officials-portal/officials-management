@@ -297,3 +297,18 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
  .appointment-sheet.apo-compact .apo-footer{margin-top:1mm}
  .appointment-sheet.apo-compact .apo-signline,.appointment-sheet.apo-compact .apo-footer .apo-td{min-height:5mm}
 }
+
+/* Ver.3.57: touch-friendly court diagrams on private observation events. */
+.court-editor{margin:10px 0;border:1px solid var(--line);border-radius:10px;padding:10px}
+.court-editor summary{cursor:pointer;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:7px}
+.court-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin:8px 0}
+.court-toolbar,.court-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.court-toolbar button,.court-actions button{min-height:40px;padding:7px 10px;font-size:13px;border:1px solid var(--line);background:var(--panel)}
+.court-toolbar button.active{color:white;background:#214a40;border-color:#214a40}
+.court-canvas{touch-action:none;overflow:hidden;background:#164d37;border-radius:8px;user-select:none;-webkit-user-select:none}
+.court-svg{width:100%;height:auto;display:block;aspect-ratio:946/582;max-height:600px}
+.court-edit-svg{touch-action:none}
+.court-hint{font-size:12px;margin:5px 0}
+.court-figure{margin:8px 0;max-width:600px;break-inside:avoid}
+.court-figure figcaption{font-size:11px;color:var(--muted);margin-top:4px}
+@media print{.court-figure{max-width:140mm;break-inside:avoid;page-break-inside:avoid}.court-svg{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
