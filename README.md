@@ -514,3 +514,7 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 - 大会報告の作成・提出は担当TD、担当UM、代理入力する管理者。審判部長はUM報告の受領・差戻し、競技部長はTD報告の受領・差戻しを従来どおり担当。両部長は過去のTD/UM報告を閲覧できる（下書き除外）。通常のTD・UMの過去報告閲覧は同じ役割のみ。
 - 更新手順：3.69までのSQL適用済みであることを確認し、Supabase SQL Editorで update-v370.sql を実行してからGitHub Pages用ファイルを上書き。変更前にバックアップを取得。旧PMに不明な級がある場合はSQL全体がロールバックするので競技役員マスターを確認する。Edge Functionの再構築は不要。
 - デモは架空DBのみを使い、本番へ接続しない。JS構文確認とNodeでの架空データ権限チェック済み。実ブラウザでの操作と本番SupabaseへのSQL適用は未確認。
+
+## Ver.3.71 TO・JGのメニュー表示整理
+- 本番・デモとも、TD資格を持たないTO・JGのメニューから「TO・JG大会評価」「大会報告」を非表示にする。競技部長権限のあるアカウントおよびTD資格のあるアカウントは従来どおり。管理者・審判部長・UM・アンパイアのメニュー、DB権限・既存評価・報告データに変更なし。
+- 3.70のSQL適用済みなら追加SQL・Edge Function更新は不要。GitHub Pagesのファイル更新のみ。
