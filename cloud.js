@@ -76,8 +76,12 @@ async function request(path,body,token=cloudSession?.access_token){
  if(!res.ok)throw Error(data?.message||data?.msg||data?.error_description||data?.error||('HTTP '+res.status));
  return data;
 }
-function acceptSession(data){if(!data?.access_token||!data?.refresh_token)throw Error('ログイン情報を取得できません');cloudSession={access_token:data.access_token,refresh_token:data.refresh_token,expires:Date.now()+(data.expires_in||3600)*1000}}
-async function validSession(){if(!cloudSession)throw Error('再ログインしてください');if(Date.now()>cloudSession.expires-60000)acceptSession(await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:cloudSession.refresh_token},null))}
+const SESSION_KEY='officials-management.session.v1';
+let sessionRefresh=null;
+function forgetSession(){cloudSession=null;try{sessionStorage.removeItem(SESSION_KEY)}catch{}}
+function acceptSession(data){if(!data?.access_token||!data?.refresh_token)throw Error('ログイン情報を取得できません');cloudSession={access_token:data.access_token,refresh_token:data.refresh_token,expires:Date.now()+(data.expires_in||3600)*1000};try{sessionStorage.setItem(SESSION_KEY,JSON.stringify(cloudSession))}catch{}}
+async function validSession(){if(!cloudSession)throw Error('再ログインしてください');if(Date.now()>cloudSession.expires-60000){if(!sessionRefresh)sessionRefresh=(async()=>{try{acceptSession(await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:cloudSession.refresh_token},null))}finally{sessionRefresh=null}})();await sessionRefresh}}
+async function restoreSession(){let saved;try{saved=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null')}catch{}if(!saved?.access_token||!saved?.refresh_token||!Number.isFinite(saved.expires))return;cloudSession=saved;$('#login-submit').disabled=true;$('#login-error').textContent='ログイン状態を復元中…';try{await cloudLoad();$('#login-error').textContent=''}catch(e){forgetSession();cloudReady=false;$('#cloud-login').hidden=false;$('#cloud-app').hidden=true;$('#login-error').textContent='ログイン状態を復元できませんでした。再ログインしてください。'}finally{$('#login-submit').disabled=false}}
 async function rpc(name,body={}){await validSession();return request('/rest/v1/rpc/'+name,body)}
 const modeLabels={admin:'管理者',chief:'審判部長',um:'UM',umpire:'アンパイア',official:'競技役員'};
 function clearModeDom(){
@@ -304,7 +308,7 @@ window.cloudFlush=async()=>{
 $('#cloud-login-form').onsubmit=async e=>{
  e.preventDefault();$('#login-error').textContent='';$('#login-submit').disabled=true;
  try{acceptSession(await request('/auth/v1/token?grant_type=password',{email:$('#login-email').value.trim(),password:$('#login-password').value},null));$('#login-password').value='';await cloudLoad()}
- catch(e){cloudReady=false;cloudSession=null;$('#cloud-login').hidden=false;$('#cloud-app').hidden=true;$('#login-error').textContent=errorText(e)}
+ catch(e){cloudReady=false;forgetSession();$('#cloud-login').hidden=false;$('#cloud-app').hidden=true;$('#login-error').textContent=errorText(e)}
  finally{$('#login-submit').disabled=false}
 };
 $('#cloud-retry').onclick=async()=>{if(cloudSaving)await cloudSaving;cloudError='';await window.cloudFlush()};
@@ -325,7 +329,7 @@ $('#cloud-logout').onclick=async()=>{
  if(!ok&&cloudDiff().length&&!confirm('未保存の変更を破棄してログアウトしますか？'))return;
  ++cloudGeneration;clearTimeout(cloudTimer);cloudReady=false;
  try{if(cloudSession)await request('/auth/v1/logout',{},cloudSession.access_token)}catch{}
- cloudSession=null;cloudProfile=null;cloudBase.clear();cloudVersions.clear();location.reload();
+ forgetSession();cloudProfile=null;cloudBase.clear();cloudVersions.clear();location.reload();
 };
 $('#cloud-seed').onclick=async()=>{
  if(mode!=='admin'||db().officials.length||db().teams.length||db().tournaments.length)return;
