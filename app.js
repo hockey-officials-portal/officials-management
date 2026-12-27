@@ -83,9 +83,10 @@ function courtRender(){
  $('#court-a-label').textContent=match()?.meta?.teamA||'チームA';$('#court-b-label').textContent=match()?.meta?.teamB||'チームB';
 }
 function courtReset(diagram=null,open=false,publish=false,comment=''){courtDraft=courtItems(diagram);courtView=Object.hasOwn(courtViews,diagram?.view)?diagram.view:'full';$('#court-scope').value=courtView;$('#court-comment').value=comment||'';const check=$('#court-public');if(check)check.checked=publish===true&&courtDraft.length>0;courtTool='a';courtHistory=[];courtGesture=null;const box=$('#court-editor');if(box)box.open=open&&courtDraft.length>0;courtRender()}
-function clearCourtComposer(){courtEditing=null;courtReset();$('#court-save').textContent='＋ コート図を登録';$('#court-cancel').hidden=true}
+function clearCourtComposer(){courtEditing=null;courtReset();$('#court-time').value='';$('#court-save').textContent='＋ コート図を登録';$('#court-cancel').hidden=true}
 function eventHasTime(e){return Number.isInteger(e?.remaining)&&e.remaining>=0&&e.remaining<=900}
-function eventTimeLabel(e){return (e.q+1)+'Q'+(eventHasTime(e)?' 残り '+fmt(e.remaining):'（時刻指定なし）')}
+function eventTimeLabel(e){return (e.q+1)+'Q'+(eventHasTime(e)?' 残り '+fmt(e.remaining):'')}
+function standaloneCourt(e){return e.category==='コート図'&&e.text===''&&courtItems(e.courtDiagram).length>0}
 function eventOrder(a,b){return Number(eventHasTime(b))-Number(eventHasTime(a))||(eventHasTime(a)&&eventHasTime(b)?b.remaining-a.remaining:0)||String(a.created||'').localeCompare(String(b.created||''))}
 function saveCourt(){
  if(typeof window.allowView==='function'&&!window.allowView('live'))return;
@@ -94,9 +95,16 @@ function saveCourt(){
  const fields={courtDiagram:diagram,courtComment:$('#court-comment').value.trim().slice(0,1000),courtPublic:$('#court-public').checked===true};
  const old=person().events.find(e=>e.id===courtEditing);
  if(courtEditing&&!old)return toast('対象のコート図が見つかりません');
- if(old)Object.assign(old,fields);
- else person().events.push({id:uid(),q,remaining:null,category:'コート図',kind:'観察事項',important:false,text:'',created:new Date().toISOString(),...fields});
- clearCourtComposer();change();renderLive();toast('コート図を送信待ちにしました');
+ const raw=$('#court-time').value.trim().replace(/[０-９]/g,c=>String(c.charCodeAt(0)-65296));
+ const parsed=raw?parseTime(raw):null;
+ if(raw&&!parsed)return toast('残り時間は1〜4Qと0:00〜15:00の5桁で入力してください');
+ const timing={q:parsed?.q??q,remaining:parsed?.remaining??null};
+ if(old&&!standaloneCourt(old)){
+  if(raw&&parsed.q===old.q&&parsed.remaining===old.remaining)Object.assign(old,fields);
+  else {delete old.courtDiagram;delete old.courtComment;delete old.courtPublic;person().events.push({id:uid(),...timing,category:'コート図',kind:'観察事項',important:false,text:'',created:new Date().toISOString(),...fields})}
+ }else if(old)Object.assign(old,fields,timing);
+ else person().events.push({id:uid(),...timing,category:'コート図',kind:'観察事項',important:false,text:'',created:new Date().toISOString(),...fields});
+ q=timing.q;clearCourtComposer();change();renderLive();toast('コート図を送信待ちにしました');
 }
 function courtRemember(items=courtDraft){courtHistory.push(courtCopy(items));if(courtHistory.length>30)courtHistory.shift()}
 function courtCoordinates(e){const svg=$('#court-canvas svg');if(!svg)return null;const m=svg.getScreenCTM();if(!m)return null;const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const v=p.matrixTransform(m.inverse());return [Math.max(0,Math.min(914,Math.round(v.x))),Math.max(0,Math.min(550,Math.round(v.y)))]}
@@ -137,19 +145,19 @@ function courtInit(){
 }
 
 function eventHTML(e,controls=false,part='all'){
- const hasDiagram=courtItems(e.courtDiagram).length>0,hasTime=eventHasTime(e),isCourt=part==='court'||!hasTime,showDiagram=part!=='memo'&&hasDiagram;
+ const hasDiagram=courtItems(e.courtDiagram).length>0,hasTime=eventHasTime(e),isCourt=part==='court'||standaloneCourt(e)||!hasTime,showDiagram=part!=='memo'&&hasDiagram;
  const label=eventTimeLabel(e);
  return '<article class="event"><div class="event-meta"><strong>'+esc(label)+'</strong>'+(isCourt?'<span class="badge">コート図</span>':'<span class="badge">'+esc(e.category)+'</span><span class="badge">'+esc(e.kind)+'</span>')+(!isCourt&&e.important?'<span class="star">★ 重要</span>':'')+'</div>'+(!isCourt?'<p>'+esc(e.text||(hasDiagram?'（コート図は別欄に表示）':'（分類のみ）'))+'</p>':'')+(showDiagram?courtPreview(e.courtDiagram)+'<p class="court-visibility"><span class="badge">'+(e.courtPublic===true?'本人公開予定':'非公開')+'</span></p>'+(e.courtComment?'<p class="court-comment">本人公開用コメント：'+esc(e.courtComment)+'</p>':''):'')+(controls?'<div class="row wrap">'+(isCourt?'<button data-court-edit="'+esc(e.id)+'">図を編集</button><button data-court-delete="'+esc(e.id)+'">図を削除</button>'+(hasDiagram&&['admin','um'].includes(mode)?'<button data-training-source="'+esc(e.id)+'">研修事例にする</button>':''):'<button data-edit="'+esc(e.id)+'">メモを編集</button><button data-delete="'+esc(e.id)+'">メモを削除</button>')+'</div>':'')+'</article>';
 }
 function renderEvents(){
  const events=person().events.filter(e=>e.q===q).sort(eventOrder);
- $('#event-list').innerHTML=events.filter(eventHasTime).map(e=>eventHTML(e,true,'memo')).join('')||'<p class="muted">このクォーターの時刻つきメモはありません。</p>';
+ $('#event-list').innerHTML=events.filter(e=>eventHasTime(e)&&!standaloneCourt(e)).map(e=>eventHTML(e,true,'memo')).join('')||'<p class="muted">このクォーターの時刻つきメモはありません。</p>';
  $('#court-list').innerHTML=events.filter(e=>courtItems(e.courtDiagram).length).map(e=>eventHTML(e,true,'court')).join('')||'<p class="muted">このクォーターのコート図はありません。</p>';
  $$('[data-training-source]').forEach(b=>b.onclick=()=>trainingFromEvent(person().events.find(e=>e.id===b.dataset.trainingSource)));
- $$('[data-edit]').forEach(b=>b.onclick=()=>{const e=person().events.find(e=>e.id===b.dataset.edit);if(!eventHasTime(e))return;editing=e.id;cat=categories.includes(e.category)?e.category:categories[0];kind=kinds.includes(e.kind)?e.kind:kinds[2];$('#event-note').value=e.text;$('#remaining-code').value=String(e.q+1)+String(Math.floor(e.remaining/60)).padStart(2,'0')+String(e.remaining%60).padStart(2,'0');updateTimePreview();$('#important').checked=e.important;$('#add-event').textContent='メモの変更を保存';renderComposer();$('#event-note').focus()});
+ $$('[data-edit]').forEach(b=>b.onclick=()=>{const e=person().events.find(e=>e.id===b.dataset.edit);if(!eventHasTime(e)||standaloneCourt(e))return;editing=e.id;cat=categories.includes(e.category)?e.category:categories[0];kind=kinds.includes(e.kind)?e.kind:kinds[2];$('#event-note').value=e.text;$('#remaining-code').value=String(e.q+1)+String(Math.floor(e.remaining/60)).padStart(2,'0')+String(e.remaining%60).padStart(2,'0');updateTimePreview();$('#important').checked=e.important;$('#add-event').textContent='メモの変更を保存';renderComposer();$('#event-note').focus()});
  $$('[data-delete]').forEach(b=>b.onclick=()=>{const e=person().events.find(e=>e.id===b.dataset.delete);if(!e||!confirm('このメモを削除しますか？'+(courtItems(e.courtDiagram).length?' コート図は残します。':'')))return;if(courtItems(e.courtDiagram).length){Object.assign(e,{remaining:null,category:'コート図',kind:'観察事項',important:false,text:''})}else person().events=person().events.filter(x=>x.id!==e.id);if(editing===e.id)clearMemoComposer();change();renderLive()});
- $$('[data-court-edit]').forEach(b=>b.onclick=()=>{const e=person().events.find(e=>e.id===b.dataset.courtEdit);if(!e)return;courtEditing=e.id;courtReset(e.courtDiagram,true,e.courtPublic===true,e.courtComment);$('#court-save').textContent='コート図の変更を保存';$('#court-cancel').hidden=false;$('#court-editor').scrollIntoView({block:'start',behavior:'smooth'})});
- $$('[data-court-delete]').forEach(b=>b.onclick=()=>{const e=person().events.find(e=>e.id===b.dataset.courtDelete);if(!e||!confirm('このコート図を削除しますか？'))return;if(eventHasTime(e)){delete e.courtDiagram;delete e.courtComment;delete e.courtPublic}else person().events=person().events.filter(x=>x.id!==e.id);if(courtEditing===e.id)clearCourtComposer();change();renderLive()});
+ $$('[data-court-edit]').forEach(b=>b.onclick=()=>{const e=person().events.find(e=>e.id===b.dataset.courtEdit);if(!e)return;courtEditing=e.id;courtReset(e.courtDiagram,true,e.courtPublic===true,e.courtComment);$('#court-time').value=eventHasTime(e)?String(e.q+1)+fmt(e.remaining).replace(':',''):'';$('#court-save').textContent='コート図の変更を保存';$('#court-cancel').hidden=false;$('#court-editor').scrollIntoView({block:'start',behavior:'smooth'})});
+ $$('[data-court-delete]').forEach(b=>b.onclick=()=>{const e=person().events.find(e=>e.id===b.dataset.courtDelete);if(!e||!confirm('このコート図を削除しますか？'))return;if(eventHasTime(e)&&!standaloneCourt(e)){delete e.courtDiagram;delete e.courtComment;delete e.courtPublic}else person().events=person().events.filter(x=>x.id!==e.id);if(courtEditing===e.id)clearCourtComposer();change();renderLive()});
 }
 function renderLive(){renderTabs();$('#memo-title').textContent=(q+1)+'Q / '+name(u);$('#quarter-note').value=person().notes[q];$('#memo-count').textContent=person().notes[q].length+'文字';$('#event-time').textContent=name(u);$('#court-target').textContent=(q+1)+'Q / '+name(u);updateTimePreview();renderComposer();renderEvents();courtRender()}
 $('#quarter-note').oninput=e=>{person().notes[q]=e.target.value;$('#memo-count').textContent=e.target.value.length+'文字';change();renderTabs()};

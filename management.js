@@ -197,6 +197,8 @@ function mgSave(){persist(false)}
 function mgNotice(s){if(/保存しました|登録しました|公開しました|提出しました|承認しました|差戻ししました/.test(s)&&window.cloudPending?.())toast('送信待ちです。画面上部で保存完了を確認してください');else toast(s)}
 let directorAccess=false;
 const roleViews={guest:[],admin:['dashboard','master','official-master','account-admin','um-checklist','technical-evaluation','tournament-report','training-library','appointments','match-picker','live','review','history','tournament-review','analytics','promotion','approval','mypage'],um:['dashboard','master','um-checklist','tournament-report','training-library','appointments','match-picker','live','review','history','tournament-review','analytics'],official:['technical-page','technical-evaluation','tournament-report','training-library','appointments'],chief:['dashboard','approval','analytics','promotion','um-checklist','tournament-report','training-library'],umpire:['tournament-goals','mypage','training-library']};
+for(const r of ['admin','um','official','umpire'])roleViews[r].push('tournament-documents');
+
 window.visibleMatch=m=>!!m?.appointmentId&&(mode==='admin'||mode==='um'&&game(m.appointmentId)?.slots.um===actor);
 const feedbackLocked=m=>['submitted','approved','published'].includes(m?.approval);
 const isAssignedForFeedback=g=>!!g&&(mode==='admin'||mode==='um'&&g.slots?.um===actor);
@@ -998,6 +1000,7 @@ function renderMyPage(){
   const i=Number(el.dataset.radarCompare),r=reports[i];if(!r)return;
   $('#radar-result-'+i).innerHTML=radarContents(r,radarHistory(r,reports),el.value);
  });
+ if(mode==='umpire'&&current){const b=document.createElement('button');b.textContent='大会配付資料';b.onclick=()=>show('tournament-documents');$('#mypage').prepend(b)}
  if(mode==='umpire'&&current)$('#mypage-goals').onclick=()=>show('tournament-goals');
  if(mode!=='umpire')$('#mypage-person').onchange=e=>{analyticsPerson=e.target.value;renderMyPage()};
 }
@@ -1141,7 +1144,7 @@ const opsCriteria=[['rules','競技規則・大会規程の理解と適用'],['a
 
 const opsReviewStatus={draft:'下書き',submitted:'承認待ち',approved:'承認済み',published:'本人公開済み',returned:'差戻し',received:'受領済み'};
 let opsEpoch=0,opsCatalog=[],opsCache=new Map(),opsSelected={},opsViewToken=0,opsBusy=false;
-function opsClear(){trainingCandidate=null;trainingChoices=[];trainingToken++;opsEpoch++;opsViewToken++;opsCatalog=[];opsCache.clear();opsSelected={};opsReportSelection={};opsTechTarget='';opsBusy=false;for(const id of ['um-checklist','technical-evaluation','tournament-report','training-library'])if($('#'+id))$('#'+id).innerHTML=''}
+function opsClear(){docsEpoch++;const docsEl=$('#tournament-documents');if(docsEl)docsEl.innerHTML='';trainingCandidate=null;trainingChoices=[];trainingToken++;opsEpoch++;opsViewToken++;opsCatalog=[];opsCache.clear();opsSelected={};opsReportSelection={};opsTechTarget='';opsBusy=false;for(const id of ['um-checklist','technical-evaluation','tournament-report','training-library'])if($('#'+id))$('#'+id).innerHTML=''}
 function opsError(e){const m=String(e?.message||e);return m.includes('OPS_ACCOUNT_NOT_FOUND')?'対象の有効なログインアカウントが見つかりません。メールアドレスを確認してください。':m.includes('OPS_CONFLICT')?'他の端末で更新されました。最新情報を再取得してください。':m.includes('OPS_REPORT_INCOMPLETE')?'大会終了日以降に総括を入力して提出してください。':m.includes('OPS_INCOMPLETE')?'すべての評価項目を選択してください。':m.includes('OPS_LOCKED')?'評価が確定または提出済みです。差戻し後に修正してください。':m.includes('OPS_FORBIDDEN')?'この操作の権限がありません。':m.includes('OPS_INVALID')?'入力内容を確認してください。':m.includes('PGRST202')||m.includes('hockey_ops_')?'Ver.3.61のSupabase更新SQLを実行してください。':typeof errorText==='function'?errorText(e):m}
 async function opsFetch(tid){
  const epoch=opsEpoch,role=mode;
@@ -1284,7 +1287,29 @@ async function trainingScreen(){
 }
 async function trainingWrite(operation,id,payload){if(opsBusy||!cloudReady)return;const epoch=opsEpoch;opsBusy=true;try{await rpc('hockey_training_write',{requested_role:mode,operation,example_id:id,payload});if(epoch===opsEpoch){trainingCandidate=null;trainingChoices=[];toast('保存しました');if(view==='training-library')await trainingScreen()}}catch(e){if(epoch===opsEpoch)toast(opsError(e))}finally{if(epoch===opsEpoch)opsBusy=false}}
 
-const managementViews={'um-checklist':()=>opsScreen('um-checklist'),'technical-evaluation':()=>opsScreen('technical-evaluation'),'tournament-report':()=>opsScreen('tournament-report'),'training-library':trainingScreen,'account-admin':()=>renderAccountAdmin(),'technical-page':()=>renderTechPage(),dashboard:mgDashboard,master:()=>{if(masterTab==='officials'){masterTab='tournaments';editMasterId=''}renderMaster()},'official-master':()=>{if(masterTab!=='officials'){masterTab='officials';editMasterId=''}renderMaster()},appointments:renderAppointments,'match-picker':renderMatchPicker,'tournament-review':renderTournamentReview,'tournament-goals':renderTournamentGoals,approval:renderApproval,analytics:renderAnalytics,promotion:renderPromotion,mypage:renderMyPage};
+let docsEpoch=0;
+async function docsRequest(path,method='GET',body,contentType='application/json'){
+ await validSession();const headers={apikey:CLOUD_KEY,Authorization:'Bearer '+cloudSession.access_token};if(body!==undefined)headers['Content-Type']=contentType;
+ const r=await fetch(CLOUD_URL+path,{method,headers,body,cache:'no-store'});if(!r.ok)throw Error((await r.text()).slice(0,300));return r;
+}
+const docsTable='/rest/v1/hockey_tournament_documents';
+const docsObject=p=>'/storage/v1/object/tournament-documents/'+p.split('/').map(encodeURIComponent).join('/');
+async function documentsScreen(){
+ const token=++docsEpoch,tid=currentTid,el=$('#tournament-documents'),t=tour(tid);if(!t){el.innerHTML='<div class="panel">対象大会がありません。</div>';return}
+ const edit=mode==='admin'||(t.ums||[]).includes(actor)||t.tdId===actor;
+ el.innerHTML='<div class="panel"><h2>大会配付資料</h2><p>'+esc(t.name)+'</p><p>読み込み中…</p></div>';
+ const active=()=>token===docsEpoch&&view==='tournament-documents'&&currentTid===tid;
+ try{const rows=await (await docsRequest(docsTable+'?tournament_id=eq.'+encodeURIComponent(tid)+'&order=created_at.desc')).json();if(!active())return;
+ el.innerHTML='<div class="panel"><h2>大会配付資料</h2><p>'+esc(t.name)+'</p></div>'+(edit?'<div class="panel"><h3>資料登録</h3><label>資料名<input id="doc-title" maxlength="200"></label><label>区分<select id="doc-category">'+['大会要項','競技規程','ブリーフィング資料','日程表','会場案内','その他'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>ファイル（10MB以下）<input id="doc-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp"></label><label>外部URL（HTTPS）<input id="doc-url" type="url" maxlength="2000"></label><label>補足説明<textarea id="doc-note" maxlength="2000"></textarea></label><button id="doc-add" class="primary">登録</button></div>':'')+'<div class="panel"><h3>登録資料</h3>'+rows.map((r,i)=>'<div class="listrow"><h3>'+esc(r.title)+'</h3><small>'+esc(r.category+' ／ '+r.created_at.slice(0,10))+'</small><p style="white-space:pre-wrap">'+esc(r.note||'')+'</p>'+(r.object_path?'<button data-doc-download="'+i+'">ファイルを開く・保存</button> ':'')+(r.external_url&&/^https:\/\//i.test(r.external_url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(r.external_url)+'">外部資料を開く</a> ':'')+(edit?'<button data-doc-edit="'+i+'">編集</button> <button data-doc-delete="'+i+'">削除</button>':'')+'</div>').join('')+(rows.length?'':'<p>登録資料はありません。</p>')+'</div>';
+ const run=async(fn)=>{if(opsBusy)return;opsBusy=true;try{await fn();if(active())await documentsScreen()}catch(e){toast(String(e.message||e))}finally{opsBusy=false}};
+ if(edit)$('#doc-add').onclick=()=>run(async()=>{const title=$('#doc-title').value.trim(),category=$('#doc-category').value,note=$('#doc-note').value.trim(),url=$('#doc-url').value.trim(),f=$('#doc-file').files[0];if(!title||(!f&&!url)||url&&!/^https:\/\//i.test(url))throw Error('資料名とファイル又はHTTPS URLを入力してください');if(f&&(f.size>10485760||! /\.(pdf|docx?|xlsx?|pptx?|png|jpe?g|webp)$/i.test(f.name)))throw Error('ファイル形式又は容量を確認してください');const id=crypto.randomUUID(),path=f?tid+'/'+id+'/'+f.name.replace(/[^a-zA-Z0-9.]/g,'_'):null;await docsRequest(docsTable,'POST',JSON.stringify({id,tournament_id:tid,title,category,note,external_url:url||null,object_path:path,file_name:f?.name||null}));if(f)try{await docsRequest(docsObject(path),'POST',f,f.type||'application/octet-stream')}catch(e){await docsRequest(docsTable+'?id=eq.'+id,'DELETE');throw e}toast('登録しました')});
+ $$('[data-doc-download]').forEach(b=>b.onclick=async()=>{try{const r=rows[+b.dataset.docDownload],res=await docsRequest(docsObject(r.object_path).replace('/object/','/object/authenticated/')),blob=await res.blob();if(!active())return;const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=r.file_name||'document';a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}catch(e){toast(e.message)}});
+ $$('[data-doc-edit]').forEach(b=>b.onclick=()=>run(async()=>{const r=rows[+b.dataset.docEdit],title=prompt('資料名',r.title);if(title===null||!title.trim())return;const note=prompt('補足説明',r.note||'');if(note===null)return;const category=prompt('資料区分（大会要項、競技規程、ブリーフィング資料、日程表、会場案内、その他）',r.category);if(category===null)return;const url=prompt('外部URL（HTTPS）',r.external_url||'');if(url===null)return;await docsRequest(docsTable+'?id=eq.'+r.id,'PATCH',JSON.stringify({title:title.trim(),note,category,external_url:url.trim()||null}));}));
+ $$('[data-doc-delete]').forEach(b=>b.onclick=()=>run(async()=>{const r=rows[+b.dataset.docDelete];if(!confirm('資料を削除しますか？'))return;if(r.object_path)await docsRequest('/storage/v1/object/tournament-documents','DELETE',JSON.stringify({prefixes:[r.object_path]}));await docsRequest(docsTable+'?id=eq.'+r.id,'DELETE');}));
+ }catch(e){if(active())el.innerHTML='<div class="panel">資料を取得できません。Ver.3.63のSQLと権限を確認してください。<p>'+esc(e.message)+'</p></div>'}
+}
+
+const managementViews={'tournament-documents':documentsScreen,'um-checklist':()=>opsScreen('um-checklist'),'technical-evaluation':()=>opsScreen('technical-evaluation'),'tournament-report':()=>opsScreen('tournament-report'),'training-library':trainingScreen,'account-admin':()=>renderAccountAdmin(),'technical-page':()=>renderTechPage(),dashboard:mgDashboard,master:()=>{if(masterTab==='officials'){masterTab='tournaments';editMasterId=''}renderMaster()},'official-master':()=>{if(masterTab!=='officials'){masterTab='officials';editMasterId=''}renderMaster()},appointments:renderAppointments,'match-picker':renderMatchPicker,'tournament-review':renderTournamentReview,'tournament-goals':renderTournamentGoals,approval:renderApproval,analytics:renderAnalytics,promotion:renderPromotion,mypage:renderMyPage};
 window.renderManagement=v=>{if(v==='dashboard'&&mode==='umpire'){show('mypage');return}if(managementViews[v])managementViews[v]();else if(v==='live')activeBanner();if(v==='history')$('#mg-backup-panel').hidden=mode!=='admin'};
 // Complete backup includes management tables, preserving original v1 game backup import.
 const fullBackupButton=document.createElement('button');fullBackupButton.textContent='全システムJSON出力';fullBackupButton.id='management-backup';fullBackupButton.onclick=async()=>{if(mode!=='admin')return;const epoch=opsEpoch;try{const operations=await rpc('hockey_ops_admin_export',{requested_role:mode});if(epoch!==opsEpoch||mode!=='admin')return;download('officials-management-'+dateStamp()+'.json',JSON.stringify({format:2,state,operations},null,2),'application/json')}catch(e){toast('全システムバックアップを作成できません：'+opsError(e))}};
