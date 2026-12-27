@@ -48,7 +48,7 @@ function um360Error(e){
  const s=String(e?.message||e);
  const errors={UM360_INVALID:'入力内容・大会の日程を確認してください。',UM360_FORBIDDEN:'この操作の権限がありません。',UM360_CLOSED:'年度の回答受付は終了しています。',UM360_EXISTS:'既に登録・公開されています。',UM360_NO_ROSTER:'対象UMと参加アンパイアを大会マスタに登録してください（自己評価は対象外）。',UM360_DUPLICATE:'この大会・UMに対する回答はすでに提出済みです。',UM360_YEAR_OPEN:'年度終了（翌年度4月1日）以降に締め切ってください。',UM360_NOT_CLOSED:'年度の回答受付を終了してください。',UM360_TOO_FEW:'異なる回答者が5名未満、または集計件数が一致しないため公開できません。'};
  for(const [k,v] of Object.entries(errors))if(s.includes(k))return v;
- return s.includes('PGRST202')||s.includes('hockey_360_')?'Ver.3.68のSupabase更新SQLを実行してください。':s;
+ return s.includes('PGRST202')||s.includes('hockey_360_')?'Ver.3.70のSupabase更新SQLを実行してください。':s;
 }
 async function um360Badge(){
  const nav=$('[data-view="um360"]'),epoch=um360Epoch,role=mode;

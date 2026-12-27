@@ -349,3 +349,5 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 .um360-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .um360-comment{border-left:3px solid var(--line);padding-left:10px}
 #um360 progress{width:100%;margin:8px 0}
+
+.manual-admin-form{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:16px}.manual-list h3{overflow-wrap:anywhere}.manual-note{white-space:pre-wrap;overflow-wrap:anywhere}

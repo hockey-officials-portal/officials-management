@@ -41,12 +41,12 @@ function officialBlock(p){
  return blocks.includes(old)?old:'';
 }
 const toOptions=a=>a.map(id=>({id,name:id}));
-const officialRoles=['UMP','UM','TO','JG','PM','TD'];
+const officialRoles=['UMP','UM','TO','JG','TD'];
 const roleLabel=type=>type==='UMP'?'アンパイア（UMP）':type;
 function officialTypes(p){if(!p)return [];return Array.isArray(p.types)?officialRoles.filter(type=>p.types.includes(type)):officialRoles.includes(p.type)?[p.type]:[]}
 const hasRole=(p,type)=>officialTypes(p).includes(type);
 function roleGrade(p,type){if(!hasRole(p,type))return '';return String(p.grades?.[type]??(p.type===type?p.grade:'')??'')}
-const gradeValues=type=>({UMP:['A','B','C','D'],UM:['UM','A','B'],TO:techGrades,JG:techGrades,PM:['T1','T2','T3'],TD:['T1','T2','T3']}[type]||[]);
+const gradeValues=type=>({UMP:['A','B','C','D'],UM:['UM','A','B'],TO:techGrades,JG:techGrades,TD:['T1','T2','T3']}[type]||[]);
 const gradeText=(type,grade)=>!grade?'資格未登録':/^[A-D]$/.test(grade)?grade+'級':grade;
 const gradeOptions=type=>gradeValues(type).map(id=>({id,name:gradeText(type,id)}));
 function officialRoleSummary(p){return officialTypes(p).map(type=>type+' '+gradeText(type,roleGrade(p,type))).join(' ／ ')||'区分未登録'}
@@ -54,18 +54,14 @@ function roleFields(record){
  const types=record.id?officialTypes(record):['UMP'];
  return '<fieldset class="master-fieldset"><legend>競技役員区分・資格（複数選択可）</legend><div class="subgrid">'+officialRoles.map(type=>'<div class="official-role-item"><label class="relation-item"><input type="checkbox" id="mt-role-'+type+'" '+(types.includes(type)?'checked':'')+'> '+roleLabel(type)+'</label>'+selectField('mt-grade-'+type,'資格',gradeOptions(type),roleGrade(record,type),'選択')+'</div>').join('')+'</div></fieldset>';
 }
-const maxPM=4;
-function tournamentPMs(record){return Array.isArray(record?.pmIds)?[...new Set(record.pmIds.filter(id=>typeof id==='string'&&id))]:(record?.pmId?[record.pmId]:[])}
+function tournamentPMs(record){return [...new Set(tournamentCourtPMs(record).map(x=>x.pmId))]}
 function tournamentCourtPMs(t){return Array.isArray(t?.courtPMs)?t.courtPMs.filter(x=>x&&typeof x.date==='string'&&typeof x.venue==='string'&&typeof x.pmId==='string'&&x.pmId):[]}
 function courtPMId(t,date,venue){return tournamentCourtPMs(t).find(x=>x.date===date&&x.venue===venue)?.pmId||''}
 function gamePM(g){return courtPMId(tour(g.tid),g.date,g.venue||'')}
 function gamePMName(g){const id=gamePM(g);return id?apptName(id):'未設定'}
-function tournamentMasterPeople(){return [...db().officials,...(mode==='um'?(db().officialCandidates||[]).filter(p=>!db().officials.some(x=>x.id===p.id)):[])];}
+function tournamentMasterPeople(){return [...db().officials,...(scopedMaster()?(db().officialCandidates||[]).filter(p=>!db().officials.some(x=>x.id===p.id)):[])];}
 function tournamentMasterPerson(id){return tournamentMasterPeople().find(p=>p.id===id)}
-function tournamentStaffCandidates(record,type){const saved=type==='PM'?tournamentPMs(record):[record?.tdId];return tournamentMasterPeople().filter(p=>(p.active&&hasRole(p,type))||saved.includes(p.id))}
-function selectedPMs(){return Array.from({length:maxPM},(_,i)=>fieldValue('mt-pm-'+(i+1))).filter(Boolean)}
-function validatePMs(ids,old){if(ids.length>maxPM||new Set(ids).size!==ids.length)return 'PMは重複なしで最大4名まで選択してください';if(ids.some(id=>!tournamentPMs(old).includes(id)&&(!tournamentMasterPerson(id)?.active||!hasRole(tournamentMasterPerson(id),'PM'))))return 'PM区分を持つ活動中の競技役員を選択してください';return ''}
-
+function tournamentStaffCandidates(record,type){const saved=[record?.tdId];return tournamentMasterPeople().filter(p=>(p.active&&hasRole(p,type))||saved.includes(p.id))}
 const normalizeVenues=value=>[...new Set(String(value||'').split(/\r?\n/).map(v=>v.trim()).filter(Boolean))];
 // Keep the general tournament category separate from the game-specific event kind.
 function legacyKinds(t){
@@ -163,7 +159,8 @@ function gameTeamIds(tid){return [...new Set(db().games.filter(g=>g.tid===tid).f
 function explicitTeamIds(t){return Array.isArray(t?.teamIds)?[...new Set(t.teamIds.filter(id=>typeof id==='string'&&id))]:[]}
 function tournamentTeamIds(tid){return [...new Set([...explicitTeamIds(tour(tid)),...gameTeamIds(tid)])]}
 function umTeamRows(tid=currentTid){if(!tour(tid))return [];const ids=new Set(tournamentTeamIds(tid));return db().teams.filter(t=>ids.has(t.id))}
-function canEditUmTeam(tid,id){return mode==='um'&&umTeamRows(tid).some(t=>t.id===id)}
+function scopedMaster(){return mode==='um'||mode==='official'&&isTdTournament(tour(currentTid))}
+function canEditUmTeam(tid,id){return scopedMaster()&&umTeamRows(tid).some(t=>t.id===id)}
 function rosterTeamEligible(t,tournament){return !!tournament&&isTeamEligible(t,tournament,teamGender(t))}
 function tournamentTeamRosterHtml(record,selected=explicitTeamIds(record),category=record.category,kinds=eventKinds(record)){
  const used=new Set(gameTeamIds(record.id)),prior=new Set(explicitTeamIds(record)),wanted=new Set(selected);
@@ -196,18 +193,19 @@ const gameTitle=g=>'Game '+g.number+'　'+tname(g.teamA)+' vs '+tname(g.teamB);
 function mgSave(){persist(false)}
 function mgNotice(s){if(/保存しました|登録しました|公開しました|提出しました|承認しました|差戻ししました/.test(s)&&window.cloudPending?.())toast('送信待ちです。画面上部で保存完了を確認してください');else toast(s)}
 let directorAccess=false;
-const roleViews={guest:[],admin:['dashboard','master','official-master','account-admin','um-checklist','technical-evaluation','tournament-report','training-library','appointments','match-picker','live','review','history','tournament-review','analytics','promotion','approval','mypage'],um:['dashboard','master','um-checklist','tournament-report','training-library','appointments','match-picker','live','review','history','tournament-review','analytics'],official:['technical-page','technical-evaluation','tournament-report','training-library','appointments'],chief:['dashboard','approval','analytics','promotion','um-checklist','tournament-report','training-library'],umpire:['tournament-goals','mypage','training-library']};
+const roleViews={guest:[],admin:['dashboard','master','official-master','account-admin','um-checklist','technical-evaluation','tournament-report','training-library','appointments','match-picker','live','review','history','tournament-review','analytics','promotion','approval','mypage'],um:['dashboard','master','um-checklist','tournament-report','training-library','appointments','match-picker','live','review','history','tournament-review','analytics'],official:['master','technical-page','technical-evaluation','tournament-report','training-library','appointments'],chief:['dashboard','approval','analytics','promotion','tournament-report','training-library'],umpire:['tournament-goals','mypage','training-library']};
 for(const r of ['admin','um','official','umpire'])roleViews[r].push('tournament-documents');
 for(const r of ['admin','chief','um','umpire'])roleViews[r].push('um360');
+for(const r of ['um','chief','official'])roleViews[r].push('mypage');
 
 window.visibleMatch=m=>!!m?.appointmentId&&(mode==='admin'||mode==='um'&&game(m.appointmentId)?.slots.um===actor);
 const feedbackLocked=m=>['submitted','approved','published'].includes(m?.approval);
 const isAssignedForFeedback=g=>!!g&&(mode==='admin'||mode==='um'&&g.slots?.um===actor);
 const canEditFeedback=g=>isAssignedForFeedback(g)&&g.status==='published'&&!!g.slots?.um&&!!g.slots?.ump1&&!!g.slots?.ump2&&!feedbackLocked(getLinked(g));
-window.allowView=v=>roleViews[mode].includes(v)&&(mode!=='official'||v!=='appointments'||isTdTournament(tour(currentTid)))&&(mode!=='um'||db().tournaments.length>0||v==='dashboard'||v==='training-library'||v==='tournament-report'||v==='um360'||directorAccess&&['technical-evaluation','tournament-report'].includes(v))&&(!['live','review'].includes(v)||window.visibleMatch(match())&&game(match()?.appointmentId)?.tid===currentTid&&canEditFeedback(game(match()?.appointmentId)));
+window.allowView=v=>roleViews[mode].includes(v)&&(mode!=='official'||!['appointments','master'].includes(v)||isTdTournament(tour(currentTid)))&&(mode!=='um'||db().tournaments.length>0||v==='dashboard'||v==='training-library'||v==='tournament-report'||v==='um360'||v==='mypage'||directorAccess&&['technical-evaluation','tournament-report'].includes(v))&&(!['live','review'].includes(v)||window.visibleMatch(match())&&game(match()?.appointmentId)?.tid===currentTid&&canEditFeedback(game(match()?.appointmentId)));
 window.selectMatchTournament=m=>{const g=game(m?.appointmentId);if(g){currentTid=g.tid;setWorkDate(g.tid,g.date,g.venue||'');$('#current-tournament').value=g.tid}};
 function setRole(){mgNotice('権限はログインアカウントにより決まります')}
-function refreshPortal(){$('#demo-role').value=mode;$('#demo-person-wrap').hidden=true;$('#demo-person').innerHTML=opt(db().officials.filter(x=>x.active&&hasRole(x,mode==='umpire'?'UMP':'UM')),actor);if(!tour(currentTid))currentTid=db().tournaments[0]?.id;$('#current-tournament').innerHTML=opt(db().tournaments,currentTid,db().tournaments.length?'':'対象大会なし');$('#current-tournament').disabled=!db().tournaments.length;$$('[data-view]').forEach(x=>x.hidden=!roleViews[mode].includes(x.dataset.view)||(mode==='official'&&x.dataset.view==='appointments'&&!isTdTournament(tour(currentTid)))||(mode==='um'&&!db().tournaments.length&&!['dashboard','training-library','tournament-report','um360'].includes(x.dataset.view)&&!(directorAccess&&['technical-evaluation','tournament-report'].includes(x.dataset.view))))}
+function refreshPortal(){$('#demo-role').value=mode;$('#demo-person-wrap').hidden=true;$('#demo-person').innerHTML=opt(db().officials.filter(x=>x.active&&hasRole(x,mode==='umpire'?'UMP':'UM')),actor);if(!tour(currentTid))currentTid=db().tournaments[0]?.id;$('#current-tournament').innerHTML=opt(db().tournaments,currentTid,db().tournaments.length?'':'対象大会なし');$('#current-tournament').disabled=!db().tournaments.length;$$('[data-view]').forEach(x=>x.hidden=!roleViews[mode].includes(x.dataset.view)||(mode==='official'&&['appointments','master'].includes(x.dataset.view)&&!isTdTournament(tour(currentTid)))||(mode==='um'&&!db().tournaments.length&&!['dashboard','training-library','tournament-report','um360','mypage'].includes(x.dataset.view)&&!(directorAccess&&['technical-evaluation','tournament-report'].includes(x.dataset.view))))}
 $('#demo-role').onchange=e=>setRole(e.target.value);
 $('#demo-person').onchange=()=>{};
 $('#current-tournament').onchange=e=>{currentTid=e.target.value;opsSelected={};setWorkDate(currentTid,'');resetAppointmentDraft();editMasterId='';if(mode==='official'){refreshPortal();show(window.allowView(view)?view:'technical-page');return}show(['live','review'].includes(view)&&roleViews[mode].includes('match-picker')?'match-picker':roleViews[mode].includes(view)?view:'dashboard')};
@@ -385,7 +383,7 @@ function relationshipFields(record){
 }
 function masterRowDetail(r){
  if(masterTab==='officials')return '<div class="muted">JHA-ID：'+esc(r.jhaId||'未登録')+'</div><div class="muted">所属：'+esc([r.prefecture,officialBlock(r)].filter(Boolean).join(' ／ ')||'未登録')+'</div><div class="muted">システム役員ID：'+esc(r.id)+'</div>'+esc(officialRoleSummary(r)+' / '+(r.active?'活動中':'非アクティブ'))+'<div class="muted">関係チーム：'+esc((r.relatedTeams||[]).map(tname).join('、')||'なし')+'</div>';
- if(masterTab==='tournaments')return esc(r.start+' ～ '+r.end+' / '+r.category)+'<div class="muted">会場：'+esc((r.venues||[]).join('、')||'未登録')+'</div><div class="muted">種別：'+esc(eventKinds(r).join('、')||'未登録')+'</div><div class="muted">PM：'+esc(tournamentPMs(r).map(oname).join('、')||'未設定')+' ／ TD：'+esc(oname(r.tdId))+'</div><div class="muted">'+memberGroups.map(([k,l])=>esc(l)+' '+(r[k]||[]).length+'人').join(' ／ ')+'</div>';
+ if(masterTab==='tournaments')return esc(r.start+' ～ '+r.end+' / '+r.category)+'<div class="muted">会場：'+esc((r.venues||[]).join('、')||'未登録')+'</div><div class="muted">種別：'+esc(eventKinds(r).join('、')||'未登録')+'</div><div class="muted">コート責任者PM（配置済）：'+esc(tournamentPMs(r).map(oname).join('、')||'未設定')+' ／ TD：'+esc(oname(r.tdId))+'</div><div class="muted">'+memberGroups.map(([k,l])=>esc(l)+' '+(r[k]||[]).length+'人').join(' ／ ')+'</div>';
  if(masterTab==='games')return esc([r.date+' '+r.time,gameKind(r)||'種別未設定',r.stage].join(' / '))+'<div class="muted">会場：'+esc(r.venue||'未設定')+'</div>';
  if(masterTab==='teams')return '<div class="muted">カテゴリ：'+esc(teamCategories(r).join('、')||'未設定（要登録）')+(legacyTeamCategory(r)?' ／ 旧カテゴリ：全日本・HJL（要再設定）':'')+'</div>'+[0,1].map(i=>'<div class="muted"><strong>第'+(i+1)+'セット</strong>　'+uniformParts.map(([k,l])=>esc(l+'：'+(r.uniforms?.[i]?.[k]||'未入力'))).join('　')+'</div>').join('');
  return '';
@@ -438,7 +436,7 @@ const deletableMasterKinds=['tournaments','teams','officials','games'];
 function canDeleteMaster(kind,id,role=mode){
  if(!deletableMasterKinds.includes(kind))return false;
  if(role==='admin')return true;
- if(role!=='um'||kind!=='games')return false;
+ if(!['um','official'].includes(role)||role==='official'&&!isTdTournament(tour(currentTid))||kind!=='games')return false;
  const g=game(id);
  return !!g&&!!currentTid&&g.tid===currentTid&&!!tour(g.tid);
 }
@@ -475,19 +473,19 @@ async function requestMasterDelete(kind,id){
  return window.cloudDeleteMaster?.(kind,id);
 }
 function renderMaster(){
- if(mode==='um'){
+ if(scopedMaster()){
   if(!['tournaments','teams','games'].includes(masterTab))masterTab='tournaments';
   if(masterTab==='tournaments')editMasterId=currentTid||'';
  }
- const rows=masterTab==='games'?gamesFor():masterTab==='tournaments'&&mode==='um'?db().tournaments.filter(t=>t.id===currentTid):masterTab==='teams'&&mode==='um'?umTeamRows():db()[masterTab],record=rows.find(x=>x.id===editMasterId)||{},f=[];let extra='';
+ const rows=masterTab==='games'?gamesFor():masterTab==='tournaments'&&scopedMaster()?db().tournaments.filter(t=>t.id===currentTid):masterTab==='teams'&&scopedMaster()?umTeamRows():db()[masterTab],record=rows.find(x=>x.id===editMasterId)||{},f=[];let extra='';
  const locked=masterTab==='games'&&record.id&&(gameHasFeedback(record)||record.status==='published');
  if(masterTab==='tournaments'){
   f.push(inputField('mt-name','大会名',record.name),inputField('mt-year','年度',record.year||'2026','number'),selectField('mt-cat','カテゴリ',toOptions(tournamentCategories),record.category,record.category&&!tournamentCategories.includes(record.category)?'選択してください（旧カテゴリ：'+record.category+'）':'選択してください'),inputField('mt-start','開始日',record.start,'date'),inputField('mt-end','終了日',record.end,'date'),selectField('mt-grade','最低UMP資格',Object.keys(rank).map(id=>({id,name:id+'級'})),record.minGrade||'B'));
-  for(let i=0;i<maxPM;i++)f.push(selectField('mt-pm-'+(i+1),'PM '+(i+1)+'（任意・最大4名）',tournamentStaffCandidates(record,'PM'),tournamentPMs(record)[i],'未設定'));
+  if(mode==='official')f.push('<p class="muted">TDの担当者変更は管理者に依頼してください。</p>');
   f.push(selectField('mt-tdId','TD（競技役員マスター）',tournamentStaffCandidates(record,'TD'),record.tdId,'未設定'));
-  extra='<label class="venue-field">会場（複数登録可・1行に1会場）<textarea id="mt-venues" rows="3" placeholder="第1会場&#10;第2会場">'+esc((record.venues||[]).join('\n'))+'</textarea></label>'+tournamentKindFields(record)+'<fieldset class="master-fieldset"><legend>参加チーム（複数選択可）</legend><p class="muted">試合登録前のチームを選択できます。試合に登録済みのチームは自動的に参加チームとなります。</p><div class="relation-grid" id="mt-team-roster">'+tournamentTeamRosterHtml(record)+'</div></fieldset>'+(mode==='um'?'<p class="muted">担当大会の参加役員・PM・TDも編集できます。担当UMを追加すると、そのUMも大会の管理権限を持ちます。</p>':'')+(memberGroups.map(([key,label,type])=>'<fieldset class="master-fieldset"><legend>'+label+'</legend><div class="relation-grid">'+tournamentMasterPeople().filter(p=>hasRole(p,type)&&(p.active||(record[key]||[]).includes(p.id))).map(p=>'<label class="relation-item"><input type="checkbox" data-member="'+key+'" value="'+esc(p.id)+'" '+((record[key]||[]).includes(p.id)?'checked':'')+'> '+esc(personLabel(p)+(p.active?'':'（非アクティブ）'))+'</label>').join('')+'</div></fieldset>').join(''));
+  extra='<label class="venue-field">会場（複数登録可・1行に1会場）<textarea id="mt-venues" rows="3" placeholder="第1会場&#10;第2会場">'+esc((record.venues||[]).join('\n'))+'</textarea></label>'+tournamentKindFields(record)+'<fieldset class="master-fieldset"><legend>参加チーム（複数選択可）</legend><p class="muted">試合登録前のチームを選択できます。試合に登録済みのチームは自動的に参加チームとなります。</p><div class="relation-grid" id="mt-team-roster">'+tournamentTeamRosterHtml(record)+'</div></fieldset>'+(scopedMaster()?'<p class="muted">担当大会の参加役員・大会情報を編集できます。PMはアポイントでTOから選出します。担当UMを追加すると、そのUMも大会の管理権限を持ちます。</p>':'')+(memberGroups.map(([key,label,type])=>'<fieldset class="master-fieldset"><legend>'+label+'</legend><div class="relation-grid">'+tournamentMasterPeople().filter(p=>hasRole(p,type)&&(p.active||(record[key]||[]).includes(p.id))).map(p=>'<label class="relation-item"><input type="checkbox" data-member="'+key+'" value="'+esc(p.id)+'" '+((record[key]||[]).includes(p.id)?'checked':'')+'> '+esc(personLabel(p)+(p.active?'':'（非アクティブ）'))+'</label>').join('')+'</div></fieldset>').join(''));
  }
- if(masterTab==='teams'){f.push(inputField('mt-name','チーム名（アポシート印刷用）',record.name),selectField('mt-team-gender','チーム区分',toOptions(teamGenders),teamGender(record),record.gender&&!teamGender(record)?'選択してください（旧区分：'+record.gender+'）':'選択してください'));extra='<p class="muted">チーム名は男女共通で登録できます。選択画面では「チーム名（区分）」、アポシート印刷ではチーム名のみ表示します。</p>'+(mode==='um'?'<p class="notice">対象大会：'+esc(tourname(currentTid))+'。参加チームのみ表示します。新規登録は対象大会の参加チームに追加されます。チーム情報の変更は他大会にも反映されます。</p>':'')+teamCategoryFields(record)+uniformFields(record)}
+ if(masterTab==='teams'){f.push(inputField('mt-name','チーム名（アポシート印刷用）',record.name),selectField('mt-team-gender','チーム区分',toOptions(teamGenders),teamGender(record),record.gender&&!teamGender(record)?'選択してください（旧区分：'+record.gender+'）':'選択してください'));extra='<p class="muted">チーム名は男女共通で登録できます。選択画面では「チーム名（区分）」、アポシート印刷ではチーム名のみ表示します。</p>'+(scopedMaster()?'<p class="notice">対象大会：'+esc(tourname(currentTid))+'。参加チームのみ表示します。新規登録は対象大会の参加チームに追加されます。チーム情報の変更は他大会にも反映されます。</p>':'')+teamCategoryFields(record)+uniformFields(record)}
  if(masterTab==='officials'){
   f.push(inputField('mt-name','氏名',record.name),inputField('mt-kana','ふりがな',record.kana),inputField('mt-contactEmail','連絡用メール（管理者専用）',record.contactEmail,'email'),'<label>JHA-ID<input id="mt-jhaId" type="text" value="'+esc(record.jhaId||'')+'" aria-describedby="mt-jha-warning" autocomplete="off"><span id="mt-jha-warning" class="jha-warning" role="alert" hidden></span></label>',selectField('mt-prefecture','所属都道府県',toOptions(prefectures),record.prefecture,'未設定'),selectField('mt-block','所属ブロック（都道府県から自動設定）',toOptions(blocks),officialBlock(record),'未設定'),inputField('mt-unavail','活動不可日（YYYY-MM-DD、複数はカンマ）',record.unavailable),selectField('mt-active','登録状態',[{id:'yes',name:'活動中'},{id:'no',name:'非アクティブ'}],record.active===false?'no':'yes'));
   extra=roleFields(record)+relationshipFields(record);
@@ -502,7 +500,7 @@ function renderMaster(){
  }
  const standalone=masterTab==='officials';
  $(standalone?'#master':'#official-master').innerHTML='';
- $(standalone?'#official-master':'#master').innerHTML='<div class="panel"><h2>'+(standalone?'競技役員マスター':'大会・チーム・試合マスター')+'</h2>'+(standalone?'<p class="muted">全大会共通の役員情報です。大会マスターで参加役員を選択します。</p>':'<div class="chips">'+Object.keys(masterNames).filter(k=>k!=='officials'&&(mode!=='um'||['tournaments','teams','games'].includes(k))).map(k=>'<button data-mastertab="'+k+'" class="'+(k===masterTab?'active':'')+'">'+masterNames[k]+'</button>').join('')+'</div>')+'<h3>'+(editMasterId?'編集':'新規登録')+'：'+masterNames[masterTab]+'</h3><div class="subgrid">'+f.join('')+'</div>'+extra+'<div class="formactions">'+(mode==='um'&&masterTab==='tournaments'?'':'<button id="master-clear">新規</button>')+'<button id="master-save" class="primary">保存</button></div></div><div class="panel"><h2>登録済み'+masterNames[masterTab]+'</h2><p class="muted">'+(mode==='um'?(masterTab==='teams'?'対象大会の参加チームのみ編集できます。既存チームの追加は大会マスターから行ってください。削除は管理者に依頼してください。':(masterTab==='games'?'担当大会の仮登録・アポイント未割当・評価未作成の試合のみ削除できます。':'担当大会のみ編集できます。大会の削除は管理者に依頼してください。')):'未使用のデータのみ削除できます。関連するデータがある場合は削除できません。')+'</p>'+masterListHtml(rows)+'</div>';
+ $(standalone?'#official-master':'#master').innerHTML='<div class="panel"><h2>'+(standalone?'競技役員マスター':'大会・チーム・試合マスター')+'</h2>'+(standalone?'<p class="muted">全大会共通の役員情報です。大会マスターで参加役員を選択します。</p>':'<div class="chips">'+Object.keys(masterNames).filter(k=>k!=='officials'&&(!scopedMaster()||['tournaments','teams','games'].includes(k))).map(k=>'<button data-mastertab="'+k+'" class="'+(k===masterTab?'active':'')+'">'+masterNames[k]+'</button>').join('')+'</div>')+'<h3>'+(editMasterId?'編集':'新規登録')+'：'+masterNames[masterTab]+'</h3><div class="subgrid">'+f.join('')+'</div>'+extra+'<div class="formactions">'+(scopedMaster()&&masterTab==='tournaments'?'':'<button id="master-clear">新規</button>')+'<button id="master-save" class="primary">保存</button></div></div><div class="panel"><h2>登録済み'+masterNames[masterTab]+'</h2><p class="muted">'+(scopedMaster()?(masterTab==='teams'?'対象大会の参加チームのみ編集できます。既存チームの追加は大会マスターから行ってください。削除は管理者に依頼してください。':(masterTab==='games'?'担当大会の仮登録・アポイント未割当・評価未作成の試合のみ削除できます。':'担当大会のみ編集できます。大会の削除は管理者に依頼してください。')):'未使用のデータのみ削除できます。関連するデータがある場合は削除できません。')+'</p>'+masterListHtml(rows)+'</div>';
  if(masterTab==='officials'){
   const pref=$('#mt-prefecture'),block=$('#mt-block');
   block.disabled=true;
@@ -516,44 +514,44 @@ function renderMaster(){
   const cb=$('#mt-role-'+type);
   {const grade=$('#mt-grade-'+type);const sync=()=>{grade.disabled=!cb.checked};cb.onchange=sync;sync()}
  }
- if(masterTab==='tournaments')bindTournamentTeamRoster(record);
+ if(masterTab==='tournaments'){bindTournamentTeamRoster(record);if(mode==='official')$('#mt-tdId').disabled=true;}
  if(masterTab==='games')bindGameTeamFields(record,locked);
  if(locked)for(const id of ['number','date','time','duration','teamA','teamB','stage'])$('#mt-'+id).disabled=true;
  $$('[data-mastertab]').forEach(b=>b.onclick=()=>{masterTab=b.dataset.mastertab;editMasterId='';renderMaster()});bindMasterRows();if(masterTab==='teams')$('#team-list-category').onchange=e=>{teamListCategory=e.target.value;$('#team-list-results').innerHTML=teamListResults(rows);bindMasterRows()};if(standalone)$('#official-list-type').onchange=e=>{officialListType=e.target.value;$('#official-list-results').innerHTML=officialListResults(rows);bindMasterRows()};if($('#master-clear'))$('#master-clear').onclick=()=>{editMasterId='';renderMaster()};$('#master-save').onclick=saveMaster;bindCommon();
 }
 async function saveMaster(){
  const old=db()[masterTab].find(x=>x.id===editMasterId),id=old?.id||uid();let r;
- if(mode==='um'&&(!tour(currentTid)||!['tournaments','teams','games'].includes(masterTab)||masterTab==='tournaments'&&old?.id!==currentTid||masterTab==='games'&&old&&old.tid!==currentTid))return mgNotice('担当大会のみ編集できます');
- if(mode!=='admin'&&mode!=='um')return mgNotice('編集権限がありません');
+ if(scopedMaster()&&(!tour(currentTid)||!['tournaments','teams','games'].includes(masterTab)||masterTab==='tournaments'&&old?.id!==currentTid||masterTab==='games'&&old&&old.tid!==currentTid))return mgNotice('担当大会のみ編集できます');
+ if(mode!=='admin'&&!scopedMaster())return mgNotice('編集権限がありません');
  if(masterTab==='tournaments'){
-  const pmIds=selectedPMs(),pmError=validatePMs(pmIds,old);if(pmError)return mgNotice(pmError);
-  if(tournamentCourtPMs(old).some(x=>!pmIds.includes(x.pmId)))return mgNotice('コートに配置済みのPMは先にアポイントで配置を解除してください。');
-  r={id,name:fieldValue('mt-name'),year:fieldValue('mt-year'),category:fieldValue('mt-cat'),start:fieldValue('mt-start'),end:fieldValue('mt-end'),minGrade:fieldValue('mt-grade'),venues:normalizeVenues($('#mt-venues').value),categories:selectedTournamentKinds(old),teamIds:$$('[data-tournament-team]:checked').filter(el=>!el.disabled).map(el=>el.value),pmIds,pmId:pmIds[0]||'',tdId:fieldValue('mt-tdId'),...Object.fromEntries(memberGroups.map(([key])=>[key,$$('[data-member='+key+']:checked').map(e=>e.value)]))};
+  const pmIds=old?.pmIds||[];
+  r={id,name:fieldValue('mt-name'),year:fieldValue('mt-year'),category:fieldValue('mt-cat'),start:fieldValue('mt-start'),end:fieldValue('mt-end'),minGrade:fieldValue('mt-grade'),venues:normalizeVenues($('#mt-venues').value),categories:selectedTournamentKinds(old),teamIds:$$('[data-tournament-team]:checked').filter(el=>!el.disabled).map(el=>el.value),pmIds,pmId:old?.pmId||'',tdId:mode==='official'?old.tdId:fieldValue('mt-tdId'),...Object.fromEntries(memberGroups.map(([key])=>[key,$$('[data-member='+key+']:checked').map(e=>e.value)]))};
   r.teamIds=[...new Set([...r.teamIds,...explicitTeamIds(old).filter(id=>gameTeamIds(r.id).includes(id))])];
   if(r.teamIds.some(id=>!explicitTeamIds(old).includes(id)&&!rosterTeamEligible(team(id),r)))return mgNotice('参加チームは大会カテゴリ・種別に一致するチームから選択してください');
+  if(tournamentCourtPMs(old).some(x=>!r.tos.includes(x.pmId)))return mgNotice('PM配置済みのTOは先にアポイントでPM配置を解除してください。');
   if(r.tdId&&r.tdId!==old?.tdId&&(!tournamentMasterPerson(r.tdId)?.active||!hasRole(tournamentMasterPerson(r.tdId),'TD')))return mgNotice('TD区分を持つ競技役員を選択してください');
   if(old&&db().games.some(g=>g.tid===id&&mgRoles.some(k=>g.slots[k]&&!r[memberKey(slotType(k))].includes(g.slots[k]))))return mgNotice('アポイント済みの役員は参加登録から外せません');
   if(!r.name||!r.year||!r.start||!r.end||r.start>r.end)return mgNotice('大会名・年度・日程を確認してください');
   if(!tournamentCategories.includes(r.category))return mgNotice('大会のカテゴリを選択してください');
   if(old&&db().games.some(g=>g.tid===id&&g.category&&!r.categories.includes(g.category)))return mgNotice('試合に選択済みの種別は削除できません。先に試合マスターで種別を変更してください。');
   if(old&&db().games.some(g=>g.tid===id&&g.venue&&!r.venues.includes(g.venue)))return mgNotice('試合に設定済みの会場は削除できません。先に試合の会場を変更してください。');
-  if(mode==='um'){
+  if(scopedMaster()){
    if(db().games.some(g=>g.tid===id&&(g.date<r.start||g.date>r.end)))return mgNotice('登録済み試合を含む大会期間を設定してください');
-   if((old.ums||[]).includes(actor)&&!r.ums.includes(actor))return mgNotice('自分自身の担当UM登録の解除は管理者へ依頼してください');
+   if(mode==='um'&&(old.ums||[]).includes(actor)&&!r.ums.includes(actor))return mgNotice('自分自身の担当UM登録の解除は管理者へ依頼してください');
    if(tournamentCourtPMs(old).some(x=>!r.venues.includes(x.venue)||x.date<r.start||x.date>r.end))return mgNotice('コートPM配置の日付・会場を先に変更してください');
    if([...db().tournamentGoals,...db().tournamentReports].some(x=>x.tid===id&&((old.participants||[]).includes(x.official)&&!r.participants.includes(x.official)||[x.um,...reportEvaluatorIds(x)].some(uid=>(old.ums||[]).includes(uid)&&!r.ums.includes(uid)))))return mgNotice('目標・課題または評価の登録済み役員は参加登録から外せません');
    if(r.ums.some(x=>!(old.ums||[]).includes(x))&&!confirm('追加するUMにも担当大会の管理権限が付与されます。保存しますか？'))return;
   }
  }
  if(masterTab==='teams'){
-  if(mode==='um'&&old&&!canEditUmTeam(currentTid,old.id))return mgNotice('対象大会の参加チームのみ編集できます');
-  if(mode==='um'&&editMasterId&&!old)return mgNotice('対象大会の参加チームを選択してください');
+  if(scopedMaster()&&old&&!canEditUmTeam(currentTid,old.id))return mgNotice('対象大会の参加チームのみ編集できます');
+  if(scopedMaster()&&editMasterId&&!old)return mgNotice('対象大会の参加チームを選択してください');
   r={id,name:fieldValue('mt-name'),gender:fieldValue('mt-team-gender'),categories:$$('[data-team-category]:checked').map(el=>el.value),uniforms:[0,1].map(i=>Object.fromEntries(uniformParts.map(([k])=>[k,fieldValue('mt-uniform-'+i+'-'+k)])))};
   if(!r.name)return mgNotice('チーム名を入力してください');
   if(!teamGenders.includes(r.gender))return mgNotice('チーム区分を選択してください');
   if(!r.categories.length)return mgNotice('大会カテゴリを1つ以上選択してください');
-  if(mode==='um'&&old&&(old.name!==r.name||teamGender(old)!==r.gender||legacyTeamCategory(old)||JSON.stringify(teamCategories(old))!==JSON.stringify(r.categories)||JSON.stringify(old.uniforms)!==JSON.stringify(r.uniforms))&&!confirm('チームマスターの変更は全大会に反映されます。保存しますか？'))return;
-  if(mode==='um'){if(!old&&!rosterTeamEligible(r,tour(currentTid)))return mgNotice('対象大会のカテゴリ・種別に該当するチームを登録してください');return window.cloudSaveUmTeam?.(currentTid,r,!!old);}
+  if(scopedMaster()&&old&&(old.name!==r.name||teamGender(old)!==r.gender||legacyTeamCategory(old)||JSON.stringify(teamCategories(old))!==JSON.stringify(r.categories)||JSON.stringify(old.uniforms)!==JSON.stringify(r.uniforms))&&!confirm('チームマスターの変更は全大会に反映されます。保存しますか？'))return;
+  if(scopedMaster()){if(!old&&!rosterTeamEligible(r,tour(currentTid)))return mgNotice('対象大会のカテゴリ・種別に該当するチームを登録してください');return window.cloudSaveUmTeam?.(currentTid,r,!!old);}
  }
  if(masterTab==='officials'){
   const prefecture=fieldValue('mt-prefecture'),types=officialRoles.filter(type=>$('#mt-role-'+type).checked),grades=Object.fromEntries(types.map(type=>[type,fieldValue('mt-grade-'+type)])),type=types.includes(old?.type)?old.type:types[0];
@@ -562,7 +560,7 @@ async function saveMaster(){
   if(checkJhaField()){$('#mt-jhaId').focus();return mgNotice('JHA-IDが重複しています。登録できません。')}
   if(!r.name||!types.length||types.some(type=>!gradeOptions(type).some(o=>o.id===grades[type])))return mgNotice('氏名・選択したすべての区分の資格を確認してください');
   const removed=officialTypes(old).filter(type=>!types.includes(type));
-  if(removed.some(type=>db().games.some(g=>mgRoles.some(k=>slotType(k)===type&&g.slots[k]===id))||db().tournaments.some(t=>memberGroups.some(([k,,rType])=>rType===type&&(t[k]||[]).includes(id))||(type==='PM'&&tournamentPMs(t).includes(id))||(type==='TD'&&t.tdId===id))))return mgNotice('大会参加登録済み・アポイント済みの役員区分は解除できません');
+  if(removed.some(type=>db().games.some(g=>mgRoles.some(k=>slotType(k)===type&&g.slots[k]===id))||db().tournaments.some(t=>memberGroups.some(([k,,rType])=>rType===type&&(t[k]||[]).includes(id))||(type==='TO'&&tournamentPMs(t).includes(id))||(type==='TD'&&t.tdId===id))))return mgNotice('大会参加登録済み・アポイント済みの役員区分は解除できません');
  }
  if(masterTab==='games'){
   if(!tour(currentTid))return mgNotice('大会を先に登録してください');const venues=tour(currentTid)?.venues||[],venue=fieldValue('mt-venue'),category=fieldValue('mt-game-category');
@@ -594,7 +592,7 @@ async function saveMaster(){
  if(masterTab==='games')r.uniformSelection=normalizeGameUniforms(r);
  if(old)Object.assign(old,r);else db()[masterTab].push(r);
  if(mode==='admin'&&masterTab==='tournaments'&&r.venues.length===1)for(const g of db().games.filter(g=>g.tid===id&&!g.venue))g.venue=r.venues[0];
- mgSave('マスター保存',masterNames[masterTab]);editMasterId='';refreshPortal();renderMaster();if(mode==='um'&&['tournaments','games'].includes(masterTab)&&window.cloudReloadRoster){await window.cloudReloadRoster(masterTab==='games'?'試合マスターを保存しました':'大会マスターを保存しました');return}mgNotice('登録しました');
+ mgSave('マスター保存',masterNames[masterTab]);editMasterId='';refreshPortal();renderMaster();if(scopedMaster()&&['tournaments','games'].includes(masterTab)&&window.cloudReloadRoster){await window.cloudReloadRoster(masterTab==='games'?'試合マスターを保存しました':'大会マスターを保存しました');return}mgNotice('登録しました');
 }
 const canEditAppointment=g=>!!g&&(mode==='admin'||mode==='um'&&!!tour(g.tid)||mode==='official'&&isTdTournament(tour(g.tid)));
 const gameHasFeedback=g=>!!g&&(!!g._hasFeedback||!!getLinked(g));
@@ -632,16 +630,16 @@ function courtPMGroups(t,list,date=null,venue=null){
 }
 function courtPMPanel(t,list,date=null,venue=null){
  if(!t)return '';
- const groups=courtPMGroups(t,list,date,venue),ids=tournamentPMs(t);
- if(!ids.length&&!tournamentCourtPMs(t).length)return '<div class="panel"><h2>PM配置（日付・コート別）</h2><p class="muted">PMの設置なし（任意）。配置・保存は不要です。</p></div>';
+ const groups=courtPMGroups(t,list,date,venue),ids=t.tos||[];
+ if(!ids.length&&!tournamentCourtPMs(t).length)return '<div class="panel"><h2>PM配置（日付・コート別）</h2><p class="muted">大会TOが未登録です。PMは任意のコート責任者です。</p></div>';
  const candidates=ids.map(official).filter(p=>p&&p.active);
  const rows=groups.map((g,i)=>{
   const saved=courtPMId(t,g.date,g.venue);
-  const opts=[...candidates.filter(p=>g.games.length||p.id===saved),...(!candidates.some(p=>p.id===saved)&&saved&&official(saved)?[official(saved)]:[])];
-  return '<div class="listrow"><div class="sectionhead"><strong>'+esc(apptDateLabel(g.date)+' ／ '+g.venue)+'</strong><small>'+esc(g.games.length?g.games.length+'試合':'試合なし・解除のみ')+'</small></div>'+selectField('court-pm-'+i,'担当PM（任意）',opts,saved,'未設定')+'</div>';
+  const opts=[...candidates.filter(p=>g.games.some(x=>x.slots?.to===p.id)||p.id===saved),...(!candidates.some(p=>p.id===saved)&&saved&&official(saved)?[official(saved)]:[])];
+  return '<div class="listrow"><div class="sectionhead"><strong>'+esc(apptDateLabel(g.date)+' ／ '+g.venue)+'</strong><small>'+esc(g.games.length?g.games.length+'試合':'試合なし・解除のみ')+'</small></div>'+selectField('court-pm-'+i,'コート責任者 PM（TOから選択・任意）',opts,saved,'未設定')+'</div>';
  }).join('');
- return '<div class="panel"><h2>PM配置（日付・コート別）</h2><p class="muted">大会マスターのPMから、必要に応じて各日・各コートに最大1名を配置します。同じ日の他コートとの重複はできません。</p>'+
- (!ids.length?'<p class="notice">PMを設置する場合のみ大会マスターで登録してください。</p>':'')+
+ return '<div class="panel"><h2>PM配置（日付・コート別）</h2><p class="muted">各日・各コートのアポイントに登録されたTOから、コート責任者（PM）を任意で1名選出します。同じ日の他コートとの重複はできません。</p>'+
+ (!ids.length?'<p class="notice">大会マスターでTOを登録してください。</p>':'')+
  (list.some(g=>!g.venue)?'<p class="notice">会場未設定の試合があります。試合マスターでコートを設定してください。</p>':'')+
  (rows||'<p class="muted">会場が設定された試合がありません。</p>')+
  (groups.length?'<div class="formactions"><button id="save-court-pms" class="primary">PM配置を保存</button></div>':'')+'</div>';
@@ -653,7 +651,7 @@ function validateCourtPMs(t,assignments,groups){
   if(courts.has(ck)||persons.has(pk))return '同じ日に同一PMを複数コートに配置できません。';
   courts.add(ck);persons.add(pk);
   const g=groups.find(x=>x.date===a.date&&x.venue===a.venue),saved=courtPMId(t,a.date,a.venue);
-  if(!tournamentPMs(t).includes(a.pmId)||(!g?.games.length&&saved!==a.pmId)||(!official(a.pmId)?.active&&saved!==a.pmId))return '大会の登録PMと試合・コートを確認してください。';
+  if(!(t.tos||[]).includes(a.pmId)||(!g?.games.some(x=>x.slots?.to===a.pmId)&&saved!==a.pmId)||(!official(a.pmId)?.active&&saved!==a.pmId))return '会場のアポイントに登録されたTOからPMを選択してください。';
  }
  return '';
 }
@@ -680,7 +678,7 @@ function renderAppointments(){
 function renderApptStats(g){const c=checks(g,draftSlots);$('#appt-warning').innerHTML='<div class="row wrap" style="margin:10px 0">'+(c.errors.length||c.warnings.length?[...c.errors.map(x=>badge(x,'err')),...c.warnings.map(x=>badge(x,'warn'))].join(''):badge('重複・警告なし','ok'))+'</div>';
  const list=scopedGames('tournament',g.tid),a=draftSlots.ump1,b=draftSlots.ump2, pair=a&&b&&a!==b?countPair(a,b,list,g.id):null;
  $('#appt-comparison').innerHTML='<div class="stats">'+stat('今大会のペア（今回含む）',pair===null?'—':(pair+1)+'回目')+stat('UMP 1 担当（今回含む）',a?list.filter(x=>x.id!==g.id&&onField(x,a)).length+1:'—')+stat('UMP 2 担当（今回含む）',b?list.filter(x=>x.id!==g.id&&onField(x,b)).length+1:'—')+'</div><div class="scrolltable"><table class="matrix"><tr><th>担当数（既公開→今回）</th><th>'+esc(tname(g.teamA))+'</th><th>'+esc(tname(g.teamB))+'</th><th>当日</th></tr>'+[a,b].filter(Boolean).map(id=>'<tr><th>'+esc(oname(id))+'</th>'+[g.teamA,g.teamB].map(tid=>{const n=countTeam(id,tid,list,g.id);return '<td class="'+(n>=2?'high':'')+'">'+n+' → '+(n+1)+'</td>'}).join('')+'<td>'+list.filter(x=>x.id!==g.id&&x.date===g.date&&onField(x,id)).length+' → '+(list.filter(x=>x.id!==g.id&&x.date===g.date&&onField(x,id)).length+1)+'</td></tr>').join('')+'</table></div><small>集計：確定・公開済みのアポイント。編集中の試合を除いて計算し、今回分を加算表示。連続担当は同じ大会・同じ日の前後の開始時間枠を、仮登録・公開済みを含めて判定します（担当UMを含む全役割）。</small>'}
-function saveAppt(g,status){if(!canEditAppointment(g))return mgNotice('担当大会のみ編集できます');if(gameHasFeedback(g))return mgNotice('ゲーム評価が作成済みのためアポイント変更はできません');const c=checks(g,draftSlots,status==='published');if(c.errors.length)return mgNotice('エラーを解消してください');if(status==='published'&&c.warnings.length&&!confirm('警告があります。確認のうえ公開しますか？'))return;if(g.status==='published'&&status==='draft'&&!confirm('公開を取り消し、仮登録に戻しますか？'))return;
+function saveAppt(g,status){const pm=gamePM(g);if(pm&&g.slots?.to===pm&&draftSlots.to!==pm&&!gamesFor(g.tid).some(x=>x.id!==g.id&&x.date===g.date&&x.venue===g.venue&&x.slots?.to===pm))return mgNotice('コート責任者（PM）のTO配置を変更する前に、PM配置を解除してください。');if(!canEditAppointment(g))return mgNotice('担当大会のみ編集できます');if(gameHasFeedback(g))return mgNotice('ゲーム評価が作成済みのためアポイント変更はできません');const c=checks(g,draftSlots,status==='published');if(c.errors.length)return mgNotice('エラーを解消してください');if(status==='published'&&c.warnings.length&&!confirm('警告があります。確認のうえ公開しますか？'))return;if(g.status==='published'&&status==='draft'&&!confirm('公開を取り消し、仮登録に戻しますか？'))return;
  g.slots={...draftSlots};g.uniformSelection=committedUniforms(g);g.status=status;g.updated=new Date().toISOString();g.revision=(g.revision||0)+1;if(status==='published'){for(const id of new Set(Object.values(g.slots).filter(Boolean)))db().notifications.unshift({id:uid(),official:id,game:g.id,revision:g.revision,text:'アポイント公開：'+gameTitle(g),at:g.updated})}mgSave('アポイント '+stateLabel(status),gameTitle(g));renderAppointments();mgNotice(stateLabel(status)+'しました')}
 // Appointment sheets: up to six games per date/venue page; original JHA logo embedded.
 const appointmentJhaLogo="data:image/png;base64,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";
@@ -936,10 +934,10 @@ function radarScores(report){
  return values.every(v=>v!==null)?values:null;
 }
 function radarHistory(report,reports){
- const start=tour(report.tid)?.start;
+ const start=(report.archiveTournament||tour(report.tid))?.start;
  if(!start)return [];
- return reports.filter(r=>r.status==='published'&&r.official===report.official&&r.tid!==report.tid&&tour(r.tid)?.end&&tour(r.tid).end<start&&radarScores(r))
-  .sort((a,b)=>String(tour(b.tid).end).localeCompare(String(tour(a.tid).end))||String(tour(b.tid).start||'').localeCompare(String(tour(a.tid).start||''))||String(b.tid).localeCompare(String(a.tid)));
+ return reports.filter(r=>r.status==='published'&&r.official===report.official&&r.tid!==report.tid&&(r.archiveTournament||tour(r.tid))?.end&&(r.archiveTournament||tour(r.tid)).end<start&&radarScores(r))
+  .sort((a,b)=>String((b.archiveTournament||tour(b.tid)).end).localeCompare(String((a.archiveTournament||tour(a.tid)).end))||String((b.archiveTournament||tour(b.tid)).start||'').localeCompare(String((a.archiveTournament||tour(a.tid)).start||''))||String(b.tid).localeCompare(String(a.tid)));
 }
 function radarComparison(history,kind){
  if(!history.length)return null;
@@ -947,7 +945,7 @@ function radarComparison(history,kind){
   const scoreRows=history.map(radarScores);
   return {label:'過去平均（'+history.length+'大会）',values:criteria.map((_,i)=>scoreRows.reduce((sum,values)=>sum+values[i],0)/scoreRows.length)};
  }
- return {label:'前回：'+tourname(history[0].tid),values:radarScores(history[0])};
+ return {label:'前回：'+(history[0].archiveTournament?.name||tourname(history[0].tid)),values:radarScores(history[0])};
 }
 function radarChartSvg(current,comparison){
  const cx=260,cy=212,radius=125,n=criteria.length;
@@ -987,9 +985,15 @@ function tournamentRadarHtml(report,reports,index){
   '<div id="radar-result-'+index+'">'+radarContents(report,history,'previous')+'</div></section>';
 }
 function renderMyPage(){
+ if(!['umpire','admin'].includes(mode)){
+  const p=official(actor),label=mode==='chief'?'審判部長':mode==='um'?'UM':directorAccess?'競技部長・競技役員':'競技役員';
+  $('#mypage').innerHTML='<div class="panel"><h2>マイページ</h2><h3>'+esc(p?.name||label)+'</h3><p class="muted">'+esc(label)+'</p></div>';
+  if(mode==='um'){const mount=document.createElement('div');mount.id='um-evaluation-archive';$('#mypage').append(mount);renderUmEvaluationArchive()}
+  manualMount();return;
+ }
  // Admin may preview the same restricted view; umpire mode can only select their own record.
  const p=mode==='umpire'?official(actor):allUmp().find(x=>x.id===analyticsPerson)||allUmp()[0];
- if(!p){$('#mypage').innerHTML='<div class="panel">アンパイアが登録されていません。</div>';return}
+ if(!p){$('#mypage').innerHTML='<div class="panel"><h2>マイページ</h2><p>アンパイアが登録されていません。</p></div>';manualMount();return}
  const goals=db().tournamentGoals.filter(r=>r.official===p.id).sort((a,b)=>String(tour(b.tid)?.start||'').localeCompare(String(tour(a.tid)?.start||'')));
  const reports=db().tournamentReports.filter(r=>r.official===p.id&&r.status==='published').sort((a,b)=>String(tour(b.tid)?.start||'').localeCompare(String(tour(a.tid)?.start||'')));
  const current=mode==='umpire'?tour(currentTid):null;
@@ -1004,6 +1008,7 @@ function renderMyPage(){
  if(mode==='umpire'&&current){const b=document.createElement('button');b.textContent='大会配付資料';b.onclick=()=>show('tournament-documents');$('#mypage').prepend(b)}
  if(mode==='umpire'&&current)$('#mypage-goals').onclick=()=>show('tournament-goals');
  if(mode!=='umpire')$('#mypage-person').onchange=e=>{analyticsPerson=e.target.value;renderMyPage()};
+ manualMount();
 }
 function matrixHtml(title,rows,cols,fn,diagonal=false,options={}){
  const compact=!!options.compact,firstWidth=options.firstWidth||112,columnWidth=56;
@@ -1145,7 +1150,7 @@ const opsCriteria=[['rules','競技規則・大会規程の理解と適用'],['a
 
 const opsReviewStatus={draft:'下書き',submitted:'承認待ち',approved:'承認済み',published:'本人公開済み',returned:'差戻し',received:'受領済み'};
 let opsEpoch=0,opsCatalog=[],opsCache=new Map(),opsSelected={},opsViewToken=0,opsBusy=false;
-function opsClear(){um360Clear();docsEpoch++;const docsEl=$('#tournament-documents');if(docsEl)docsEl.innerHTML='';trainingCandidate=null;trainingChoices=[];trainingToken++;opsEpoch++;opsViewToken++;opsCatalog=[];opsCache.clear();opsSelected={};opsReportSelection={};opsTechTarget='';opsBusy=false;for(const id of ['um-checklist','technical-evaluation','tournament-report','training-library'])if($('#'+id))$('#'+id).innerHTML=''}
+function opsClear(){manualClear();um360Clear();docsEpoch++;const docsEl=$('#tournament-documents');if(docsEl)docsEl.innerHTML='';trainingCandidate=null;trainingChoices=[];trainingToken++;opsEpoch++;opsViewToken++;opsCatalog=[];opsCache.clear();opsSelected={};opsReportSelection={};opsTechTarget='';opsBusy=false;for(const id of ['um-checklist','technical-evaluation','tournament-report','training-library'])if($('#'+id))$('#'+id).innerHTML=''}
 function opsError(e){const m=String(e?.message||e);return m.includes('OPS_ACCOUNT_NOT_FOUND')?'対象の有効なログインアカウントが見つかりません。メールアドレスを確認してください。':m.includes('OPS_CONFLICT')?'他の端末で更新されました。最新情報を再取得してください。':m.includes('OPS_REPORT_INCOMPLETE')?'大会終了日以降に総括を入力して提出してください。':m.includes('OPS_INCOMPLETE')?'すべての評価項目を選択してください。':m.includes('OPS_LOCKED')?'評価が確定または提出済みです。差戻し後に修正してください。':m.includes('OPS_FORBIDDEN')?'この操作の権限がありません。':m.includes('OPS_INVALID')?'入力内容を確認してください。':m.includes('PGRST202')||m.includes('hockey_ops_')?'Ver.3.66のSupabase更新SQLを実行してください。':typeof errorText==='function'?errorText(e):m}
 async function opsFetch(tid){
  const epoch=opsEpoch,role=mode;
@@ -1172,7 +1177,7 @@ async function opsScreen(page,chosen){
   const data=await opsFetch(tid);
   if(!data||token!==opsViewToken||view!==page)return;
   const t=opsCatalog.find(x=>x.id===tid);
-  el.innerHTML=opsSelector(page,tid)+(page==='tournament-report'&&data.archiveRole?'<div class="panel"><button type="button" id="report-history-open">過去の'+esc(data.archiveRole)+'大会報告を閲覧</button><p class="muted">担当外の終了済み大会の同じ役割の報告も閲覧できます。</p></div>':'')+(page==='tournament-report'&&mode==='admin'?directorSettingsHtml():'')+(t?(page==='um-checklist'?opsChecklistHtml(data):page==='tournament-report'?opsReportHtml(data,t):opsTechnicalHtml(data,t)):'<div class="panel">大会を選択してください。</div>');
+  el.innerHTML=opsSelector(page,tid)+(page==='tournament-report'&&data.archiveRole?'<div class="panel"><button type="button" id="report-history-open">過去の'+esc(data.archiveRole==='both'?'TD・UM':data.archiveRole)+'大会報告を閲覧</button><p class="muted">担当外の終了済み大会の報告も閲覧できます。</p></div>':'')+(page==='tournament-report'&&mode==='admin'?directorSettingsHtml():'')+(t?(page==='um-checklist'?opsChecklistHtml(data):page==='tournament-report'?opsReportHtml(data,t):opsTechnicalHtml(data,t)):'<div class="panel">大会を選択してください。</div>');
   $('#ops-tournament').onchange=e=>opsScreen(page,e.target.value);
   $('#ops-refresh').onclick=()=>opsScreen(page,tid);
   if($('#report-history-open'))$('#report-history-open').onclick=()=>{
@@ -1201,7 +1206,7 @@ async function opsWrite(page,tid,kind,person,slot,version,payload,operation='sav
  }finally{if(epoch===opsEpoch){opsBusy=false;if(el)el.inert=false}}
 }
 function opsChecklistHtml(data){
- if(!data.canReadChecklist)return '<div class="panel">担当大会のUM・管理者・審判部長のみ閲覧できます。</div>';
+ if(!data.canReadChecklist)return '<div class="panel">担当大会のUM・管理者のみ閲覧できます。</div>';
  const rows=opsRows(data,'checklist'),total=opsChecklistGroups.reduce((n,g)=>n+g[1].length,0),completed=rows.filter(r=>r.body.checked===true).length;
  return '<div class="panel"><h3>大会共通の進捗</h3><div class="scorebox"><strong>'+completed+' / '+total+' 項目</strong><progress max="'+total+'" value="'+completed+'"></progress></div><p class="muted">担当UM間で共有されます。チェックした人と更新日時を記録します。</p>'+opsChecklistGroups.map(([title,items])=>'<h3>'+esc(title)+'</h3>'+items.map(([id,label])=>{const r=opsFind(data,'checklist','',id);return '<div class="ops-item"><label class="flag"><input type="checkbox" data-ops-check="'+id+'" '+(r?.body.checked?'checked ':'')+(data.canChecklist?'':'disabled')+'>'+esc(label)+'</label>'+(r?'<small class="muted">'+esc(r.body.by||'')+' / '+esc(opsLocalTime(r.body.at))+'</small>':'')+'</div>'}).join('')).join('')+'</div>';
 }
@@ -1269,12 +1274,12 @@ async function opsReportHistory(chosen=''){
   const data=await rpc('hockey_ops_report_history',{requested_role:role,tournament_id:chosen});
   if(!active())return;
   const list=Array.isArray(data.catalog)?data.catalog:[], t=list.find(x=>x.id===chosen);
-  const rows=t?(data.rows||[]).filter(x=>x.slot===data.role&&['submitted','received'].includes(x.body?.status)):[];
-  const title=data.role==='TD'?'TD大会報告':'UM大会報告';
+  const rows=t?(data.rows||[]).filter(x=>(data.role==='both'||x.slot===data.role)&&(['submitted','received'].includes(x.body?.status)||data.role==='both'&&x.body?.status==='returned')):[];
+  const title=data.role==='both'?'TD・UM大会報告':data.role==='TD'?'TD大会報告':'UM大会報告';
   el.innerHTML='<div class="panel"><h2>過去の'+title+'</h2><p class="muted">大会終了日を過ぎた大会の提出・受領済み報告のみ閲覧できます。編集はできません。</p>'+back+
    selectField('report-history-tournament','大会',list.map(x=>({id:x.id,name:x.name+'（'+x.start+'）'})),t?.id||'','大会を選択')+'<button type="button" id="report-history-refresh">最新情報を取得</button></div>'+
    '<div class="panel"><h3>'+esc(t?.name||title)+'</h3>'+
-   (rows.length?rows.map(x=>'<details class="review-q"><summary>'+esc(x.slot+' / '+(x.body.author||'')+' / '+(x.body.status==='submitted'?'受領待ち':'受領済み'))+'</summary>'+
+   (rows.length?rows.map(x=>'<details class="review-q"><summary>'+esc(x.slot+' / '+(x.body.author||'')+' / '+(x.body.status==='submitted'?'受領待ち':x.body.status==='returned'?'差戻し':'受領済み'))+'</summary>'+
     '<p class="muted">提出日時：'+esc(opsLocalTime(x.body.at))+'</p>'+reportFields[x.slot].map(([k,l])=>'<h4>'+esc(l)+'</h4><p style="white-space:pre-wrap">'+esc(x.body[k]||'')+'</p>').join('')+'</details>').join(''):
     '<p class="muted">'+(list.length?(t?'閲覧できる報告はありません。':'大会を選択してください。'):'閲覧できる過去の大会報告はありません。')+'</p>')+'</div>';
   $('#report-history-tournament').onchange=e=>opsReportHistory(e.target.value);
@@ -1351,3 +1356,16 @@ const restoreButton=document.createElement('button');restoreButton.textContent='
 restoreButton.onclick=()=>restoreFile.click();restoreFile.onchange=async()=>{try{const data=JSON.parse(await restoreFile.files[0].text()),s=data.state;if(data.format!==2||!s||!s.matches?.length||!s.matches.every(valid)||!s.management||!['officials','teams','tournaments','games','tournamentReports','promotions','notifications','logs'].every(k=>Array.isArray(s.management[k]))||!s.management.acks||!s.management.tournaments.length)throw Error();if(!confirm('現在の試作データをバックアップで置き換えますか？'))return;state=s;state.matches.forEach(migrate);migrateMasterData(state.management);if(!state.matches.some(m=>m.id===state.active))state.active=state.matches[0].id;mgSave('全データ復元');location.reload()}catch{mgNotice('全システムJSONファイルを確認してください')}finally{restoreFile.value=''}};
 const backupPanel=document.createElement('div');backupPanel.className='panel';backupPanel.id='mg-backup-panel';backupPanel.innerHTML='<h2>全システムバックアップ</h2><p class="muted">大会・アポイント・ゲーム評価・大会評価等の全データを保存します。</p>';backupPanel.append(fullBackupButton,restoreButton,restoreFile);$('#history').append(backupPanel);
 refreshPortal();$('#startup-warning').hidden=true;
+
+async function renderUmEvaluationArchive(){
+ const el=$('#um-evaluation-archive');if(!el||mode!=='um')return;
+ const epoch=opsEpoch,who=actor;el.innerHTML='<div class="panel"><h2>全大会の公開済み総合評価</h2><p>取得中…</p></div>';
+ try{
+  const data=await rpc('hockey_um_evaluation_history',{requested_role:'um'});
+  if(!el.isConnected||mode!=='um'||actor!==who||epoch!==opsEpoch)return;
+  const rows=Array.isArray(data)?data:[],people=[...new Map(rows.map(r=>[r.official,{id:r.official,name:r.officialName}])).values()].sort((a,b)=>a.name.localeCompare(b.name,'ja'));
+  el.innerHTML='<div class="panel"><h2>全大会の公開済み総合評価</h2><p class="muted">担当外を含む公開済み評価を閲覧できます。編集は担当大会のみです。</p>'+selectField('um-archive-person','アンパイア',people,'','選択してください')+'<div id="um-archive-list"></div></div>';
+  const render=()=>{const reports=rows.filter(r=>r.official===$('#um-archive-person').value).sort((a,b)=>b.archiveTournament.start.localeCompare(a.archiveTournament.start));$('#um-archive-list').innerHTML=reports.map((r,i)=>'<details class="review-q"'+(i===0?' open':'')+'><summary>'+esc(r.archiveTournament.name)+' / '+esc(r.overall)+'点</summary>'+tournamentRadarHtml(r,reports,i)+personSummary(r)+'</details>').join('')||'<p class="muted">アンパイアを選択してください。</p>';el.querySelectorAll('[data-radar-compare]').forEach(x=>x.onchange=()=>{const i=Number(x.dataset.radarCompare);$('#radar-result-'+i).innerHTML=radarContents(reports[i],radarHistory(reports[i],reports),x.value)})};
+  $('#um-archive-person').onchange=render;render();
+ }catch(e){if(el.isConnected)el.innerHTML='<div class="panel"><h2>全大会の公開済み総合評価</h2><p class="notice">'+esc(opsError(e))+'</p><button id="um-archive-retry">再取得</button></div>';if($('#um-archive-retry'))$('#um-archive-retry').onclick=renderUmEvaluationArchive}
+}

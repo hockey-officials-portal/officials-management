@@ -101,7 +101,7 @@ function rehydrate(snapshot){
  cloudVersions.clear();
  for(const r of snapshot.rows){
    if(snapshot.role==='umpire'&&!['officials','tournaments','tournamentGoals','tournamentReports'].includes(r.kind))continue;
-   if(snapshot.role==='official'&&!['officials','tournaments','teams','games'].includes(r.kind))continue;
+   if(snapshot.role==='official'&&!['officials','tournaments','teams','games','officialCandidates','teamCandidates'].includes(r.kind))continue;
    if(snapshot.role==='umpire'&&r.kind==='officials'&&r.key!==snapshot.official)continue;
    if(snapshot.role==='umpire'&&['tournamentGoals','tournamentReports'].includes(r.kind)&&r.body?.official!==snapshot.official)continue;
    const k=recordKey(r.kind,r.key);cloudVersions.set(k,Number(r.version));
@@ -171,11 +171,11 @@ async function switchMode(next){
 $('#mode-select').onchange=e=>switchMode(e.target.value);
 // Refresh scoped role details after the roster has been saved (candidate data is read-only).
 window.cloudReloadRoster=async(message='大会マスターを保存しました')=>{
- if(!cloudReady||cloudProfile?.role!=='um'||cloudSwitching||cloudRefreshing)return false;
+ if(!cloudReady||!['um','official'].includes(cloudProfile?.role)||!scopedMaster()||cloudSwitching||cloudRefreshing)return false;
  cloudRefreshing=true;$('#cloud-app').inert=true;
  try{
   if(!await window.cloudFlush()||window.cloudPending())return false;
-  await cloudLoad('um');toast(message);return true;
+  await cloudLoad(mode);toast(message);return true;
  }catch(e){cloudStatus('保存後の取得失敗：'+errorText(e));toast('最新データを取得してください');return false}
  finally{cloudRefreshing=false;$('#cloud-app').inert=false}
 };
@@ -204,7 +204,7 @@ window.cloudSaveOfficial=async(body,existing)=>{
 };
 // Send the selected tournament as request metadata, never a stored team property.
 window.cloudSaveUmTeam=async(tid,record,existing)=>{
- if(!cloudReady||cloudProfile?.role!=='um'||cloudSwitching||cloudRefreshing||tid!==currentTid||!tour(tid)||existing&&!canEditUmTeam(tid,record.id))return false;
+ if(!cloudReady||!['um','official'].includes(cloudProfile?.role)||!scopedMaster()||cloudSwitching||cloudRefreshing||tid!==currentTid||!tour(tid)||existing&&!canEditUmTeam(tid,record.id))return false;
  cloudRefreshing=true;$('#cloud-app').inert=true;let saved=false;
  try{
   if(!await window.cloudFlush()||window.cloudPending())throw Error('未保存のデータがあります。保存後に再度実行してください。');
@@ -217,9 +217,9 @@ window.cloudSaveUmTeam=async(tid,record,existing)=>{
    changes.push({kind:'tournaments',key:tid,version:tv,body:{...t,teamIds:[...new Set([...explicitTeamIds(t),record.id])]}});
   }
   cloudStatus('チームマスターを保存中…');
-  const result=await rpc('hockey_save_mode',{changes,requested_role:'um'});
+  const result=await rpc('hockey_save_mode',{changes,requested_role:mode});
   if(!Array.isArray(result)||result.length!==changes.length||!changes.every(c=>result.some(x=>x.kind===c.kind&&x.key===c.key&&Number.isSafeInteger(Number(x.version)))))throw Error('保存結果を確認できません。最新データを取得してください。');
-  saved=true;await cloudLoad('um');toast('チームを登録しました');return true;
+  saved=true;await cloudLoad(mode);toast('チームを登録しました');return true;
  }catch(e){cloudStatus((saved?'保存済み・再取得失敗：':'チームを保存できません：')+errorText(e));toast(saved?'最新データを再取得してください':errorText(e));return saved}
  finally{cloudRefreshing=false;$('#cloud-app').inert=false}
 };
@@ -284,12 +284,7 @@ window.cloudFlush=async()=>{
     cloudStatus('クラウド保存中…');
     const batch=diff.slice(0,100);
     // TD sends only appointment fields; the server reconstructs the stored game master.
-    const wireBatch=saveRole==='official'?batch.map(r=>{
-     if(r.kind!=='games'||!canEditAppointment(game(r.key)))throw Error('FORBIDDEN_TD_APPOINTMENT');
-     const b=r.body,body={id:b.id,tid:b.tid,uniformSelection:b.uniformSelection,updated:b.updated};
-     if(!gameHasFeedback(game(r.key)))Object.assign(body,{slots:b.slots,status:b.status,revision:b.revision});
-     return {...r,body};
-    }):batch;
+    const wireBatch=batch;
     const result=await rpc('hockey_save_mode',{changes:wireBatch,requested_role:saveRole});
     if(generation!==cloudGeneration)return false;
     if(!Array.isArray(result)||result.length!==batch.length)throw Error('保存結果を確認できません');

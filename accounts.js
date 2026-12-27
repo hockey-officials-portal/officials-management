@@ -1,7 +1,7 @@
 /* Account administration. The browser holds only the public key and its own user session. */
 let accountRows=[], csvPreview=[], accountBusy=false, accountListGeneration=0;
 const accountRoleNames={um:'UM',umpire:'アンパイア',official:'競技役員'};
-const accountHeaders=['JHA-ID','氏名','ふりがな','所属都道府県','区分','UMP級','UM級','TO級','JG級','PM級','TD級','登録状態','メールアドレス'];
+const accountHeaders=['JHA-ID','氏名','ふりがな','所属都道府県','区分','UMP級','UM級','TO級','JG級','TD級','登録状態','メールアドレス'];
 function parseOfficialCSV(raw){
  const str=raw.replace(/^\uFEFF/,''),rows=[];let row=[],field='',quoted=false,closed=false;
  for(let i=0;i<str.length;i++){
@@ -103,8 +103,9 @@ function validateOfficialCSV(raw,existing=db().officials){
   if(row.length!==headers.length)errors.push('列数が違います');
   if(jhaFormat)parsed=parseJhaOfficialRow(v,errors,notes);
   else{
-   const types=v('区分').split(/[\/／;；|・、]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+   let types=v('区分').split(/[\/／;；|・、]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
    const grades=Object.fromEntries(types.map(t=>[t,v(t+'級').replace(/級$/,'').toUpperCase()]));
+   if(types.includes('PM')){if(!types.includes('TO')){types.push('TO');grades.TO=grades.PM;}types=types.filter(t=>t!=='PM');delete grades.PM;notes.push('旧PM区分をTOに統合');}
    const status=v('登録状態');
    for(const t of officialRoles)if(v(t+'級')&&!types.includes(t))errors.push(t+'級は区分と不一致');
    if(status&&!['活動中','非アクティブ'].includes(status))errors.push('登録状態が不正');
@@ -259,7 +260,7 @@ function tdActivityHtml(t,list){
 function tdTournamentHtml(t){
  const all=gamesFor(t.id),date=workDate(),venue=workVenue(),list=workGames();
  const courts=tournamentCourtPMs(t);
- return '<div class="panel"><div class="sectionhead"><h2>TD担当大会</h2>'+badge('アポイント編集可','ok')+'</div><h3>'+esc(t.name)+'</h3><p>'+esc([t.year,t.category,t.start+' ～ '+t.end].filter(Boolean).join(' ／ '))+'</p><p>会場：'+esc((t.venues||[]).join('、')||'未設定')+'</p><p>種別：'+esc(eventKinds(t).join('、')||'未設定')+'</p><p>TD：'+esc(apptName(t.tdId))+'</p><div class="stats">'+stat('登録試合',all.length)+stat('アポ公開済',all.filter(g=>g.status==='published').length)+stat('仮登録',all.filter(g=>g.status==='draft').length)+'</div><div class="formactions"><button id="td-edit-appointments" class="primary">アポイントを編集する</button></div></div>'+tdRosterHtml(t)+tdTeamsHtml(all)+tdActivityHtml(t,all)+dateSelectionPanel('td-work-date')+(date&&venue!==null?'<div class="panel"><div class="sectionhead"><h2>試合・アポイント一覧</h2><button id="td-print">印刷 / PDF</button></div><div id="appt-print-options" hidden></div><p>コート担当PM：'+esc(courtPMId(t,date,venue)?apptName(courtPMId(t,date,venue)):'未設定')+'</p>'+list.map(g=>techGameReadOnly(g,true)).join('')+(list.length?'':'<p class="muted">該当する試合はありません。</p>')+'</div>':'');
+ return '<div class="panel"><div class="sectionhead"><h2>TD担当大会</h2>'+badge('大会・試合・チーム・アポイント編集可','ok')+'</div><h3>'+esc(t.name)+'</h3><p>'+esc([t.year,t.category,t.start+' ～ '+t.end].filter(Boolean).join(' ／ '))+'</p><p>会場：'+esc((t.venues||[]).join('、')||'未設定')+'</p><p>種別：'+esc(eventKinds(t).join('、')||'未設定')+'</p><p>TD：'+esc(apptName(t.tdId))+'</p><div class="stats">'+stat('登録試合',all.length)+stat('アポ公開済',all.filter(g=>g.status==='published').length)+stat('仮登録',all.filter(g=>g.status==='draft').length)+'</div><div class="formactions"><button id="td-edit-appointments" class="primary">アポイントを編集する</button></div></div>'+tdRosterHtml(t)+tdTeamsHtml(all)+tdActivityHtml(t,all)+dateSelectionPanel('td-work-date')+(date&&venue!==null?'<div class="panel"><div class="sectionhead"><h2>試合・アポイント一覧</h2><button id="td-print">印刷 / PDF</button></div><div id="appt-print-options" hidden></div><p>コート担当PM：'+esc(courtPMId(t,date,venue)?apptName(courtPMId(t,date,venue)):'未設定')+'</p>'+list.map(g=>techGameReadOnly(g,true)).join('')+(list.length?'':'<p class="muted">該当する試合はありません。</p>')+'</div>':'');
 }
 function renderTechPage(){
  if(mode!=='official')return;
@@ -306,7 +307,7 @@ passwordFlow();
 
 let accountEditId='',accountListLoaded=false;
 const accountStatus=a=>!a?'未発行':!a.officialId?'未紐付け':!a.active?'利用停止':a.confirmed?'利用中':'招待中';
-function matchingAccountRole(p,role){return role==='umpire'?hasRole(p,'UMP'):role==='um'?hasRole(p,'UM'):role==='official'?['TO','JG','PM','TD'].some(r=>hasRole(p,r)):false}
+function matchingAccountRole(p,role){return role==='umpire'?hasRole(p,'UMP'):role==='um'?hasRole(p,'UM'):role==='official'?['TO','JG','TD'].some(r=>hasRole(p,r)):false}
 function accountTable(){
  if(mode!=='admin'||view!=='account-admin')return;
  if(!accountListLoaded)return;
