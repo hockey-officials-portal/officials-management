@@ -198,15 +198,16 @@ function mgNotice(s){if(/保存しました|登録しました|公開しまし�
 let directorAccess=false;
 const roleViews={guest:[],admin:['dashboard','master','official-master','account-admin','um-checklist','technical-evaluation','tournament-report','training-library','appointments','match-picker','live','review','history','tournament-review','analytics','promotion','approval','mypage'],um:['dashboard','master','um-checklist','tournament-report','training-library','appointments','match-picker','live','review','history','tournament-review','analytics'],official:['technical-page','technical-evaluation','tournament-report','training-library','appointments'],chief:['dashboard','approval','analytics','promotion','um-checklist','tournament-report','training-library'],umpire:['tournament-goals','mypage','training-library']};
 for(const r of ['admin','um','official','umpire'])roleViews[r].push('tournament-documents');
+for(const r of ['admin','chief','um','umpire'])roleViews[r].push('um360');
 
 window.visibleMatch=m=>!!m?.appointmentId&&(mode==='admin'||mode==='um'&&game(m.appointmentId)?.slots.um===actor);
 const feedbackLocked=m=>['submitted','approved','published'].includes(m?.approval);
 const isAssignedForFeedback=g=>!!g&&(mode==='admin'||mode==='um'&&g.slots?.um===actor);
 const canEditFeedback=g=>isAssignedForFeedback(g)&&g.status==='published'&&!!g.slots?.um&&!!g.slots?.ump1&&!!g.slots?.ump2&&!feedbackLocked(getLinked(g));
-window.allowView=v=>roleViews[mode].includes(v)&&(mode!=='official'||v!=='appointments'||isTdTournament(tour(currentTid)))&&(mode!=='um'||db().tournaments.length>0||v==='dashboard'||v==='training-library'||directorAccess&&['technical-evaluation','tournament-report'].includes(v))&&(!['live','review'].includes(v)||window.visibleMatch(match())&&game(match()?.appointmentId)?.tid===currentTid&&canEditFeedback(game(match()?.appointmentId)));
+window.allowView=v=>roleViews[mode].includes(v)&&(mode!=='official'||v!=='appointments'||isTdTournament(tour(currentTid)))&&(mode!=='um'||db().tournaments.length>0||v==='dashboard'||v==='training-library'||v==='tournament-report'||v==='um360'||directorAccess&&['technical-evaluation','tournament-report'].includes(v))&&(!['live','review'].includes(v)||window.visibleMatch(match())&&game(match()?.appointmentId)?.tid===currentTid&&canEditFeedback(game(match()?.appointmentId)));
 window.selectMatchTournament=m=>{const g=game(m?.appointmentId);if(g){currentTid=g.tid;setWorkDate(g.tid,g.date,g.venue||'');$('#current-tournament').value=g.tid}};
 function setRole(){mgNotice('権限はログインアカウントにより決まります')}
-function refreshPortal(){$('#demo-role').value=mode;$('#demo-person-wrap').hidden=true;$('#demo-person').innerHTML=opt(db().officials.filter(x=>x.active&&hasRole(x,mode==='umpire'?'UMP':'UM')),actor);if(!tour(currentTid))currentTid=db().tournaments[0]?.id;$('#current-tournament').innerHTML=opt(db().tournaments,currentTid,db().tournaments.length?'':'対象大会なし');$('#current-tournament').disabled=!db().tournaments.length;$$('[data-view]').forEach(x=>x.hidden=!roleViews[mode].includes(x.dataset.view)||(mode==='official'&&x.dataset.view==='appointments'&&!isTdTournament(tour(currentTid)))||(mode==='um'&&!db().tournaments.length&&!['dashboard','training-library'].includes(x.dataset.view)&&!(directorAccess&&['technical-evaluation','tournament-report'].includes(x.dataset.view))))}
+function refreshPortal(){$('#demo-role').value=mode;$('#demo-person-wrap').hidden=true;$('#demo-person').innerHTML=opt(db().officials.filter(x=>x.active&&hasRole(x,mode==='umpire'?'UMP':'UM')),actor);if(!tour(currentTid))currentTid=db().tournaments[0]?.id;$('#current-tournament').innerHTML=opt(db().tournaments,currentTid,db().tournaments.length?'':'対象大会なし');$('#current-tournament').disabled=!db().tournaments.length;$$('[data-view]').forEach(x=>x.hidden=!roleViews[mode].includes(x.dataset.view)||(mode==='official'&&x.dataset.view==='appointments'&&!isTdTournament(tour(currentTid)))||(mode==='um'&&!db().tournaments.length&&!['dashboard','training-library','tournament-report','um360'].includes(x.dataset.view)&&!(directorAccess&&['technical-evaluation','tournament-report'].includes(x.dataset.view))))}
 $('#demo-role').onchange=e=>setRole(e.target.value);
 $('#demo-person').onchange=()=>{};
 $('#current-tournament').onchange=e=>{currentTid=e.target.value;opsSelected={};setWorkDate(currentTid,'');resetAppointmentDraft();editMasterId='';if(mode==='official'){refreshPortal();show(window.allowView(view)?view:'technical-page');return}show(['live','review'].includes(view)&&roleViews[mode].includes('match-picker')?'match-picker':roleViews[mode].includes(view)?view:'dashboard')};
@@ -1144,8 +1145,8 @@ const opsCriteria=[['rules','競技規則・大会規程の理解と適用'],['a
 
 const opsReviewStatus={draft:'下書き',submitted:'承認待ち',approved:'承認済み',published:'本人公開済み',returned:'差戻し',received:'受領済み'};
 let opsEpoch=0,opsCatalog=[],opsCache=new Map(),opsSelected={},opsViewToken=0,opsBusy=false;
-function opsClear(){docsEpoch++;const docsEl=$('#tournament-documents');if(docsEl)docsEl.innerHTML='';trainingCandidate=null;trainingChoices=[];trainingToken++;opsEpoch++;opsViewToken++;opsCatalog=[];opsCache.clear();opsSelected={};opsReportSelection={};opsTechTarget='';opsBusy=false;for(const id of ['um-checklist','technical-evaluation','tournament-report','training-library'])if($('#'+id))$('#'+id).innerHTML=''}
-function opsError(e){const m=String(e?.message||e);return m.includes('OPS_ACCOUNT_NOT_FOUND')?'対象の有効なログインアカウントが見つかりません。メールアドレスを確認してください。':m.includes('OPS_CONFLICT')?'他の端末で更新されました。最新情報を再取得してください。':m.includes('OPS_REPORT_INCOMPLETE')?'大会終了日以降に総括を入力して提出してください。':m.includes('OPS_INCOMPLETE')?'すべての評価項目を選択してください。':m.includes('OPS_LOCKED')?'評価が確定または提出済みです。差戻し後に修正してください。':m.includes('OPS_FORBIDDEN')?'この操作の権限がありません。':m.includes('OPS_INVALID')?'入力内容を確認してください。':m.includes('PGRST202')||m.includes('hockey_ops_')?'Ver.3.61のSupabase更新SQLを実行してください。':typeof errorText==='function'?errorText(e):m}
+function opsClear(){um360Clear();docsEpoch++;const docsEl=$('#tournament-documents');if(docsEl)docsEl.innerHTML='';trainingCandidate=null;trainingChoices=[];trainingToken++;opsEpoch++;opsViewToken++;opsCatalog=[];opsCache.clear();opsSelected={};opsReportSelection={};opsTechTarget='';opsBusy=false;for(const id of ['um-checklist','technical-evaluation','tournament-report','training-library'])if($('#'+id))$('#'+id).innerHTML=''}
+function opsError(e){const m=String(e?.message||e);return m.includes('OPS_ACCOUNT_NOT_FOUND')?'対象の有効なログインアカウントが見つかりません。メールアドレスを確認してください。':m.includes('OPS_CONFLICT')?'他の端末で更新されました。最新情報を再取得してください。':m.includes('OPS_REPORT_INCOMPLETE')?'大会終了日以降に総括を入力して提出してください。':m.includes('OPS_INCOMPLETE')?'すべての評価項目を選択してください。':m.includes('OPS_LOCKED')?'評価が確定または提出済みです。差戻し後に修正してください。':m.includes('OPS_FORBIDDEN')?'この操作の権限がありません。':m.includes('OPS_INVALID')?'入力内容を確認してください。':m.includes('PGRST202')||m.includes('hockey_ops_')?'Ver.3.66のSupabase更新SQLを実行してください。':typeof errorText==='function'?errorText(e):m}
 async function opsFetch(tid){
  const epoch=opsEpoch,role=mode;
  const data=await rpc('hockey_ops_load',{requested_role:role,tournament_id:tid||''});
@@ -1171,9 +1172,13 @@ async function opsScreen(page,chosen){
   const data=await opsFetch(tid);
   if(!data||token!==opsViewToken||view!==page)return;
   const t=opsCatalog.find(x=>x.id===tid);
-  el.innerHTML=opsSelector(page,tid)+(page==='tournament-report'&&mode==='admin'?directorSettingsHtml():'')+(t?(page==='um-checklist'?opsChecklistHtml(data):page==='tournament-report'?opsReportHtml(data,t):opsTechnicalHtml(data,t)):'<div class="panel">大会を選択してください。</div>');
+  el.innerHTML=opsSelector(page,tid)+(page==='tournament-report'&&data.archiveRole?'<div class="panel"><button type="button" id="report-history-open">過去の'+esc(data.archiveRole)+'大会報告を閲覧</button><p class="muted">担当外の終了済み大会の同じ役割の報告も閲覧できます。</p></div>':'')+(page==='tournament-report'&&mode==='admin'?directorSettingsHtml():'')+(t?(page==='um-checklist'?opsChecklistHtml(data):page==='tournament-report'?opsReportHtml(data,t):opsTechnicalHtml(data,t)):'<div class="panel">大会を選択してください。</div>');
   $('#ops-tournament').onchange=e=>opsScreen(page,e.target.value);
   $('#ops-refresh').onclick=()=>opsScreen(page,tid);
+  if($('#report-history-open'))$('#report-history-open').onclick=()=>{
+   if([...el.querySelectorAll('textarea')].some(x=>x.value!==x.defaultValue)&&!confirm('未保存の入力があります。過去の大会報告へ移動しますか？'))return;
+   opsReportHistory();
+  };
   if(page==='tournament-report'&&mode==='admin')directorBind();
   if(!t)return;
   if(page==='um-checklist')opsBindChecklist(data,tid,page);
@@ -1251,7 +1256,36 @@ function opsReportHtml(data,t){
   const selector=mode==='admin'?selectField('report-target-'+role,'報告者',targets,id,'担当者なし'):'';
   return '<div class="panel"><h3>'+role+'大会報告（'+(role==='TD'?'競技部長':'審判部長')+'宛）</h3>'+selector+(id?badge(b.status==='submitted'?'受領待ち':opsReviewStatus[b.status]||'未提出')+(b.editedByAdmin?'<p class="muted">最終更新：管理者による代理入力・編集</p>':'')+(b.returnReason?'<p class="notice">差戻し理由：'+esc(b.returnReason)+'</p>':'')+(locked?'<p>提出済みです。</p>':(submitted?'<p class="notice">提出・受領済みの報告です。修正後は下書きに戻すか、改めて提出してください。</p>':'')+reportFields[role].map(([k,l])=>'<label>'+esc(l)+'<textarea id="report-'+role+'-'+k+'" rows="4" maxlength="2000">'+esc(b[k]||'')+'</textarea></label>').join('')+'<div class="formactions"><button data-report-save="'+role+'" data-operation="save">'+(submitted?'下書きに戻して保存':'下書き保存')+'</button><button class="primary" data-report-save="'+role+'" data-operation="submit">'+(submitted?'修正して再提出':'提出')+'</button></div>'):'<p class="muted">大会マスターに'+role+'を登録してください。</p>')+'</div>';
  }).join('');
- return (roles.length?'<div class="panel muted">'+(mode==='admin'?'管理者は担当者を選択して代理入力・編集できます。':'大会期間中も下書きできます。')+' 提出は大会終了日（試合終了後）以降に行ってください。</div>':'')+rolePicker+editor+'<div class="panel"><h3>大会報告一覧</h3>'+r.map((x,i)=>'<details class="review-q"><summary>'+esc(x.slot+' / '+(x.body.author||'')+' / '+(x.body.status==='submitted'?'受領待ち':opsReviewStatus[x.body.status]||x.body.status))+'</summary>'+(x.body.editedByAdmin?'<p class="muted">最終更新：管理者による代理入力・編集</p>':'')+reportFields[x.slot].map(([k,l])=>'<h4>'+esc(l)+'</h4><p style="white-space:pre-wrap">'+esc(x.body[k]||'')+'</p>').join('')+(x.body.returnReason?'<p>差戻し理由：'+esc(x.body.returnReason)+'</p>':'')+(mode==='admin'?'<button data-report-edit="'+i+'">この報告を編集</button>':'')+((data.director&&x.slot==='TD'||mode==='chief'&&x.slot==='UM')&&['submitted','received'].includes(x.body.status)?'<button data-report-review="'+i+'" data-operation="return">差戻し</button>'+(x.body.status==='submitted'?'<button data-report-review="'+i+'" data-operation="receive">受領</button>':''):'')+'</details>').join('')+(r.length?'':'<p class="muted">報告はありません。</p>')+'</div>';
+ return (roles.length?'<div class="panel muted">'+(mode==='admin'?'管理者は担当者を選択して代理入力・編集できます。':'大会期間中も下書きできます。')+' 提出は大会終了日（試合終了後）以降に行ってください。</div>':'')+rolePicker+editor+'<div class="panel"><h3>大会報告一覧</h3><p class="muted">担当TD・担当UMは双方の提出・受領済み報告を閲覧できます。</p>'+r.map((x,i)=>'<details class="review-q"><summary>'+esc(x.slot+' / '+(x.body.author||'')+' / '+(x.body.status==='submitted'?'受領待ち':opsReviewStatus[x.body.status]||x.body.status))+'</summary>'+(x.body.editedByAdmin?'<p class="muted">最終更新：管理者による代理入力・編集</p>':'')+reportFields[x.slot].map(([k,l])=>'<h4>'+esc(l)+'</h4><p style="white-space:pre-wrap">'+esc(x.body[k]||'')+'</p>').join('')+(x.body.returnReason?'<p>差戻し理由：'+esc(x.body.returnReason)+'</p>':'')+(mode==='admin'?'<button data-report-edit="'+i+'">この報告を編集</button>':'')+((data.director&&x.slot==='TD'||mode==='chief'&&x.slot==='UM')&&['submitted','received'].includes(x.body.status)?'<button data-report-review="'+i+'" data-operation="return">差戻し</button>'+(x.body.status==='submitted'?'<button data-report-review="'+i+'" data-operation="receive">受領</button>':''):'')+'</details>').join('')+(r.length?'':'<p class="muted">報告はありません。</p>')+'</div>';
+}
+async function opsReportHistory(chosen=''){
+ const token=++opsViewToken,epoch=opsEpoch,role=mode,el=$('#tournament-report');
+ if(!el||opsBusy||!cloudReady)return;
+ const back='<button type="button" id="report-history-back">担当大会の報告に戻る</button>';
+ el.innerHTML='<div class="panel"><h2>過去の大会報告</h2><p class="muted">取得中…</p>'+back+'</div>';
+ $('#report-history-back').onclick=()=>opsScreen('tournament-report');
+ const active=()=>token===opsViewToken&&epoch===opsEpoch&&role===mode&&view==='tournament-report'&&cloudReady;
+ try{
+  const data=await rpc('hockey_ops_report_history',{requested_role:role,tournament_id:chosen});
+  if(!active())return;
+  const list=Array.isArray(data.catalog)?data.catalog:[], t=list.find(x=>x.id===chosen);
+  const rows=t?(data.rows||[]).filter(x=>x.slot===data.role&&['submitted','received'].includes(x.body?.status)):[];
+  const title=data.role==='TD'?'TD大会報告':'UM大会報告';
+  el.innerHTML='<div class="panel"><h2>過去の'+title+'</h2><p class="muted">大会終了日を過ぎた大会の提出・受領済み報告のみ閲覧できます。編集はできません。</p>'+back+
+   selectField('report-history-tournament','大会',list.map(x=>({id:x.id,name:x.name+'（'+x.start+'）'})),t?.id||'','大会を選択')+'<button type="button" id="report-history-refresh">最新情報を取得</button></div>'+
+   '<div class="panel"><h3>'+esc(t?.name||title)+'</h3>'+
+   (rows.length?rows.map(x=>'<details class="review-q"><summary>'+esc(x.slot+' / '+(x.body.author||'')+' / '+(x.body.status==='submitted'?'受領待ち':'受領済み'))+'</summary>'+
+    '<p class="muted">提出日時：'+esc(opsLocalTime(x.body.at))+'</p>'+reportFields[x.slot].map(([k,l])=>'<h4>'+esc(l)+'</h4><p style="white-space:pre-wrap">'+esc(x.body[k]||'')+'</p>').join('')+'</details>').join(''):
+    '<p class="muted">'+(list.length?(t?'閲覧できる報告はありません。':'大会を選択してください。'):'閲覧できる過去の大会報告はありません。')+'</p>')+'</div>';
+  $('#report-history-tournament').onchange=e=>opsReportHistory(e.target.value);
+  $('#report-history-refresh').onclick=()=>opsReportHistory(t?.id||'');
+  $('#report-history-back').onclick=()=>opsScreen('tournament-report');
+ }catch(e){
+  if(!active())return;
+  el.innerHTML='<div class="panel"><h2>過去の大会報告</h2><p class="notice">'+esc(opsError(e))+'</p>'+back+'<button type="button" id="report-history-retry">再取得</button></div>';
+  $('#report-history-back').onclick=()=>opsScreen('tournament-report');
+  $('#report-history-retry').onclick=()=>opsReportHistory(chosen);
+ }
 }
 function opsBindReport(data,tid,page){
  const roleEl=$('#report-admin-role');if(roleEl)roleEl.onchange=()=>{opsReportSelection.role=roleEl.value;opsScreen(page,tid)};
@@ -1309,10 +1343,10 @@ async function documentsScreen(){
  }catch(e){if(active())el.innerHTML='<div class="panel">資料を取得できません。Ver.3.64のSQLと権限を確認してください。<p>'+esc(e.message)+'</p></div>'}
 }
 
-const managementViews={'tournament-documents':documentsScreen,'um-checklist':()=>opsScreen('um-checklist'),'technical-evaluation':()=>opsScreen('technical-evaluation'),'tournament-report':()=>opsScreen('tournament-report'),'training-library':trainingScreen,'account-admin':()=>renderAccountAdmin(),'technical-page':()=>renderTechPage(),dashboard:mgDashboard,master:()=>{if(masterTab==='officials'){masterTab='tournaments';editMasterId=''}renderMaster()},'official-master':()=>{if(masterTab!=='officials'){masterTab='officials';editMasterId=''}renderMaster()},appointments:renderAppointments,'match-picker':renderMatchPicker,'tournament-review':renderTournamentReview,'tournament-goals':renderTournamentGoals,approval:renderApproval,analytics:renderAnalytics,promotion:renderPromotion,mypage:renderMyPage};
+const managementViews={'um360':um360Screen,'tournament-documents':documentsScreen,'um-checklist':()=>opsScreen('um-checklist'),'technical-evaluation':()=>opsScreen('technical-evaluation'),'tournament-report':()=>opsScreen('tournament-report'),'training-library':trainingScreen,'account-admin':()=>renderAccountAdmin(),'technical-page':()=>renderTechPage(),dashboard:mgDashboard,master:()=>{if(masterTab==='officials'){masterTab='tournaments';editMasterId=''}renderMaster()},'official-master':()=>{if(masterTab!=='officials'){masterTab='officials';editMasterId=''}renderMaster()},appointments:renderAppointments,'match-picker':renderMatchPicker,'tournament-review':renderTournamentReview,'tournament-goals':renderTournamentGoals,approval:renderApproval,analytics:renderAnalytics,promotion:renderPromotion,mypage:renderMyPage};
 window.renderManagement=v=>{if(v==='dashboard'&&mode==='umpire'){show('mypage');return}if(managementViews[v])managementViews[v]();else if(v==='live')activeBanner();if(v==='history')$('#mg-backup-panel').hidden=mode!=='admin'};
 // Complete backup includes management tables, preserving original v1 game backup import.
-const fullBackupButton=document.createElement('button');fullBackupButton.textContent='全システムJSON出力';fullBackupButton.id='management-backup';fullBackupButton.onclick=async()=>{if(mode!=='admin')return;const epoch=opsEpoch;try{const operations=await rpc('hockey_ops_admin_export',{requested_role:mode});if(epoch!==opsEpoch||mode!=='admin')return;download('officials-management-'+dateStamp()+'.json',JSON.stringify({format:2,state,operations},null,2),'application/json')}catch(e){toast('全システムバックアップを作成できません：'+opsError(e))}};
+const fullBackupButton=document.createElement('button');fullBackupButton.textContent='システムJSON出力（360度評価を除く）';fullBackupButton.id='management-backup';fullBackupButton.onclick=async()=>{if(mode!=='admin')return;const epoch=opsEpoch;try{const operations=await rpc('hockey_ops_admin_export',{requested_role:mode});if(epoch!==opsEpoch||mode!=='admin')return;download('officials-management-'+dateStamp()+'.json',JSON.stringify({format:2,state,operations},null,2),'application/json')}catch(e){toast('全システムバックアップを作成できません：'+opsError(e))}};
 const restoreButton=document.createElement('button');restoreButton.textContent='全システムJSON復元';restoreButton.id='management-restore';const restoreFile=document.createElement('input');restoreFile.type='file';restoreFile.accept='.json,application/json';restoreFile.hidden=true;
 restoreButton.onclick=()=>restoreFile.click();restoreFile.onchange=async()=>{try{const data=JSON.parse(await restoreFile.files[0].text()),s=data.state;if(data.format!==2||!s||!s.matches?.length||!s.matches.every(valid)||!s.management||!['officials','teams','tournaments','games','tournamentReports','promotions','notifications','logs'].every(k=>Array.isArray(s.management[k]))||!s.management.acks||!s.management.tournaments.length)throw Error();if(!confirm('現在の試作データをバックアップで置き換えますか？'))return;state=s;state.matches.forEach(migrate);migrateMasterData(state.management);if(!state.matches.some(m=>m.id===state.active))state.active=state.matches[0].id;mgSave('全データ復元');location.reload()}catch{mgNotice('全システムJSONファイルを確認してください')}finally{restoreFile.value=''}};
 const backupPanel=document.createElement('div');backupPanel.className='panel';backupPanel.id='mg-backup-panel';backupPanel.innerHTML='<h2>全システムバックアップ</h2><p class="muted">大会・アポイント・ゲーム評価・大会評価等の全データを保存します。</p>';backupPanel.append(fullBackupButton,restoreButton,restoreFile);$('#history').append(backupPanel);

@@ -339,3 +339,13 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 
 /* Ver.3.60 */
 .court-comment{white-space:pre-wrap;overflow-wrap:anywhere}.court-toolbar{flex-wrap:wrap}
+
+.um360-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.um360-table th,.um360-table td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+.um360-table th:last-child,.um360-table td:last-child{white-space:nowrap}
+.um360-question{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:10px}
+.um360-question legend{font-weight:600;padding:0 5px}
+.um360-question .flag{min-width:44px;padding:7px}
+.um360-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.um360-comment{border-left:3px solid var(--line);padding-left:10px}
+#um360 progress{width:100%;margin:8px 0}

@@ -130,7 +130,7 @@ function rehydrate(snapshot){
  $('#mode-select').value=mode;
  $('#cloud-seed').hidden=mode!=='admin'||db().tournaments.length>0||db().officials.length>0||db().teams.length>0;
  $('#demo-role').disabled=true;$('#demo-person').disabled=true;
- theme();refreshPortal();
+ theme();refreshPortal();um360Badge();
  // Keep previous view on explicit refresh, but never open a locked or non-linked evaluation.
  const target=wasReady&&['live','review'].includes(oldView)&&roleViews[mode].includes('match-picker')&&(state.active!==existing||!window.allowView(oldView))?'match-picker':wasReady&&roleViews[mode].includes(oldView)&&oldView!=='dashboard'&&window.allowView(oldView)?oldView:mode==='umpire'?'mypage':mode==='official'?'technical-page':'dashboard';
  show(target);
