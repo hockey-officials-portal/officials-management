@@ -83,10 +83,10 @@ const modeLabels={admin:'管理者',chief:'審判部長',um:'UM',umpire:'アン�
 function clearModeDom(){
  opsClear();
  if(typeof accountListGeneration!=='undefined'){accountRows=[];csvPreview=[];++accountListGeneration;}
- for(const id of ['dashboard','master','official-master','account-admin','technical-page','appointments','match-picker','tournament-review','approval','analytics','promotion','mypage','tournament-goals','my-game-review','history-list','print-report','active-game-banner','match-fields','match-label','ump-tabs','q-tabs','memo-title','memo-count','event-list','event-time','review-tabs','review-memos','ratings','summary-fields','score-info','api-preview'])$('#'+id).innerHTML='';
+ for(const id of ['dashboard','master','official-master','account-admin','technical-page','appointments','match-picker','tournament-review','approval','analytics','promotion','mypage','tournament-goals','my-game-review','history-list','print-report','active-game-banner','match-fields','match-label','ump-tabs','q-tabs','memo-title','memo-count','event-list','court-list','event-time','review-tabs','review-memos','ratings','summary-fields','score-info','api-preview'])$('#'+id).innerHTML='';
  for(const id of ['quarter-note','event-note','remaining-code','search'])$('#'+id).value='';
  $('#score').textContent='—';$('#important').checked=false;
- courtReset();$('#court-a-label').textContent='チームA';$('#court-b-label').textContent='チームB';q=0;u=0;editing=null;cat=categories[0];kind=kinds[2];
+ clearCourtComposer();$('#court-a-label').textContent='チームA';$('#court-b-label').textContent='チームB';q=0;u=0;editing=null;cat=categories[0];kind=kinds[2];
 }
 function rehydrate(snapshot){
  if(!snapshot||!['admin','chief','um','umpire','official'].includes(snapshot.role)||!Array.isArray(snapshot.rows))throw Error('データ形式が不正です');

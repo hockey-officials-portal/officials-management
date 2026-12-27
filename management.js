@@ -899,12 +899,12 @@ function personSummary(p){return '<div class="review-q"><strong>総合評価：'
 function selectedCourtDiagrams(p){
  return (Array.isArray(p?.events)?p.events:[]).flatMap(e=>{
   const items=e.courtPublic===true?courtItems(e.courtDiagram):[];
-  return items.length&&Number.isInteger(e.q)&&e.q>=0&&e.q<4&&Number.isInteger(e.remaining)&&e.remaining>=0&&e.remaining<=900?[{q:e.q,remaining:e.remaining,diagram:{v:1,items,view:e.courtDiagram.view||'full'},comment:String(e.courtComment||'').slice(0,1000)}]:[];
- }).sort((a,b)=>a.q-b.q||b.remaining-a.remaining);
+  return items.length&&Number.isInteger(e.q)&&e.q>=0&&e.q<4&&(eventHasTime(e)||e.remaining===null&&e.category==='コート図')?[{q:e.q,remaining:e.remaining,diagram:{v:1,items,view:e.courtDiagram.view||'full'},comment:String(e.courtComment||'').slice(0,1000)}]:[];
+ }).sort((a,b)=>a.q-b.q||eventOrder(a,b));
 }
 function publicCourtDiagramsHtml(diagrams){
- const list=(Array.isArray(diagrams)?diagrams:[]).filter(d=>Number.isInteger(d?.q)&&d.q>=0&&d.q<4&&Number.isInteger(d?.remaining)&&d.remaining>=0&&d.remaining<=900&&courtItems(d.diagram).length);
- return list.length?'<div class="published-court-diagrams"><h4>UMからのコート図</h4>'+list.map(d=>'<div class="court-public-item"><strong>'+esc((d.q+1)+'Q 残り '+fmt(d.remaining))+'</strong>'+courtPreview(d.diagram)+(d.comment?'<p class="court-comment">'+esc(d.comment)+'</p>':'')+'</div>').join('')+'</div>':'';
+ const list=(Array.isArray(diagrams)?diagrams:[]).filter(d=>Number.isInteger(d?.q)&&d.q>=0&&d.q<4&&(eventHasTime(d)||d.remaining===null)&&courtItems(d.diagram).length);
+ return list.length?'<div class="published-court-diagrams"><h4>UMからのコート図</h4>'+list.map(d=>'<div class="court-public-item"><strong>'+esc(eventTimeLabel(d))+'</strong>'+courtPreview(d.diagram)+(d.comment?'<p class="court-comment">'+esc(d.comment)+'</p>':'')+'</div>').join('')+'</div>':'';
 }
 function gameReviewItems(tid,id){
  return linkedFor(tid,id).filter(m=>['submitted','approved','published'].includes(m.approval)).map(m=>{const g=game(m.appointmentId),p=reportPersonData(m,id);return {number:g?.number||m.meta.number,date:g?.date||m.meta.date,venue:g?.venue||m.meta.venue,teamA:m.meta.teamA,teamB:m.meta.teamB,person:{ratings:{...p.ratings},overall:p.overall,good:p.good,improve:p.improve,summary:p.summary},courtDiagrams:selectedCourtDiagrams(p)}});
@@ -1141,8 +1141,8 @@ const opsCriteria=[['rules','競技規則・大会規程の理解と適用'],['a
 
 const opsReviewStatus={draft:'下書き',submitted:'承認待ち',approved:'承認済み',published:'本人公開済み',returned:'差戻し',received:'受領済み'};
 let opsEpoch=0,opsCatalog=[],opsCache=new Map(),opsSelected={},opsViewToken=0,opsBusy=false;
-function opsClear(){trainingCandidate=null;trainingChoices=[];trainingToken++;opsEpoch++;opsViewToken++;opsCatalog=[];opsCache.clear();opsSelected={};opsTechTarget='';opsBusy=false;for(const id of ['um-checklist','technical-evaluation','tournament-report','training-library'])if($('#'+id))$('#'+id).innerHTML=''}
-function opsError(e){const m=String(e?.message||e);return m.includes('OPS_ACCOUNT_NOT_FOUND')?'対象の有効なログインアカウントが見つかりません。メールアドレスを確認してください。':m.includes('OPS_CONFLICT')?'他の端末で更新されました。最新情報を再取得してください。':m.includes('OPS_REPORT_INCOMPLETE')?'大会終了日以降に総括を入力して提出してください。':m.includes('OPS_INCOMPLETE')?'すべての評価項目を選択してください。':m.includes('OPS_LOCKED')?'評価が確定または提出済みです。差戻し後に修正してください。':m.includes('OPS_FORBIDDEN')?'この操作の権限がありません。':m.includes('OPS_INVALID')?'入力内容を確認してください。':m.includes('PGRST202')||m.includes('hockey_ops_')?'Ver.3.60のSupabase更新SQLを実行してください。':typeof errorText==='function'?errorText(e):m}
+function opsClear(){trainingCandidate=null;trainingChoices=[];trainingToken++;opsEpoch++;opsViewToken++;opsCatalog=[];opsCache.clear();opsSelected={};opsReportSelection={};opsTechTarget='';opsBusy=false;for(const id of ['um-checklist','technical-evaluation','tournament-report','training-library'])if($('#'+id))$('#'+id).innerHTML=''}
+function opsError(e){const m=String(e?.message||e);return m.includes('OPS_ACCOUNT_NOT_FOUND')?'対象の有効なログインアカウントが見つかりません。メールアドレスを確認してください。':m.includes('OPS_CONFLICT')?'他の端末で更新されました。最新情報を再取得してください。':m.includes('OPS_REPORT_INCOMPLETE')?'大会終了日以降に総括を入力して提出してください。':m.includes('OPS_INCOMPLETE')?'すべての評価項目を選択してください。':m.includes('OPS_LOCKED')?'評価が確定または提出済みです。差戻し後に修正してください。':m.includes('OPS_FORBIDDEN')?'この操作の権限がありません。':m.includes('OPS_INVALID')?'入力内容を確認してください。':m.includes('PGRST202')||m.includes('hockey_ops_')?'Ver.3.61のSupabase更新SQLを実行してください。':typeof errorText==='function'?errorText(e):m}
 async function opsFetch(tid){
  const epoch=opsEpoch,role=mode;
  const data=await rpc('hockey_ops_load',{requested_role:role,tournament_id:tid||''});
@@ -1231,14 +1231,32 @@ function opsBindTechnical(data,tid,page){
  $$('[data-ops-review]').forEach(b=>b.onclick=()=>{const r=rows[Number(b.dataset.opsReview)],operation=b.dataset.op;if(!r)return;let reason='';if(operation==='return'){reason=prompt('差戻し理由を入力してください');if(reason===null)return}else if(!confirm(operation==='publish'?'この評価を対象者本人に公開しますか？':'この評価を承認しますか？'))return;opsWrite(page,tid,'technical',r.person,r.slot,r.version,{reason},operation)});
 }
 const reportFields={TD:[['overview','大会運営の総括'],['technical','TO・JGの活動状況'],['issues','大会運営上の課題・対応'],['recommend','次回大会への提言']],UM:[['overview','アンパイア活動の総括'],['technical','判定・ポジショニング・育成の状況'],['issues','課題・対応・特記事項'],['recommend','今後の育成・改善提言']]};
+let opsReportSelection={};
+function opsReportTargets(data,role){
+ if(mode!=='admin')return (data.reportRoles||[]).includes(role)&&data.self?[{id:data.self,name:''}]:[];
+ return (Array.isArray(data.reportTargets)?data.reportTargets:[]).filter(x=>x.role===role);
+}
+function opsReportPerson(data,role){
+ const list=opsReportTargets(data,role);
+ return list.some(x=>x.id===opsReportSelection[role])?opsReportSelection[role]:list[0]?.id||'';
+}
 function opsReportHtml(data,t){
- const r=opsRows(data,'report'),roles=data.reportRoles||[];
- const editor=roles.map(role=>{const x=opsFind(data,'report',data.self,role),b=x?.body||{},locked=b.status==='submitted'||b.status==='received';return '<div class="panel"><h3>'+role+'大会報告（'+(role==='TD'?'競技部長':'審判部長')+'宛）</h3>'+badge(b.status==='submitted'?'受領待ち':opsReviewStatus[b.status]||'未提出')+(b.returnReason?'<p class="notice">差戻し理由：'+esc(b.returnReason)+'</p>':'')+(locked?'<p>提出済みです。</p>':reportFields[role].map(([k,l])=>'<label>'+esc(l)+'<textarea id="report-'+role+'-'+k+'" rows="4" maxlength="2000">'+esc(b[k]||'')+'</textarea></label>').join('')+'<div class="formactions"><button data-report-save="'+role+'" data-operation="save">下書き保存</button><button class="primary" data-report-save="'+role+'" data-operation="submit">提出</button></div>')+'</div>'}).join('');
- return (roles.length?'<div class="panel muted">大会期間中も下書きできます。提出は大会終了日（試合終了後）以降に行ってください。</div>':'')+editor+'<div class="panel"><h3>大会報告一覧</h3>'+r.map((x,i)=>'<details class="review-q"><summary>'+esc(x.slot+' / '+(x.body.author||'')+' / '+(x.body.status==='submitted'?'受領待ち':opsReviewStatus[x.body.status]||x.body.status))+'</summary>'+reportFields[x.slot].map(([k,l])=>'<h4>'+esc(l)+'</h4><p style="white-space:pre-wrap">'+esc(x.body[k]||'')+'</p>').join('')+(x.body.returnReason?'<p>差戻し理由：'+esc(x.body.returnReason)+'</p>':'')+((data.director&&x.slot==='TD'||mode==='chief'&&x.slot==='UM')&&['submitted','received'].includes(x.body.status)?'<button data-report-review="'+i+'" data-operation="return">差戻し</button>'+(x.body.status==='submitted'?'<button data-report-review="'+i+'" data-operation="receive">受領</button>':''):'')+'</details>').join('')+(r.length?'':'<p class="muted">報告はありません。</p>')+'</div>';
+ const r=opsRows(data,'report'),adminRole=['TD','UM'].includes(opsReportSelection.role)?opsReportSelection.role:opsReportTargets(data,'TD').length?'TD':'UM',roles=mode==='admin'?[adminRole]:(data.reportRoles||[]);
+ const rolePicker=mode==='admin'?'<div class="panel">'+selectField('report-admin-role','報告種別',[{id:'TD',name:'TD大会報告'},{id:'UM',name:'UM大会報告'}],adminRole)+'</div>':'';
+ const editor=roles.map(role=>{
+  const targets=opsReportTargets(data,role),id=opsReportPerson(data,role),x=opsFind(data,'report',id,role),b=x?.body||{},submitted=['submitted','received'].includes(b.status),locked=submitted&&mode!=='admin';
+  const selector=mode==='admin'?selectField('report-target-'+role,'報告者',targets,id,'担当者なし'):'';
+  return '<div class="panel"><h3>'+role+'大会報告（'+(role==='TD'?'競技部長':'審判部長')+'宛）</h3>'+selector+(id?badge(b.status==='submitted'?'受領待ち':opsReviewStatus[b.status]||'未提出')+(b.editedByAdmin?'<p class="muted">最終更新：管理者による代理入力・編集</p>':'')+(b.returnReason?'<p class="notice">差戻し理由：'+esc(b.returnReason)+'</p>':'')+(locked?'<p>提出済みです。</p>':(submitted?'<p class="notice">提出・受領済みの報告です。修正後は下書きに戻すか、改めて提出してください。</p>':'')+reportFields[role].map(([k,l])=>'<label>'+esc(l)+'<textarea id="report-'+role+'-'+k+'" rows="4" maxlength="2000">'+esc(b[k]||'')+'</textarea></label>').join('')+'<div class="formactions"><button data-report-save="'+role+'" data-operation="save">'+(submitted?'下書きに戻して保存':'下書き保存')+'</button><button class="primary" data-report-save="'+role+'" data-operation="submit">'+(submitted?'修正して再提出':'提出')+'</button></div>'):'<p class="muted">大会マスターに'+role+'を登録してください。</p>')+'</div>';
+ }).join('');
+ return (roles.length?'<div class="panel muted">'+(mode==='admin'?'管理者は担当者を選択して代理入力・編集できます。':'大会期間中も下書きできます。')+' 提出は大会終了日（試合終了後）以降に行ってください。</div>':'')+rolePicker+editor+'<div class="panel"><h3>大会報告一覧</h3>'+r.map((x,i)=>'<details class="review-q"><summary>'+esc(x.slot+' / '+(x.body.author||'')+' / '+(x.body.status==='submitted'?'受領待ち':opsReviewStatus[x.body.status]||x.body.status))+'</summary>'+(x.body.editedByAdmin?'<p class="muted">最終更新：管理者による代理入力・編集</p>':'')+reportFields[x.slot].map(([k,l])=>'<h4>'+esc(l)+'</h4><p style="white-space:pre-wrap">'+esc(x.body[k]||'')+'</p>').join('')+(x.body.returnReason?'<p>差戻し理由：'+esc(x.body.returnReason)+'</p>':'')+(mode==='admin'?'<button data-report-edit="'+i+'">この報告を編集</button>':'')+((data.director&&x.slot==='TD'||mode==='chief'&&x.slot==='UM')&&['submitted','received'].includes(x.body.status)?'<button data-report-review="'+i+'" data-operation="return">差戻し</button>'+(x.body.status==='submitted'?'<button data-report-review="'+i+'" data-operation="receive">受領</button>':''):'')+'</details>').join('')+(r.length?'':'<p class="muted">報告はありません。</p>')+'</div>';
 }
 function opsBindReport(data,tid,page){
- $$('[data-report-save]').forEach(b=>b.onclick=()=>{const role=b.dataset.reportSave,op=b.dataset.operation,r=opsFind(data,'report',data.self,role),payload=Object.fromEntries(reportFields[role].map(([k])=>[k,$('#report-'+role+'-'+k).value.trim()]));if(op==='submit'&&!payload.overview)return toast('総括を入力してください');if(op==='submit'&&!confirm('大会報告を提出しますか？'))return;opsWrite(page,tid,'report',data.self,role,r?.version||0,payload,op)});
- const rows=opsRows(data,'report');$$('[data-report-review]').forEach(b=>b.onclick=()=>{const r=rows[Number(b.dataset.reportReview)],op=b.dataset.operation;const reason=op==='return'?prompt('差戻し理由'):'';if(reason===null)return;opsWrite(page,tid,'report',r.person,r.slot,r.version,{reason},op)});
+ const roleEl=$('#report-admin-role');if(roleEl)roleEl.onchange=()=>{opsReportSelection.role=roleEl.value;opsScreen(page,tid)};
+ for(const role of ['TD','UM']){const el=$('#report-target-'+role);if(el)el.onchange=()=>{opsReportSelection[role]=el.value;opsScreen(page,tid)}}
+ $$('[data-report-save]').forEach(b=>b.onclick=()=>{const role=b.dataset.reportSave,op=b.dataset.operation,id=opsReportPerson(data,role),r=opsFind(data,'report',id,role),payload=Object.fromEntries(reportFields[role].map(([k])=>[k,$('#report-'+role+'-'+k).value.trim()]));if(!id)return toast('報告者を選択してください');if(op==='submit'&&!payload.overview)return toast('総括を入力してください');if(['submitted','received'].includes(r?.body?.status)&&op==='save'&&!confirm('提出・受領済みの報告を下書きに戻しますか？'))return;if(op==='submit'&&!confirm(mode==='admin'?'選択した担当者の報告を代理提出しますか？':'大会報告を提出しますか？'))return;opsWrite(page,tid,'report',id,role,r?.version||0,payload,op)});
+ const rows=opsRows(data,'report');
+ $$('[data-report-edit]').forEach(b=>b.onclick=()=>{const r=rows[Number(b.dataset.reportEdit)];if(!r)return;opsReportSelection[r.slot]=r.person;opsReportSelection.role=r.slot;opsScreen(page,tid)});
+ $$('[data-report-review]').forEach(b=>b.onclick=()=>{const r=rows[Number(b.dataset.reportReview)],op=b.dataset.operation;const reason=op==='return'?prompt('差戻し理由'):'';if(reason===null)return;opsWrite(page,tid,'report',r.person,r.slot,r.version,{reason},op)});
 }
 function directorSettingsHtml(){return '<div class="panel"><h3>競技部長の権限設定（管理者）</h3><p class="muted">既存の有効なログインアカウントに競技部長権限だけを追加・削除します。通常の役割は変わりません。</p><div id="director-list">取得中…</div><label>ログインメールアドレス<input id="director-email" type="email"></label><div class="row wrap"><button id="director-add">権限付与</button><button id="director-remove">権限解除</button></div></div>'}
 async function directorBind(){
@@ -1248,7 +1266,7 @@ async function directorBind(){
  for(const [id,operation] of [['director-add','grant'],['director-remove','revoke']])$('#'+id).onclick=async()=>{const email=$('#director-email').value.trim();if(!email||!confirm(email+' の競技部長権限を'+(operation==='grant'?'付与':'解除')+'しますか？'))return;if(opsBusy)return;opsBusy=true;try{await rpc('hockey_director_admin',{requested_role:mode,operation,email_address:email});if(epoch===opsEpoch){toast('設定を保存しました。反映には対象者の再ログインが必要です');if(token===opsViewToken&&view==='tournament-report')await opsScreen('tournament-report')}}catch(e){toast(opsError(e))}finally{if(epoch===opsEpoch)opsBusy=false}};
 }
 let trainingCandidate=null,trainingToken=0,trainingChoices=[];
-function trainingPickMatch(m){if(!m||!window.visibleMatch(m))return;trainingChoices=m.people.flatMap((p,i)=>p.events.filter(e=>courtItems(e.courtDiagram).length).map(e=>({e,label:'UMP'+(i+1)+' / '+(e.q+1)+'Q 残り '+fmt(e.remaining)})));trainingCandidate=null;show('training-library')}
+function trainingPickMatch(m){if(!m||!window.visibleMatch(m))return;trainingChoices=m.people.flatMap((p,i)=>p.events.filter(e=>courtItems(e.courtDiagram).length).map(e=>({e,label:'UMP'+(i+1)+' / '+eventTimeLabel(e)})));trainingCandidate=null;show('training-library')}
 
 function trainingFromEvent(e){trainingChoices=[];if(!e||!courtItems(e.courtDiagram).length)return;trainingCandidate={v:1,items:courtItems(e.courtDiagram),view:e.courtDiagram.view||'full'};show('training-library')}
 async function trainingScreen(){
