@@ -518,3 +518,7 @@ select a.role,a.official_id,u.email from hockey_private.accounts a join auth.use
 ## Ver.3.71 TO・JGのメニュー表示整理
 - 本番・デモとも、TD資格を持たないTO・JGのメニューから「TO・JG大会評価」「大会報告」を非表示にする。競技部長権限のあるアカウントおよびTD資格のあるアカウントは従来どおり。管理者・審判部長・UM・アンパイアのメニュー、DB権限・既存評価・報告データに変更なし。
 - 3.70のSQL適用済みなら追加SQL・Edge Function更新は不要。GitHub Pagesのファイル更新のみ。
+
+## Ver.3.72 UM業務チェックリスト改訂
+- 大会前7項目、大会期間中4項目、大会終了後3項目、計14項目。既存同一項目のチェック状態は維持。新項目は未チェックから開始。旧daily・improvementのデータは保持するが画面・進捗集計の対象外。大会前と大会期間中のアポイントは独立チェック。
+- 3.70のSQL適用済みの場合、update-v372.sqlを実行し v372_installed=true を確認してからGitHubのファイルを上書き。3.71はSQL不要。Edge Functionの更新不要。

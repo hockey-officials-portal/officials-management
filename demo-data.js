@@ -107,6 +107,12 @@ function demoOps(b){const D=demoBackend,role=b.requested_role,tid=b.tournament_i
  return {catalog,rows:D.ops.filter(x=>x.tid===tid&&(admin||x.kind==='report'&&((role==='chief'||director)&&['submitted','received','returned'].includes(x.body.status)||(um||td)&&(x.person===demoActor||['submitted','received'].includes(x.body.status)))||x.kind==='checklist'&&um||x.kind==='technical'&&(td||director||x.person===demoActor&&x.body.status==='published'))).map(({tid,...x})=>x),roster:t?[...new Set([...t.tos,...t.jgs])].map(id=>({id,name:demoRecord('officials',id)?.name,to:t.tos.includes(id),jg:t.jgs.includes(id)})):[],self:demoActor,canChecklist:admin||um,canReadChecklist:admin||um,canTechnicalEdit:admin||td,canTechnicalReview:director,canTechnicalRead:admin||td||director,director,reportRoles:um?['UM']:td?['TD']:[],archiveRole:admin||role==='chief'||director?'both':role==='um'?'UM':role==='official'&&hasRole(demoRecord('officials',demoActor),'TD')?'TD':null,reportTargets:t?[...t.ums.map(id=>({id,name:demoRecord('officials',id)?.name,role:'UM'})),{id:t.tdId,name:demoRecord('officials',t.tdId)?.name,role:'TD'}]:[]};
 }
 function demoOpsWrite(b){
+ if(b.record_kind==='checklist'){
+  const t=demoRecord('tournaments',b.tournament_id),ids=opsChecklistGroups.flatMap(([,items])=>items.map(([id])=>id));
+  if(!t||!(b.requested_role==='admin'||b.requested_role==='um'&&t.ums.includes(demoActor))||b.person_id!==''||!ids.includes(b.record_slot)||b.operation!=='save'||typeof b.payload?.checked!=='boolean')throw Error('OPS_FORBIDDEN');
+  const current=demoBackend.ops.find(r=>r.tid===b.tournament_id&&r.kind==='checklist'&&r.person===''&&r.slot===b.record_slot);
+  if(b.expected_version!==(current?.version||0))throw Error('OPS_CONFLICT');
+ }
  let r=demoBackend.ops.find(r=>r.tid===b.tournament_id&&r.kind===b.record_kind&&r.person===b.person_id&&r.slot===b.record_slot);if(!r){r={tid:b.tournament_id,kind:b.record_kind,person:b.person_id,slot:b.record_slot,body:{},version:0};demoBackend.ops.push(r)}
  const op=b.operation,p=b.payload,actor=demoRecord('officials',demoActor)?.name||'管理者（架空）';
  if(b.record_kind==='checklist')r.body={checked:p.checked,by:actor,at:new Date().toISOString()};

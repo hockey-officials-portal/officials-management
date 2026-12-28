@@ -1151,7 +1151,7 @@ function renderPromotion(){
 }
 function activeBanner(){fields();const m=match(),g=m.appointmentId?game(m.appointmentId):null;$('#active-game-banner').innerHTML=g?'<div class="panel"><strong>アポイント連携：'+esc(gameTitle(g))+'</strong><div class="muted">試合情報・アンパイア・担当UMを自動取得しました。</div>'+(m.returnReason?'<p class="notice">差戻し理由：'+esc(m.returnReason)+'</p>':'')+'<div class="row wrap"><button data-jump="match-picker">担当試合一覧に戻る</button><button data-appt="'+g.id+'">アポイントに戻る</button></div></div>':'<div class="notice">単独のゲーム評価です。アポイントから開くと試合情報が自動入力されます。</div>';bindCommon()}
 // Tournament operations extensions: separate authenticated RPCs, no local persistence.
-const opsChecklistGroups=[['大会前',[['roster','参加競技役員の確認'],['goals','アンパイアの目標・課題の提出確認'],['briefing','ブリーフィング資料の準備・配布'],['meeting','アンパイアミーティングの実施'],['appointment','アポイントの作成・確認']]],['大会期間中',[['daily','当日のアポイント・変更の確認'],['feedback','試合観察・フィードバックの実施'],['share','他のUMとの情報共有']]],['大会終了後',[['report','大会総合評価の入力'],['submit','審判部長への提出'],['improvement','大会運営上の改善事項の記録']]]];
+const opsChecklistGroups=[['大会前',[['roster','大会参加役員の確認'],['schedule_materials','日程・会場等の確認、資料配付'],['goals','アンパイアの目標・課題の提出確認'],['briefing','ブリーフィング資料の準備・配布'],['meeting','アンパイアミーティングの実施'],['master_registration','大会マスター・試合マスター・チームマスターの登録'],['appointment','アポイントの作成・確認']]],['大会期間中',[['feedback','試合観察・フィードバックの実施'],['share','他のUMとの情報共有'],['during_match_master','試合マスターの登録'],['during_appointment','アポイントの作成・確認']]],['大会終了後',[['report','大会総合評価の入力'],['tournament_report','大会報告書の入力'],['submit','審判部長への提出']]]];
 const opsCriteria=[['rules','競技規則・大会規程の理解と適用'],['accuracy','試合記録・時間・手続の正確性'],['management','試合運営・状況対応'],['communication','コミュニケーション'],['teamwork','チームワーク・連携'],['professional','プロ意識・準備・態度']];
 
 const opsReviewStatus={draft:'下書き',submitted:'承認待ち',approved:'承認済み',published:'本人公開済み',returned:'差戻し',received:'受領済み'};
@@ -1213,7 +1213,7 @@ async function opsWrite(page,tid,kind,person,slot,version,payload,operation='sav
 }
 function opsChecklistHtml(data){
  if(!data.canReadChecklist)return '<div class="panel">担当大会のUM・管理者のみ閲覧できます。</div>';
- const rows=opsRows(data,'checklist'),total=opsChecklistGroups.reduce((n,g)=>n+g[1].length,0),completed=rows.filter(r=>r.body.checked===true).length;
+ const rows=opsRows(data,'checklist'),ids=opsChecklistGroups.flatMap(([,items])=>items.map(([id])=>id)),total=ids.length,completed=new Set(rows.filter(r=>r.person===''&&ids.includes(r.slot)&&r.body.checked===true).map(r=>r.slot)).size;
  return '<div class="panel"><h3>大会共通の進捗</h3><div class="scorebox"><strong>'+completed+' / '+total+' 項目</strong><progress max="'+total+'" value="'+completed+'"></progress></div><p class="muted">担当UM間で共有されます。チェックした人と更新日時を記録します。</p>'+opsChecklistGroups.map(([title,items])=>'<h3>'+esc(title)+'</h3>'+items.map(([id,label])=>{const r=opsFind(data,'checklist','',id);return '<div class="ops-item"><label class="flag"><input type="checkbox" data-ops-check="'+id+'" '+(r?.body.checked?'checked ':'')+(data.canChecklist?'':'disabled')+'>'+esc(label)+'</label>'+(r?'<small class="muted">'+esc(r.body.by||'')+' / '+esc(opsLocalTime(r.body.at))+'</small>':'')+'</div>'}).join('')).join('')+'</div>';
 }
 function opsLocalTime(s){if(!s||!Number.isFinite(Date.parse(s)))return '';return new Date(s).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}

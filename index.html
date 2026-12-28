@@ -359,7 +359,7 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 <body>
 <header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="9" fill="#d9f57c"/><path d="M10 14h10l6-5v16h-9a7 7 0 0 1-7-7z" fill="none" stroke="#163d38" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 18h5" stroke="#163d38" stroke-width="2"/></svg><div><strong>OFFICIALS <span>PORTAL</span></strong><small>OFFICIALS MANAGEMENT</small></div></div><button id="theme" class="headbtn" aria-label="表示モード切替">◐</button></header>
 <section class="cloud-login" id="cloud-login"><div class="panel"><h1>競技役員管理ポータル</h1><p>登録済みアカウントでログインしてください。</p><form id="cloud-login-form"><label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label><label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label><button id="login-submit" class="primary" type="submit">ログイン</button></form><button id="forgot-password" type="button">パスワードを忘れた方</button><form id="password-setup" hidden><label>新しいパスワード（12文字以上）<input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label><label>新しいパスワード（確認）<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required></label><button id="password-submit" type="submit" class="primary">パスワードを登録</button></form><p id="login-error" role="alert" class="notice"></p><p class="muted">試験運用版・架空データ専用</p></div></section><main id="cloud-app" hidden>
-<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.71</strong></p></div><span class="pill" id="storage-status">Ver.3.71</span></div>
+<div class="intro"><div><h1>競技役員管理システム</h1><p>アポイント・評価・活動実績 <strong>Ver.3.72</strong></p></div><span class="pill" id="storage-status">Ver.3.72</span></div>
 <div id="notice" class="notice">Supabase連携試験版。実名・実際の評価は権限テスト完了まで登録しないでください。</div>
 <div id="startup-warning" class="notice" role="alert">読み込み中です。この表示が消えない場合は、通信環境を確認しページを再読み込みしてください。</div><noscript><div class="notice">JavaScriptを有効にして再読み込みしてください。</div></noscript><div class="panel"><div class="sectionhead"><strong id="login-role"></strong><button id="cloud-logout">ログアウト</button></div><p id="cloud-status" aria-live="polite">ログイン後に取得します</p><div class="row wrap"><button id="cloud-refresh">最新データを取得</button><button id="cloud-retry" hidden>保存を再試行</button><button id="cloud-seed" hidden>架空データを登録</button></div></div><div class="panel portalbar"><label id="mode-switch-wrap" hidden>利用モード<select id="mode-select" aria-label="利用モード"></select></label><label hidden>利用者モード（認証済）<select id="demo-role"><option value="admin">管理者</option><option value="um">UM</option><option value="chief">審判部長</option><option value="umpire">アンパイア本人</option></select></label><label id="demo-person-wrap" hidden>利用者<select id="demo-person"></select></label><label>対象大会<select id="current-tournament"></select></label></div>
 <nav class="nav mainnav" aria-label="画面切替">
@@ -386,7 +386,7 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 <section id="review" class="view" hidden><div class="panel"><div class="sectionhead"><h2>試合後の振り返り</h2><span class="muted">アンパイア別</span></div><div class="tabs two" id="review-tabs"></div><div id="review-memos"></div></div><div class="panel"><h2>項目別評価</h2><p class="muted">FIH 2024の配点を参考にしたJHA向け試案（英語を除外）。100点満点、各項目は10点刻み。未評価の項目がある場合は総合点を算出しません。</p><div id="ratings"></div><div class="scorebox"><div><span class="eyebrow">加重総合点</span><div id="score" class="score">—</div></div><div id="score-info" class="muted"></div></div><details><summary>評価尺度（試案）</summary><p>100・90：現在の級の水準を大きく上回る／80：期待以上／70・60：期待水準／50・40：期待に届かない／30以下：級の水準を下回る。昇格・降格はこの点数のみで判断しません。</p></details></div><div class="panel" id="summary-fields"></div><div class="bottom-actions"><button id="back-live" class="secondary">試合入力へ</button><button id="back-match-picker" class="secondary">試合一覧</button><button id="complete" class="primary">評価を完了</button></div></section>
 <section id="history" class="view" hidden><div class="panel"><div class="sectionhead"><h2>保存済み試合</h2><button id="new-match" class="primary">＋ 新規試合</button></div><input id="search" placeholder="大会・試合番号・氏名で検索"><div id="history-list"></div></div><div class="panel"><h2>データ管理</h2><p class="muted">ログイン権限で取得した評価データを出力できます。復元は管理者の移行手順で行います。ファイルには評価情報が含まれるため、取扱いにご注意ください。</p><div class="row wrap"><button id="export-csv" class="secondary">CSV出力</button><button id="export-json" class="secondary">JSONバックアップ</button><button id="import-json" class="secondary">JSON復元</button><input type="file" id="import-file" accept=".json,application/json" hidden></div><div class="divider"></div><h3>PigeonCloud連携</h3><p class="muted">実送信は未接続です。登録用データの構成を確認できます。</p><button id="preview-api" class="secondary">送信データ確認（JSON）</button><pre id="api-preview" hidden></pre></div></section>
 <div class="panel print-only" id="print-report"></div>
-<div class="footer">競技役員管理ポータル / 試作版・非公式 / v3.71</div>
+<div class="footer">競技役員管理ポータル / 試作版・非公式 / v3.72</div>
 </main><div id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
@@ -1743,7 +1743,7 @@ function renderPromotion(){
 }
 function activeBanner(){fields();const m=match(),g=m.appointmentId?game(m.appointmentId):null;$('#active-game-banner').innerHTML=g?'<div class="panel"><strong>アポイント連携：'+esc(gameTitle(g))+'</strong><div class="muted">試合情報・アンパイア・担当UMを自動取得しました。</div>'+(m.returnReason?'<p class="notice">差戻し理由：'+esc(m.returnReason)+'</p>':'')+'<div class="row wrap"><button data-jump="match-picker">担当試合一覧に戻る</button><button data-appt="'+g.id+'">アポイントに戻る</button></div></div>':'<div class="notice">単独のゲーム評価です。アポイントから開くと試合情報が自動入力されます。</div>';bindCommon()}
 // Tournament operations extensions: separate authenticated RPCs, no local persistence.
-const opsChecklistGroups=[['大会前',[['roster','参加競技役員の確認'],['goals','アンパイアの目標・課題の提出確認'],['briefing','ブリーフィング資料の準備・配布'],['meeting','アンパイアミーティングの実施'],['appointment','アポイントの作成・確認']]],['大会期間中',[['daily','当日のアポイント・変更の確認'],['feedback','試合観察・フィードバックの実施'],['share','他のUMとの情報共有']]],['大会終了後',[['report','大会総合評価の入力'],['submit','審判部長への提出'],['improvement','大会運営上の改善事項の記録']]]];
+const opsChecklistGroups=[['大会前',[['roster','大会参加役員の確認'],['schedule_materials','日程・会場等の確認、資料配付'],['goals','アンパイアの目標・課題の提出確認'],['briefing','ブリーフィング資料の準備・配布'],['meeting','アンパイアミーティングの実施'],['master_registration','大会マスター・試合マスター・チームマスターの登録'],['appointment','アポイントの作成・確認']]],['大会期間中',[['feedback','試合観察・フィードバックの実施'],['share','他のUMとの情報共有'],['during_match_master','試合マスターの登録'],['during_appointment','アポイントの作成・確認']]],['大会終了後',[['report','大会総合評価の入力'],['tournament_report','大会報告書の入力'],['submit','審判部長への提出']]]];
 const opsCriteria=[['rules','競技規則・大会規程の理解と適用'],['accuracy','試合記録・時間・手続の正確性'],['management','試合運営・状況対応'],['communication','コミュニケーション'],['teamwork','チームワーク・連携'],['professional','プロ意識・準備・態度']];
 
 const opsReviewStatus={draft:'下書き',submitted:'承認待ち',approved:'承認済み',published:'本人公開済み',returned:'差戻し',received:'受領済み'};
@@ -1805,7 +1805,7 @@ async function opsWrite(page,tid,kind,person,slot,version,payload,operation='sav
 }
 function opsChecklistHtml(data){
  if(!data.canReadChecklist)return '<div class="panel">担当大会のUM・管理者のみ閲覧できます。</div>';
- const rows=opsRows(data,'checklist'),total=opsChecklistGroups.reduce((n,g)=>n+g[1].length,0),completed=rows.filter(r=>r.body.checked===true).length;
+ const rows=opsRows(data,'checklist'),ids=opsChecklistGroups.flatMap(([,items])=>items.map(([id])=>id)),total=ids.length,completed=new Set(rows.filter(r=>r.person===''&&ids.includes(r.slot)&&r.body.checked===true).map(r=>r.slot)).size;
  return '<div class="panel"><h3>大会共通の進捗</h3><div class="scorebox"><strong>'+completed+' / '+total+' 項目</strong><progress max="'+total+'" value="'+completed+'"></progress></div><p class="muted">担当UM間で共有されます。チェックした人と更新日時を記録します。</p>'+opsChecklistGroups.map(([title,items])=>'<h3>'+esc(title)+'</h3>'+items.map(([id,label])=>{const r=opsFind(data,'checklist','',id);return '<div class="ops-item"><label class="flag"><input type="checkbox" data-ops-check="'+id+'" '+(r?.body.checked?'checked ':'')+(data.canChecklist?'':'disabled')+'>'+esc(label)+'</label>'+(r?'<small class="muted">'+esc(r.body.by||'')+' / '+esc(opsLocalTime(r.body.at))+'</small>':'')+'</div>'}).join('')).join('')+'</div>';
 }
 function opsLocalTime(s){if(!s||!Number.isFinite(Date.parse(s)))return '';return new Date(s).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}
@@ -2308,7 +2308,7 @@ $('#cloud-seed').onclick=async()=>{
 };
 window.addEventListener('beforeunload',e=>{if(cloudReady&&cloudDiff().length){e.preventDefault();e.returnValue=''}});
 // Update-tab migration: remove only earlier app service-worker caches, not user data.
-if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=371').catch(()=>{})}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=372').catch(()=>{})}
 
 /* Account administration. The browser holds only the public key and its own user session. */
 let accountRows=[], csvPreview=[], accountBusy=false, accountListGeneration=0;
@@ -2742,7 +2742,7 @@ function um360Error(e){
  const s=String(e?.message||e);
  const errors={UM360_INVALID:'入力内容・大会の日程を確認してください。',UM360_FORBIDDEN:'この操作の権限がありません。',UM360_CLOSED:'年度の回答受付は終了しています。',UM360_EXISTS:'既に登録・公開されています。',UM360_NO_ROSTER:'対象UMと参加アンパイアを大会マスタに登録してください（自己評価は対象外）。',UM360_DUPLICATE:'この大会・UMに対する回答はすでに提出済みです。',UM360_YEAR_OPEN:'年度終了（翌年度4月1日）以降に締め切ってください。',UM360_NOT_CLOSED:'年度の回答受付を終了してください。',UM360_TOO_FEW:'異なる回答者が5名未満、または集計件数が一致しないため公開できません。'};
  for(const [k,v] of Object.entries(errors))if(s.includes(k))return v;
- return s.includes('PGRST202')||s.includes('hockey_360_')?'Ver.3.71のSupabase更新SQLを実行してください。':s;
+ return s.includes('PGRST202')||s.includes('hockey_360_')?'Ver.3.72のSupabase更新SQLを実行してください。':s;
 }
 async function um360Badge(){
  const nav=$('[data-view="um360"]'),epoch=um360Epoch,role=mode;
@@ -2859,7 +2859,7 @@ function manualError(e){const s=String(e?.message||e);
  if(s.includes('MANUAL_FORBIDDEN'))return '管理者のみ登録・編集できます。';
  if(s.includes('MANUAL_FILE_MISSING'))return '添付ファイルを確認してください。';
  if(s.includes('MANUAL_INVALID'))return '資料名・対象役割・ファイルまたはURLを確認してください。';
- if(s.includes('PGRST202')||s.includes('hockey_manual_'))return 'Ver.3.71のSupabase更新SQLを実行してください。';
+ if(s.includes('PGRST202')||s.includes('hockey_manual_'))return 'Ver.3.72のSupabase更新SQLを実行してください。';
  return s;
 }
 function manualForm(r){
@@ -2934,7 +2934,7 @@ async function manualRender(){
 window.addEventListener('focus',um360Badge);setInterval(um360Badge,300000);
 /* Release update controller: no forced reload; same-tab session survives. */
 (()=>{
- const current='3.71';let latest=null,checking=false,updating=false,edited=false;
+ const current='3.72';let latest=null,checking=false,updating=false,edited=false;
  const banner=document.createElement('aside');banner.hidden=true;banner.setAttribute('role','status');banner.style.cssText='position:fixed;bottom:16px;right:16px;left:auto;max-width:min(420px,calc(100vw - 32px));z-index:10000;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 4px 24px #0003';
  banner.innerHTML='<strong>新しいバージョンが公開されました</strong><p id="release-info"></p><p id="release-status" class="muted">ログイン状態を維持して更新できます。</p><div class="row wrap"><button type="button" class="primary" id="release-now">最新版に更新する</button><button type="button" id="release-later">後で更新する</button></div>';
  document.body.append(banner);
