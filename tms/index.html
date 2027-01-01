@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="ホッケー大会の日程、試合記録、順位、選手登録、競技役員を管理する試作システム。">
+<title>Hockey Tournament Manager | 大会管理</title>
+<link rel="stylesheet" href="style.css?v=linked-373">
+</head>
+<body>
+<div id="app">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brand-mark"><span></span><i></i></div><div><b>HOCKEY<span>TM</span></b><small>Tournament Manager</small></div></div>
+  <div class="sidebar-content">
+  <div class="menu-caption">大会運営</div>
+  <nav id="nav"></nav>
+  <div class="menu-caption second-caption">データ管理</div>
+  <nav id="admin-nav"></nav>
+  </div>
+  <div class="sidebar-foot"><div class="local-dot"></div><div><strong>デモ環境</strong><small>ブラウザにデータを保存</small></div></div>
+</aside>
+<main>
+  <header class="topbar">
+    <div class="top-left"><button class="mobile-menu" onclick="toggleSidebar()" aria-label="メニュー">☰</button><span class="breadcrumb">大会管理</span><span class="slash">/</span><span id="crumb">ダッシュボード</span></div>
+    <div class="top-actions"><button class="quiet-btn" id="view-toggle" onclick="togglePublic()">◎ 公開画面プレビュー</button><span class="top-divider"></span><span class="avatar">TM</span><div class="user-label"><b>大会管理者</b><small>デモアカウント</small></div></div>
+  </header>
+  <div class="content">
+    <div class="tournament-bar"><div class="tournament-icon"><span>🏑</span></div><div class="tournament-info"><span class="eyebrow">管理中の大会</span><div class="tournament-title" id="tournamentTitle"></div><div class="tournament-meta" id="tournamentMeta"></div></div><div class="tournament-actions"><span class="demo-tag">サンプル大会</span><button class="secondary" onclick="go('tournaments')">大会を変更</button></div></div>
+    <div id="linked-toolbar" class="panel" hidden style="padding:12px;margin-bottom:12px;gap:10px;align-items:center;flex-wrap:wrap"><strong id="linked-status" role="status">取得中…</strong><span style="flex:1"></span><button class="secondary" id="linked-reload" onclick="linkedInit(true)">最新データ再取得</button><button class="primary" id="linked-save" onclick="linkedCommit()" disabled>連携データを保存</button></div><section id="page"></section>
+  </div>
+  <footer>Hockey Tournament Manager <span>試作版 · 非公式</span></footer>
+</main>
+</div>
+<dialog id="modal"><div id="modal-content"></div></dialog>
+<div id="toast" role="status"></div>
+<div id="print-report-root" aria-hidden="true"></div>
+<script src="shootout.js?v=linked-373"></script>
+<script src="match-report.js?v=linked-373"></script>
+<script src="app.js?v=linked-373"></script>
+</body></html>

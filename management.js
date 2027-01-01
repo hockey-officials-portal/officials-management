@@ -504,6 +504,7 @@ function renderMaster(){
   extra+='<p class="muted">大会カテゴリ：'+esc(selectedTournament?.category||'未設定')+'。種別を先に選択すると、大会カテゴリ・種別の両方に一致するチームが表示されます。</p><p class="muted" id="mt-team-kind-status" aria-live="polite"></p><p class="muted" id="mt-team-legacy-status" aria-live="polite"></p>';
   if(locked)extra+='<p class="muted">公開済み・評価作成済みの試合は、会場と種別のみ修正できます。</p>';
  }
+ if(masterTab==='tournaments'&&window.tmsMasterFields)extra+=window.tmsMasterFields(record);
  const standalone=masterTab==='officials';
  $(standalone?'#master':'#official-master').innerHTML='';
  $(standalone?'#official-master':'#master').innerHTML='<div class="panel"><h2>'+(standalone?'競技役員マスター':'大会・チーム・試合マスター')+'</h2>'+(standalone?'<p class="muted">全大会共通の役員情報です。大会マスターで参加役員を選択します。</p>':'<div class="chips">'+Object.keys(masterNames).filter(k=>k!=='officials'&&(!scopedMaster()||['tournaments','teams','games'].includes(k))).map(k=>'<button data-mastertab="'+k+'" class="'+(k===masterTab?'active':'')+'">'+masterNames[k]+'</button>').join('')+'</div>')+'<h3>'+(editMasterId?'編集':'新規登録')+'：'+masterNames[masterTab]+'</h3><div class="subgrid">'+f.join('')+'</div>'+extra+'<div class="formactions">'+(scopedMaster()&&masterTab==='tournaments'?'':'<button id="master-clear">新規</button>')+'<button id="master-save" class="primary">保存</button></div></div><div class="panel"><h2>登録済み'+masterNames[masterTab]+'</h2><p class="muted">'+(scopedMaster()?(masterTab==='teams'?'対象大会の参加チームのみ編集できます。既存チームの追加は大会マスターから行ってください。削除は管理者に依頼してください。':(masterTab==='games'?'担当大会の仮登録・アポイント未割当・評価未作成の試合のみ削除できます。':'担当大会のみ編集できます。大会の削除は管理者に依頼してください。')):'未使用のデータのみ削除できます。関連するデータがある場合は削除できません。')+'</p>'+masterListHtml(rows)+'</div>';
@@ -520,7 +521,7 @@ function renderMaster(){
   const cb=$('#mt-role-'+type);
   {const grade=$('#mt-grade-'+type);const sync=()=>{grade.disabled=!cb.checked};cb.onchange=sync;sync()}
  }
- if(masterTab==='tournaments'){bindTournamentTeamRoster(record);if(mode==='official')$('#mt-tdId').disabled=true;}
+ if(masterTab==='tournaments'){window.tmsBindMaster?.(record);bindTournamentTeamRoster(record);if(mode==='official')$('#mt-tdId').disabled=true;}
  if(masterTab==='games')bindGameTeamFields(record,locked);
  if(locked)for(const id of ['number','date','time','duration','teamA','teamB','stage'])$('#mt-'+id).disabled=true;
  $$('[data-mastertab]').forEach(b=>b.onclick=()=>{masterTab=b.dataset.mastertab;editMasterId='';renderMaster()});bindMasterRows();if(masterTab==='teams')$('#team-list-category').onchange=e=>{teamListCategory=e.target.value;$('#team-list-results').innerHTML=teamListResults(rows);bindMasterRows()};if(standalone)$('#official-list-type').onchange=e=>{officialListType=e.target.value;$('#official-list-results').innerHTML=officialListResults(rows);bindMasterRows()};if($('#master-clear'))$('#master-clear').onclick=()=>{editMasterId='';renderMaster()};$('#master-save').onclick=saveMaster;bindCommon();
