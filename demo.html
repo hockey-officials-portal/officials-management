@@ -359,7 +359,7 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 <body>
 <header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="9" fill="#d9f57c"/><path d="M10 14h10l6-5v16h-9a7 7 0 0 1-7-7z" fill="none" stroke="#163d38" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 18h5" stroke="#163d38" stroke-width="2"/></svg><div><strong>OFFICIALS <span>PORTAL</span></strong><small>OFFICIALS MANAGEMENT</small></div></div><button id="theme" class="headbtn" aria-label="表示モード切替">◐</button></header>
 <section class="cloud-login" id="cloud-login" hidden><div class="panel"><h1>競技役員管理ポータル</h1><p>登録済みアカウントでログインしてください。</p><form id="cloud-login-form"><label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label><label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label><button id="login-submit" class="primary" type="submit">ログイン</button></form><button id="forgot-password" type="button">パスワードを忘れた方</button><form id="password-setup" hidden><label>新しいパスワード（12文字以上）<input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label><label>新しいパスワード（確認）<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required></label><button id="password-submit" type="submit" class="primary">パスワードを登録</button></form><p id="login-error" role="alert" class="notice"></p><p class="muted">試験運用版・架空データ専用</p></div></section><main id="cloud-app" hidden>
-<div class="intro"><div><h1>競技役員管理システム・説明用デモ</h1><p>アポイント・評価・活動実績 <strong>Ver.3.73</strong></p></div><span class="pill" id="storage-status">Ver.3.73</span></div>
+<div class="intro"><div><h1>競技役員管理システム・説明用デモ</h1><p>アポイント・評価・活動実績 <strong>Ver.3.75</strong></p></div><span class="pill" id="storage-status">Ver.3.75</span></div>
 <div id="notice" class="notice">架空データによる説明・操作体験専用。本番データには一切接続しません。</div>
 <div id="startup-warning" class="notice" role="alert">読み込み中です。この表示が消えない場合は、通信環境を確認しページを再読み込みしてください。</div><noscript><div class="notice">JavaScriptを有効にして再読み込みしてください。</div></noscript><div class="panel"><div class="sectionhead"><strong id="login-role"></strong><button id="cloud-logout">ログアウト</button></div><p id="cloud-status" aria-live="polite">ログイン後に取得します</p><div class="row wrap"><button id="cloud-refresh">最新データを取得</button><button id="cloud-retry" hidden>保存を再試行</button><button id="cloud-seed" hidden>架空データを登録</button></div></div><div class="panel portalbar"><label id="mode-switch-wrap" hidden>利用モード<select id="mode-select" aria-label="利用モード"></select></label><label hidden>利用者モード（認証済）<select id="demo-role"><option value="admin">管理者</option><option value="um">UM</option><option value="chief">審判部長</option><option value="umpire">アンパイア本人</option></select></label><label id="demo-person-wrap" hidden>利用者<select id="demo-person"></select></label><label>対象大会<select id="current-tournament"></select></label></div>
 <nav class="nav mainnav" aria-label="画面切替">
@@ -386,7 +386,7 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 <section id="review" class="view" hidden><div class="panel"><div class="sectionhead"><h2>試合後の振り返り</h2><span class="muted">アンパイア別</span></div><div class="tabs two" id="review-tabs"></div><div id="review-memos"></div></div><div class="panel"><h2>項目別評価</h2><p class="muted">FIH 2024の配点を参考にしたJHA向け試案（英語を除外）。100点満点、各項目は10点刻み。未評価の項目がある場合は総合点を算出しません。</p><div id="ratings"></div><div class="scorebox"><div><span class="eyebrow">加重総合点</span><div id="score" class="score">—</div></div><div id="score-info" class="muted"></div></div><details><summary>評価尺度（試案）</summary><p>100・90：現在の級の水準を大きく上回る／80：期待以上／70・60：期待水準／50・40：期待に届かない／30以下：級の水準を下回る。昇格・降格はこの点数のみで判断しません。</p></details></div><div class="panel" id="summary-fields"></div><div class="bottom-actions"><button id="back-live" class="secondary">試合入力へ</button><button id="back-match-picker" class="secondary">試合一覧</button><button id="complete" class="primary">評価を完了</button></div></section>
 <section id="history" class="view" hidden><div class="panel"><div class="sectionhead"><h2>保存済み試合</h2><button id="new-match" class="primary">＋ 新規試合</button></div><input id="search" placeholder="大会・試合番号・氏名で検索"><div id="history-list"></div></div><div class="panel"><h2>データ管理</h2><p class="muted">ログイン権限で取得した評価データを出力できます。復元は管理者の移行手順で行います。ファイルには評価情報が含まれるため、取扱いにご注意ください。</p><div class="row wrap"><button id="export-csv" class="secondary">CSV出力</button><button id="export-json" class="secondary">JSONバックアップ</button><button id="import-json" class="secondary">JSON復元</button><input type="file" id="import-file" accept=".json,application/json" hidden></div><div class="divider"></div><h3>PigeonCloud連携</h3><p class="muted">実送信は未接続です。登録用データの構成を確認できます。</p><button id="preview-api" class="secondary">送信データ確認（JSON）</button><pre id="api-preview" hidden></pre></div></section>
 <div class="panel print-only" id="print-report"></div>
-<div class="footer">競技役員管理ポータル / 試作版・非公式 / v3.73</div>
+<div class="footer">競技役員管理ポータル / 試作版・非公式 / v3.75</div>
 </main><div id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
@@ -2743,7 +2743,7 @@ function um360Error(e){
  const s=String(e?.message||e);
  const errors={UM360_INVALID:'入力内容・大会の日程を確認してください。',UM360_FORBIDDEN:'この操作の権限がありません。',UM360_CLOSED:'年度の回答受付は終了しています。',UM360_EXISTS:'既に登録・公開されています。',UM360_NO_ROSTER:'対象UMと参加アンパイアを大会マスタに登録してください（自己評価は対象外）。',UM360_DUPLICATE:'この大会・UMに対する回答はすでに提出済みです。',UM360_YEAR_OPEN:'年度終了（翌年度4月1日）以降に締め切ってください。',UM360_NOT_CLOSED:'年度の回答受付を終了してください。',UM360_TOO_FEW:'異なる回答者が5名未満、または集計件数が一致しないため公開できません。'};
  for(const [k,v] of Object.entries(errors))if(s.includes(k))return v;
- return s.includes('PGRST202')||s.includes('hockey_360_')?'Ver.3.73のSupabase更新SQLを実行してください。':s;
+ return s.includes('PGRST202')||s.includes('hockey_360_')?'Ver.3.75のSupabase更新SQLを実行してください。':s;
 }
 async function um360Badge(){
  const nav=$('[data-view="um360"]'),epoch=um360Epoch,role=mode;
@@ -2860,7 +2860,7 @@ function manualError(e){const s=String(e?.message||e);
  if(s.includes('MANUAL_FORBIDDEN'))return '管理者のみ登録・編集できます。';
  if(s.includes('MANUAL_FILE_MISSING'))return '添付ファイルを確認してください。';
  if(s.includes('MANUAL_INVALID'))return '資料名・対象役割・ファイルまたはURLを確認してください。';
- if(s.includes('PGRST202')||s.includes('hockey_manual_'))return 'Ver.3.73のSupabase更新SQLを実行してください。';
+ if(s.includes('PGRST202')||s.includes('hockey_manual_'))return 'Ver.3.75のSupabase更新SQLを実行してください。';
  return s;
 }
 function manualForm(r){
@@ -3150,6 +3150,38 @@ async function startDemo(){
 }
 
 startDemo().catch(e=>{document.getElementById('cloud-login').hidden=false;document.getElementById('login-error').textContent='デモ初期化エラー：'+e.message;});
+/* Shared match-entry rules. Only the confirmed match roster is used for match records. */
+const RosterCore=(()=>{
+ const clone=x=>JSON.parse(JSON.stringify(x)), arr=x=>Array.isArray(x)?x:[], trim=x=>String(x??'').trim(), uniq=x=>new Set(x).size===x.length;
+ const safeId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(x);
+ const positions=['GK','FB','DF','MF','FW','FP'];
+ const staffRoles=['監督','部長','コーチ','手当てする者','その他役員'];
+ const player=p=>({id:p.id,number:p.number,name:trim(p.name),position:p.position,captain:!!p.captain});
+ const staff=s=>({id:s.id,name:trim(s.name),role:trim(s.role),roleDetail:trim(s.roleDetail)});
+ function standard(ro){return {manager:trim(ro?.manager),players:arr(ro?.players).map(player),staff:arr(ro?.staff).map(staff),jhaTeamId:trim(ro?.jhaTeamId)}}
+ function validate(ro){const r=standard(ro),p=r.players,s=r.staff;
+  if(p.length>99||s.length>100||r.manager.length>100||!uniq(p.map(x=>x.id))||!uniq(p.map(x=>x.number))||!uniq(s.map(x=>x.id))||p.filter(x=>x.captain).length>1||
+   p.some(x=>!safeId(x.id)||!Number.isInteger(x.number)||x.number<1||x.number>99||!x.name||x.name.length>100||!positions.includes(x.position))||
+   s.some(x=>!safeId(x.id)||!x.name||x.name.length>100||!staffRoles.includes(x.role)||x.roleDetail.length>100))throw Error('選手・スタッフの氏名、背番号、区分、重複を確認してください');
+  return r
+ }
+ function build(ro,ids,starts,staffIds,limit){
+  const r=validate(ro);
+  if(!Array.isArray(ids)||!Array.isArray(starts)||!Array.isArray(staffIds)||ids.length<1||ids.length>limit||starts.length<1||starts.length>11||!uniq(ids)||!uniq(starts)||!uniq(staffIds)||ids.some(id=>!r.players.some(p=>p.id===id))||starts.some(id=>!ids.includes(id))||staffIds.some(id=>!r.staff.some(s=>s.id===id)))throw Error('出場選手の上限、先発1～11名、参加スタッフを確認してください');
+  const players=r.players.filter(p=>ids.includes(p.id)).sort((a,b)=>a.number-b.number), selectedStaff=r.staff.filter(s=>staffIds.includes(s.id)), managers=selectedStaff.filter(s=>s.role==='監督');
+  if(managers.length>1)throw Error('参加する監督は1名まで選択してください');
+  return {players,staff:selectedStaff,manager:managers[0]?.name||(r.staff.length?'':r.manager)}
+ }
+ function legacy(ro){const r=standard(ro);return {players:r.players,staff:r.staff,manager:r.manager}}
+ const started=b=>!!b&&(b.status!=='wait'||arr(b.events).length>0||arr(b.shootout?.attempts).length>0);
+ function fromGame(b,tid,ro){return b?.sheets?.[tid]||(started(b)||Array.isArray(b?.lineups?.[tid])?legacy(ro):null)}
+ function invalidate(b,tid){if(!b||started(b)||(!b.sheets?.[tid]&&!b.lineups?.[tid]))return false;
+  b.sheets={...b.sheets};delete b.sheets[tid];b.lineups={...b.lineups};delete b.lineups[tid];delete b.signatures;b.published=false;return true
+ }
+ return {clone,arr,positions,staffRoles,standard,validate,build,legacy,started,fromGame,invalidate}
+})();
+if(typeof module!=='undefined')module.exports=RosterCore;
+
 /* Same-origin bridge between Officials Management and TMS. No auth token is passed to the iframe. */
 (()=>{
 const DEMO=location.pathname.endsWith('/demo.html')||document.documentElement.dataset.tmsDemo==='true';
@@ -3158,7 +3190,7 @@ const stableTms=x=>JSON.stringify(x);
 let activeTid='',base=null,rights=null;
 const storeKey=t=>'officials-tms-link-v1:'+t;
 const limitOf=x=>Number(x?.playerLimit??18);
-function demoData(tid){try{const x=JSON.parse(localStorage.getItem(storeKey(tid)));if(x)return x}catch{}return {playerLimit:18,rosters:{},games:{}}}
+function demoData(tid){try{const x=JSON.parse(localStorage.getItem(storeKey(tid)));if(x){for(const g of db().games.filter(g=>g.tid===tid)){let b=x.games?.[g.id]?.body;if(b&&!b.sheets){b.sheets={};for(const tm of [g.teamA,g.teamB]){let sh=RosterCore.fromGame(b,tm,x.rosters?.[tm]?.body);if(sh)b.sheets[tm]=sh}}}return x}}catch{}return {playerLimit:18,rosters:{},games:{}}}
 function persistDemo(tid,d){localStorage.setItem(storeKey(tid),JSON.stringify(d))}
 function manages(tid){return mode==='admin'||mode==='um'&&!!tour(tid)||mode==='official'&&isTdTournament(tour(tid))}
 function demoCanGame(g){return manages(g.tid)||mode==='official'&&g.status==='published'&&['to','tjg','sjg','sjg2'].some(k=>g.slots?.[k]===actor)}
@@ -3168,46 +3200,74 @@ function makeTournament(t,s){
  const gs=db().games.filter(g=>g.tid===t.id&&g.status==='published'&&(DEMO?demoCanGame(g):(s.gameIds||[]).includes(g.id)));
  const ids=s.manage?participants(t):[...new Set(gs.flatMap(g=>[g.teamA,g.teamB]))];
  const color=['#2e6b9b','#aa4b47','#357d59','#b2842b','#75589c','#526e80','#b36631','#267c81'];
- const teams=ids.map((id,i)=>{const p=team(id),r=s.rosters[id]?.body||{};return {id,name:p?.name||'チーム未設定',short:(p?.name||'チーム').slice(0,5),group:p?.gender||'全体',color:color[i%color.length],manager:r.manager||'',players:r.players||[]}});
+ const teams=ids.map((id,i)=>{const p=team(id),r=s.rosters[id]?.body||{};return {id,name:p?.name||'チーム未設定',short:(p?.name||'チーム').slice(0,5),group:p?.gender||'全体',color:color[i%color.length],...RosterCore.standard(r)}});
  const os=new Map();
  const roleMap={'TO':'to','JG 1':'sjg','JG 2':'tjg','UMP 1':'ump1','UMP 2':'ump2','RUMP':'ru','SU 1':'su','SU 2':'su2','VU':'vu'};
  const matches=gs.map(g=>{
   const assign={};for(const [role,key] of Object.entries(roleMap)){const id=g.slots?.[key];if(!id)continue;assign[role]=id;let o=official(id);if(o)os.set(id,{id,name:o.name,role:role.replace(/ [12]$/,'')});}
   const stored=s.games[g.id]?.body||{};
-  return {status:'wait',home:0,away:0,events:[],lineups:{},shootout:{firstTeam:'',attempts:[]},note:'',published:false,...copy(stored),id:g.id,no:g.number,date:g.date,time:g.time,pitch:g.venue||'',a:g.teamA,b:g.teamB,group:g.category||g.stage||'全体',assign,videoMode:assign.VU?'VU':assign['SU 1']||assign['SU 2']?'SU':'none'};
+  return {status:'wait',home:0,away:0,events:[],lineups:{},sheets:{},shootout:{firstTeam:'',attempts:[]},note:'',published:false,...copy(stored),id:g.id,no:g.number,date:g.date,time:g.time,pitch:g.venue||'',a:g.teamA,b:g.teamB,group:g.category||g.stage||'全体',assign,videoMode:assign.VU?'VU':assign['SU 1']||assign['SU 2']?'SU':'none'};
  });
  return {id:t.id,name:t.name,category:t.category,start:t.start,end:t.end,venue:(t.venues||[]).join('／'),format:'競技役員管理連携',win:3,draw:1,loss:0,playerLimit:limitOf(s),teams,officials:[...os.values()],matches};
 }
-function rosterBody(t){return {manager:String(t.manager||''),players:copy(t.players||[])}}
-function gameBody(m){const keys=['status','home','away','events','lineups','shootout','note','published','signatures','resultRecorder'];return Object.fromEntries(keys.filter(k=>m[k]!==undefined).map(k=>[k,copy(m[k])]))}
+function rosterBody(t){return RosterCore.standard(t)}
+function gameBody(m){const keys=['status','home','away','events','lineups','sheets','shootout','note','published','signatures','resultRecorder'];return Object.fromEntries(keys.filter(k=>m[k]!==undefined).map(k=>[k,copy(m[k])]))}
+
+function demoTeamData(tid,tm){const t=tour(tid);if(!t||!participants(t).includes(tm))throw Error('対象チームではありません');const d=demoData(tid),r=d.rosters[tm];return {tournament:t.name,team:team(tm)?.name||tm,playerLimit:d.playerLimit,roster:RosterCore.standard(r?.body),version:r?.version||0,games:db().games.filter(g=>g.tid===tid&&g.status==='published'&&[g.teamA,g.teamB].includes(tm)).map(g=>{const saved=d.games[g.id],b=saved?.body;return {id:g.id,no:g.number,date:g.date,time:g.time,opponent:team(g.teamA===tm?g.teamB:g.teamA)?.name||'',version:saved?.version||0,lineup:b?.lineups?.[tm]||[],sheet:b?.sheets?.[tm]||null,locked:RosterCore.started(b)}})}}
+function validateDemoGame(g,b,old,d){
+ for(const tm of [g.teamA,g.teamB]){
+  const sh=b.sheets?.[tm],past=old?.sheets?.[tm],line=b.lineups?.[tm];
+  if(RosterCore.started(old)&&(JSON.stringify(sh)!==JSON.stringify(past)||JSON.stringify(line)!==JSON.stringify(old?.lineups?.[tm])))throw Error('試合開始後は選手・スタッフを変更できません');
+  if(sh&&(!past||JSON.stringify(sh)!==JSON.stringify(past)||JSON.stringify(line)!==JSON.stringify(old?.lineups?.[tm]))){
+   const built=RosterCore.build(d.rosters[tm]?.body,sh.players.map(p=>p.id),line,sh.staff.map(p=>p.id),d.playerLimit);
+   if(JSON.stringify(built)!==JSON.stringify(sh))throw Error('大会名簿の最新版から選択してください')
+  }
+  if(RosterCore.started(b)&&!sh)throw Error('両チームの試合名簿・先発を登録してください')
+ }
+ for(const ev of b.events||[])if(!b.sheets?.[ev.team]?.players.some(p=>p.id===ev.player))throw Error('試合出場選手ではありません');
+ for(const x of b.shootout?.attempts||[]){let other=x.team===g.teamA?g.teamB:g.teamA;if(!b.sheets?.[x.team]?.players.some(p=>p.id===x.attacker)||!b.sheets?.[other]?.players.some(p=>p.id===x.defender))throw Error('SOの出場選手を確認してください')}
+}
+
 window.TMSBridge={
  async load(){if(!activeTid||!tour(activeTid))throw Error('大会を選択してください');if(!DEMO){if(!await window.cloudFlush()||window.cloudPending())throw Error('競技役員管理の未保存データがあります');await cloudLoad(mode);if(!tour(activeTid))throw Error('大会が変更されました')}
  const s=DEMO?demoSnapshot(activeTid):await rpc('hockey_tms_snapshot',{tournament_id:activeTid,requested_role:mode});
- const t=makeTournament(tour(activeTid),s);rights={manage:s.manage};base={snapshot:copy(s),tournament:copy(t)};return {tournament:t,rights,demo:DEMO};},
+ const t=makeTournament(tour(activeTid),s);rights={manage:s.manage,importRoster:mode==='admin',demo:DEMO};base={snapshot:copy(s),tournament:copy(t)};return {tournament:t,rights,demo:DEMO};},
  async save(t){if(!base||t.id!==activeTid||!Number.isInteger(t.playerLimit))throw Error('大会情報が変更されました');const old=base.tournament,s=base.snapshot;
  const rosters=t.teams.filter(x=>stableTms(rosterBody(x))!==stableTms(rosterBody(old.teams.find(y=>y.id===x.id)||{}))).map(x=>({id:x.id,version:s.rosters[x.id]?.version||0,body:rosterBody(x)}));
  const games=t.matches.filter(x=>stableTms(gameBody(x))!==stableTms(gameBody(old.matches.find(y=>y.id===x.id)||{}))).map(x=>({id:x.id,version:s.games[x.id]?.version||0,body:gameBody(x),revision:db().games.find(g=>g.id===x.id)?.revision??null}));
- if(!rosters.length&&!games.length)return;
+ if(rosters.length)throw Error('大会名簿の変更は管理者の名簿編集・取込画面から行ってください');
+ if(!games.length)return;
  let next;
- if(DEMO){next=demoData(activeTid);if(next.playerLimit!==s.playerLimit)throw Error('人数上限が変更されました。再取得してください');for(const r of rosters){if(!rights.manage||r.body.players.length>next.playerLimit)throw Error('選手登録上限または権限を確認してください');if((next.rosters[r.id]?.version||0)!==r.version)throw Error('別の画面で更新されました');next.rosters[r.id]={version:r.version+1,body:r.body}}
- for(const g of games){if(!demoCanGame(db().games.find(x=>x.id===g.id)))throw Error('担当試合ではありません');if((next.games[g.id]?.version||0)!==g.version)throw Error('別の画面で更新されました');next.games[g.id]={version:g.version+1,body:g.body}}
+ if(DEMO){next=demoData(activeTid);if(next.playerLimit!==s.playerLimit)throw Error('人数上限が変更されました。再取得してください');
+ for(const g of games){if(!demoCanGame(db().games.find(x=>x.id===g.id)))throw Error('担当試合ではありません');if((next.games[g.id]?.version||0)!==g.version)throw Error('別の画面で更新されました');validateDemoGame(db().games.find(x=>x.id===g.id),g.body,next.games[g.id]?.body,next);next.games[g.id]={version:g.version+1,body:g.body}}
  persistDemo(activeTid,next);next.manage=rights.manage;
- }else next=await rpc('hockey_tms_save',{tournament_id:activeTid,requested_role:mode,expected_limit:s.playerLimit,roster_changes:rosters,game_changes:games});
+ }else next=await rpc('hockey_tms_save',{tournament_id:activeTid,requested_role:mode,expected_limit:s.playerLimit,roster_changes:[],game_changes:games});
  base={tournament:copy(t),snapshot:copy(next)};
- }
+ },
+ async importRosters(items,source='JHA'){
+  if(mode!=='admin'||!base||!activeTid||!Array.isArray(items)||!items.length)throw Error('管理者権限または大会を確認してください');
+  const s=base.snapshot,validIds=new Set(participants(tour(activeTid)));
+  if(items.length>200||new Set(items.map(x=>x.id)).size!==items.length)throw Error('取込対象チームが重複しています。または200チーム以下に分割してください');
+  const changes=items.map(x=>{if(!validIds.has(x.id)||!Array.isArray(x.players))throw Error('参加チームを確認してください');let old=s.rosters[x.id]?.body||{};return {id:x.id,version:s.rosters[x.id]?.version||0,body:RosterCore.validate({...old,...x,staff:x.staff??old.staff??[]})}});
+  if(DEMO){const d=demoData(activeTid);if(d.playerLimit!==s.playerLimit)throw Error('上限が変更されました。再取得してください');for(const r of changes){if((d.rosters[r.id]?.version||0)!==r.version)throw Error('名簿が更新されています。再取得してください');for(const g of db().games.filter(g=>g.tid===activeTid&&[g.teamA,g.teamB].includes(r.id))){let saved=d.games[g.id];if(saved&&RosterCore.invalidate(saved.body,r.id))saved.version++}d.rosters[r.id]={version:r.version+1,body:{...r.body,source,importedAt:new Date().toISOString()}}}persistDemo(activeTid,d)}
+  else await rpc('hockey_tms_save_rosters',{tournament_id:activeTid,expected_limit:s.playerLimit,roster_changes:changes,source_type:source});
+ },
+ demoTeamLoad(tid){if(!DEMO||mode!=='admin'||!activeTid||!participants(tour(activeTid)).includes(tid))throw Error('デモチームがありません');return demoTeamData(activeTid,tid)},
+ demoTeamSave(tid,gid,version,rosterVersion,ids,selected,staffIds){if(!DEMO||mode!=='admin'||!activeTid)throw Error('デモ専用です');const d=demoData(activeTid),info=demoTeamData(activeTid,tid),g=info.games.find(x=>x.id===gid);if(!g||g.locked||g.version!==version||info.version!==rosterVersion)throw Error('試合・名簿が更新済み、または記録開始済みです');const sh=RosterCore.build(info.roster,ids,selected,staffIds,d.playerLimit);const old=d.games[gid]?.body||{status:'wait',home:0,away:0,events:[],lineups:{},sheets:{},shootout:{firstTeam:'',attempts:[]},note:'',published:false};const body={...old,lineups:{...old.lineups,[tid]:selected},sheets:{...old.sheets,[tid]:sh}};delete body.signatures;d.games[gid]={version:g.version+1,body};persistDemo(activeTid,d);return demoTeamData(activeTid,tid)}
+
 };
 let dialog=null;
 function open(){if(!currentTid||!tour(currentTid))return toast('対象大会を選択してください');if(!['admin','um','official'].includes(mode))return toast('利用権限がありません');activeTid=currentTid;
  if(!dialog){dialog=document.createElement('dialog');dialog.id='tms-dialog';dialog.style.cssText='padding:0;border:0;border-radius:10px;width:min(1500px,98vw);height:96vh;max-width:98vw;max-height:96vh;overflow:hidden';dialog.innerHTML='<div style="display:flex;align-items:center;gap:12px;padding:8px 12px;background:#193955;color:white"><strong>大会運営・試合記録（TMS）</strong><span style="flex:1"></span><button id="tms-close" type="button">競技役員管理へ戻る</button></div><iframe title="TMS連携画面" style="border:0;width:100%;height:calc(100% - 52px);background:white"></iframe>';document.body.append(dialog);document.getElementById('tms-close').onclick=close;dialog.addEventListener('cancel',ev=>{ev.preventDefault();close()});}
- dialog.querySelector('iframe').src='tms/index.html?linked=1';dialog.showModal();
+ dialog.querySelector('iframe').src='tms/index.html?linked=1&v=375';dialog.showModal();
 }
 function close(){if(dialog.querySelector('iframe').contentWindow?.tmsHasUnsaved?.()&&!confirm('未保存の記録があります。保存せずに閉じますか？'))return;dialog.close();dialog.querySelector('iframe').src='about:blank';base=null;activeTid=''}
 const nav=document.querySelector('[data-view="appointments"]');if(nav){const b=document.createElement('button');b.type='button';b.id='open-tms-link';b.textContent='大会運営・試合記録（TMS）';b.onclick=open;nav.after(b);}
 const oldRefresh=refreshPortal;refreshPortal=function(){oldRefresh();const b=document.getElementById('open-tms-link');if(b)b.hidden=!['admin','um','official'].includes(mode)||!currentTid};
-window.tmsMasterFields=record=>record.id?'<fieldset class="master-fieldset"><legend>TMS：選手登録人数の上限</legend><p class="muted">1チーム当たりの大会登録選手数。公式試合記録の選手行数にも反映します（初期値18名）。</p><div class="row wrap"><label>上限人数（1～40名）<input type="number" min="1" max="40" step="1" id="tms-cap" disabled></label><button type="button" id="tms-cap-save" disabled>人数上限を保存</button><span id="tms-cap-status" aria-live="polite">取得中…</span></div>'+(mode==='admin'?'<div id="tms-member-tool"><p class="muted">チーム専用アカウント：Supabase認証で作成済みのメールアドレスを参加チームに割り当てます。</p><div class="row wrap"><label>チーム<select id="tms-member-team">'+participants(record).map(id=>'<option value="'+esc(id)+'">'+esc(team(id)?.name||id)+'</option>').join('')+'</select></label><label>メール<input type="email" id="tms-member-email"></label><button type="button" id="tms-member-add">割当</button><button type="button" id="tms-member-remove">解除</button></div><p id="tms-member-status" aria-live="polite"></p>'+(DEMO?'架空データのデモです（認証アカウントの割当は行いません）。':'<a href="tms/team.html" target="_blank" rel="noopener">チーム専用登録ページ</a>')+'</div>':'')+'</fieldset>':'<p class="muted">大会の登録後にTMSの選手登録上限（初期値18名）を設定できます。</p>';
+window.tmsMasterFields=record=>record.id?'<fieldset class="master-fieldset"><legend>TMS：試合出場選手人数の上限</legend><p class="muted">1試合・1チーム当たりの出場選手数。JHA大会名簿の取込人数とは別です。公式試合記録の選手行数にも反映します（初期値18名）。</p><div class="row wrap"><label>上限人数（1～40名）<input type="number" min="1" max="40" step="1" id="tms-cap" disabled></label><button type="button" id="tms-cap-save" disabled>人数上限を保存</button><span id="tms-cap-status" aria-live="polite">取得中…</span></div>'+(mode==='admin'?'<div id="tms-member-tool"><p class="muted">チーム専用アカウント：Supabase認証で作成済みのメールアドレスを参加チームに割り当てます。</p><div class="row wrap"><label>チーム<select id="tms-member-team">'+participants(record).map(id=>'<option value="'+esc(id)+'">'+esc(team(id)?.name||id)+'</option>').join('')+'</select></label><label>メール<input type="email" id="tms-member-email"></label><button type="button" id="tms-member-add">割当</button><button type="button" id="tms-member-remove">解除</button></div><p id="tms-member-status" aria-live="polite"></p>'+(DEMO?'架空データのデモです（認証アカウントの割当は行いません）。':'<a href="tms/team.html" target="_blank" rel="noopener">チーム専用試合名簿登録ページ</a>')+'</div>':'')+'</fieldset>':'<p class="muted">大会の登録後にTMSの試合出場上限（初期値18名）を設定できます。</p>';
 window.tmsBindMaster=async record=>{if(!record.id)return;let input=document.getElementById('tms-cap'),status=document.getElementById('tms-cap-status'),button=document.getElementById('tms-cap-save');if(!input)return;
  try{let s=DEMO?demoSnapshot(record.id):await rpc('hockey_tms_snapshot',{tournament_id:record.id,requested_role:mode});if(!input.isConnected)return;input.value=s.playerLimit;input.disabled=button.disabled=!s.manage;status.textContent='現在 '+s.playerLimit+' 名／チーム';
- button.onclick=async()=>{let n=Number(input.value);if(!Number.isInteger(n)||n<1||n>40){status.textContent='1～40の整数を入力してください';return}button.disabled=true;try{if(DEMO){const d=demoData(record.id);if(Object.values(d.rosters).some(x=>x.body.players.length>n))throw Error('登録済み選手数より少ない上限に変更できません');if(d.playerLimit!==n){d.playerLimit=n;for(const g of Object.values(d.games)){delete g.body.signatures;g.version++}persistDemo(record.id,d)}}else await rpc('hockey_tms_set_limit',{tournament_id:record.id,requested_role:mode,new_limit:n});status.textContent='保存済み：'+n+' 名／チーム';}catch(err){status.textContent='保存失敗：'+err.message}finally{button.disabled=false}};
+ button.onclick=async()=>{let n=Number(input.value);if(!Number.isInteger(n)||n<1||n>40){status.textContent='1～40の整数を入力してください';return}button.disabled=true;try{if(DEMO){const d=demoData(record.id);if(Object.values(d.games).some(x=>Object.values(x.body.sheets||{}).some(sh=>sh.players.length>n)))throw Error('登録済み試合出場選手数より少ない上限に変更できません');if(d.playerLimit!==n){d.playerLimit=n;for(const g of Object.values(d.games)){delete g.body.signatures;g.version++}persistDemo(record.id,d)}}else await rpc('hockey_tms_set_limit',{tournament_id:record.id,requested_role:mode,new_limit:n});status.textContent='保存済み：'+n+' 名／チーム';}catch(err){status.textContent='保存失敗：'+err.message}finally{button.disabled=false}};
  const add=document.getElementById('tms-member-add'),remove=document.getElementById('tms-member-remove');if(add)for(const [b,grant] of [[add,true],[remove,false]])b.onclick=async()=>{const st=document.getElementById('tms-member-status'),email=document.getElementById('tms-member-email').value.trim(),tid=document.getElementById('tms-member-team').value;if(DEMO){st.textContent='デモのため実際のアカウントは変更しません';return}if(!email||!tid)return st.textContent='チーム・メールを入力してください';try{await rpc('hockey_tms_team_member',{tournament_id:record.id,team_id:tid,email_address:email,grant_access:grant});st.textContent=grant?'割当済み':'解除済み'}catch(err){st.textContent=err.message}};
  }catch(err){status.textContent='取得できません：'+err.message}};
 })();

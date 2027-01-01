@@ -53,9 +53,9 @@ function soStatusPanel(m,state){
 // suggest the sole registered GK. A suggestion is always editable.
 function soDefaultDefender(m,attackTid,excludeId=null){
  const defTid=otherTeam(m,attackTid);
- const prior=[...soAttempts(m)].reverse().find(x=>x.id!==excludeId&&x.team===attackTid&&playerById(defTid,x.defender));
- if(prior)return playerById(defTid,prior.defender).number;
- const keepers=team(defTid).players.filter(p=>p.position==='GK');
+ const prior=[...soAttempts(m)].reverse().find(x=>x.id!==excludeId&&x.team===attackTid&&playerById(defTid,x.defender,m));
+ if(prior)return playerById(defTid,prior.defender,m).number;
+ const keepers=matchPlayers(m,defTid).filter(p=>p.position==='GK');
  return keepers.length===1?keepers[0].number:'';
 }
 function soNumberField(id,name,label,tid,value){
@@ -69,7 +69,7 @@ function shootoutPanel(m,rec){
  const attacker=edit?playerById(tid,edit.attacker)?.number??'':'',defender=edit?playerById(def,edit.defender)?.number??'':soDefaultDefender(m,tid);
  const note=(!rec?'':m.home!==m.away?'<p class="notice">通常の得点が同点ではありません。大会方式・試合結果を確認してください。</p>':'');
  const rows=attempts.map((x,i)=>{
-  const at=playerById(x.team,x.attacker),de=playerById(otherTeam(m,x.team),x.defender);
+  const at=playerById(x.team,x.attacker,m),de=playerById(otherTeam(m,x.team),x.defender,m);
   const round=attempts.slice(0,i+1).filter(a=>a.team===x.team).length;
   return [String(i+1),e(team(x.team).short)+'<small class="so-round">'+round+'回目</small>',e(at?'#'+at.number+' '+at.name:'未記録'),'<b class="so-mark '+(x.result==='goal'?'so-success':'so-miss')+'">'+soResultText(x.result)+'</b>',e(de?'#'+de.number+' '+de.name:'未記録'),e(x.note||''),...(rec?[btn('修正','editSO(\''+m.id+'\',\''+x.id+'\')','secondary small-btn')+' '+btn('削除','deleteSO(\''+m.id+'\',\''+x.id+'\')','danger small-btn')]:[])];
  });
@@ -116,7 +116,7 @@ function commitSOResult(form,result){
 }
 function saveSO(ev,form,mid){
  ev.preventDefault();if(publicMode)return;const m=match(mid),v=fd(form);
- if(!m||![m.a,m.b].includes(v.team))return;
+ if(!m||![m.a,m.b].includes(v.team))return;if(!matchReady(m))return toast('先に両チームの試合名簿を登録してください');
  const attacker=playerByNumber(v.team,v.attackerNumber),defender=playerByNumber(otherTeam(m,v.team),v.defenderNumber);
  if(!attacker||!defender){toast('攻撃者と守備者の登録済み背番号を入力してください');return}
  if(!['goal','miss'].includes(v.result)){toast('ゴールインまたはノーゴールの結果ボタンを押してください');return}
@@ -146,7 +146,7 @@ function reportShootout(m){
  const len=start===0?15:Math.min(15,max-start),cols=Array.from({length:len},(_,i)=>start+i);
  const body=[m.a,m.b].map((tid,i)=>{
  const aa=byTeam[i],op=otherTeam(m,tid);
- const player=(x,teamId,id)=>x?e(playerById(teamId,x[id])?.number??''):'';
+ const player=(x,teamId,id)=>x?e(playerById(teamId,x[id],m)?.number??''):'';
  const cells=f=>cols.map(j=>'<td>'+f(aa[j])+'</td>').join('');
  return '<tr><td class="so-team-cell" rowspan="2">'+(has?e(team(tid).short):'')+'</td><td rowspan="2">'+(first?first===tid?'先':'後':'')+'</td><th>攻撃者No.</th>'+cells(x=>player(x,tid,'attacker'))+'<td></td></tr>'+
  '<tr><th>結果</th>'+cells(x=>x?soResultText(x.result):'')+'<td class="so-total">'+(has?(start===0?(i===0?score.a:score.b):aa.slice(start,start+len).filter(x=>x.result==='goal').length):'')+'</td></tr>'+

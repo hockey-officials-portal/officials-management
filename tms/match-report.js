@@ -10,7 +10,7 @@ function matchElapsed(ev){return String(eventMinute(ev))}
 function eligibleFirstEntryPlayers(m,tid,editId=null){
  if(!m||![m.a,m.b].includes(tid)||!hasLineup(m,tid))return [];
  const starting=new Set(starters(m,tid)),entered=new Set(m.events.filter(ev=>ev.type==='SUB'&&ev.team===tid&&ev.id!==editId).map(ev=>ev.player));
- return [...team(tid).players].filter(p=>!starting.has(p.id)&&!entered.has(p.id)).sort((a,b)=>a.number-b.number);
+ return [...matchPlayers(m,tid)].filter(p=>!starting.has(p.id)&&!entered.has(p.id)).sort((a,b)=>a.number-b.number);
 }
 function entryHint(m,tid,editId=null){
  if(!m)return '';
@@ -19,7 +19,7 @@ function entryHint(m,tid,editId=null){
  return available?'未出場の控え選手 '+available+' 名'+(editId?'（修正対象を含む）':'')+'。':'未出場の控え選手はいません。';
 }
 function eventPlayerOptions(m,tid,type,selected='',editId=null){
- const eligible=type==='SUB'?eligibleFirstEntryPlayers(m,tid,editId):[...team(tid).players].sort((a,b)=>a.number-b.number);
+ const eligible=type==='SUB'?eligibleFirstEntryPlayers(m,tid,editId):[...matchPlayers(m,tid)].sort((a,b)=>a.number-b.number);
  return options(eligible.map(p=>({id:p.id,name:'#'+p.number+' '+p.name+' ('+p.position+')'})),selected,eligible.length?'選手を選択':'選択できる選手がいません');
 }
 function playerRoleText(p){return [p.position==='GK'?'GK':'',p.captain?'C':''].filter(Boolean).join('/')}
@@ -33,6 +33,7 @@ function lineupCard(m,tid,teamView=false){
  return '<form class="lineup-card" id="lineup-'+e(tid)+'" onsubmit="saveLineup(event,this,\''+m.id+'\',\''+tid+'\','+String(teamView)+');return false">'+heading+'<div class="lineup-player-head"><span>先発</span><span>背番号</span><span>氏名</span><span>区分</span><span>出場状況</span></div><div class="lineup-players">'+(rows||empty('選手名簿が未登録です'))+'</div><div class="lineup-card-foot"><span>チェックした選手が公式試合記録の先発欄に反映されます。</span><button type="submit" class="primary" '+(!roster.length?'disabled':'')+'>先発選手を登録</button></div></form>'
 }
 function lineupPanel(m,onlyTid=null,teamView=false){
+ if(LINKED)return linkedMatchPanel(m,onlyTid,teamView);
  return '<div class="lineup-intro"><strong>試合ごとのスターティングメンバー</strong><span>各チーム11名まで選択できます。登録後、途中出場選手の初出場時刻を記録します。</span></div><div class="lineup-workspace '+(onlyTid?'single-lineup':'')+'">'+(onlyTid?[onlyTid]:[m.a,m.b]).map(tid=>lineupCard(m,tid,teamView)).join('')+'</div>';
 }
 function lineupChange(el,tid){
@@ -53,11 +54,11 @@ function saveLineup(ev,form,mid,tid,teamView=false){
 function openTeamLineupChooser(tid){
  if(publicMode)return;
  const t=team(tid),ms=sortedMatches().filter(m=>[m.a,m.b].includes(tid));
- modal(t.name+' 先発登録','<p class="modal-info">先発選手を登録する試合を選んでください。</p><div class="team-match-list">'+(ms.map(m=>'<div class="file-row"><div><b>M'+m.no+'　'+e(team(m.a===tid?m.b:m.a).name)+' 戦</b><small>'+e(dateShort(m.date)+' '+m.time)+'　'+(hasLineup(m,tid)?'先発登録済み':'未登録')+'</small></div>'+btn('先発登録','openTeamLineup(\''+m.id+'\',\''+tid+'\')','primary small-btn')+'</div>').join('')||empty('登録済みの試合がありません'))+'</div>');
+ modal(t.name+' 先発登録','<p class="modal-info">試合名簿を登録する試合を選んでください。</p><div class="team-match-list">'+(ms.map(m=>'<div class="file-row"><div><b>M'+m.no+'　'+e(team(m.a===tid?m.b:m.a).name)+' 戦</b><small>'+e(dateShort(m.date)+' '+m.time)+'　'+(hasLineup(m,tid)?'先発登録済み':'未登録')+'</small></div>'+btn('先発登録','openTeamLineup(\''+m.id+'\',\''+tid+'\')','primary small-btn')+'</div>').join('')||empty('登録済みの試合がありません'))+'</div>');
 }
 function openTeamLineup(mid,tid){
  if(publicMode)return;const m=match(mid);if(!m||![m.a,m.b].includes(tid))return;currentMatch=mid;
- modal('チーム先発登録','<p class="modal-info">M'+m.no+'　'+e(team(m.a).name)+' vs '+e(team(m.b).name)+'　'+e(dateShort(m.date)+' '+m.time)+'</p>'+lineupPanel(m,tid,true)+'<div class="dialog-actions">'+btn('試合選択に戻る','openTeamLineupChooser(\''+tid+'\')','secondary')+'</div>');
+ modal('チーム試合名簿登録','<p class="modal-info">M'+m.no+'　'+e(team(m.a).name)+' vs '+e(team(m.b).name)+'　'+e(dateShort(m.date)+' '+m.time)+'</p>'+lineupPanel(m,tid,true)+'<div class="dialog-actions">'+btn('試合選択に戻る','openTeamLineupChooser(\''+tid+'\')','secondary')+'</div>');if(LINKED)bindLinkedMatchForms(m);
 }
 
 // Match-specific official roles and video official system.
@@ -97,7 +98,7 @@ function reportRosterValues(m,tid,p){
  return [r[0],r[1],'<span class="report-player-name">'+r[2]+'</span><span class="report-player-role">'+r[3]+'</span>',r[4],r[5],r[6]];
 }
 function reportRosters(m,maxRows){
- const ap=[...team(m.a).players].sort((a,b)=>a.number-b.number),bp=[...team(m.b).players].sort((a,b)=>a.number-b.number);
+ const ap=[...matchPlayers(m,m.a)].sort((a,b)=>a.number-b.number),bp=[...matchPlayers(m,m.b)].sort((a,b)=>a.number-b.number);
  const widths=[3,3,14,3,3,3],heads=['時間','背番号','氏　　名 (GK/C)','G','Y','R'];
  const cols='<colgroup>'+widths.map(w=>'<col style="width:'+w/59*100+'%">').join('')+'<col style="width:'+100/59+'%">'+widths.map(w=>'<col style="width:'+w/59*100+'%">').join('')+'</colgroup>';
  const head=()=>heads.map((v,i)=>'<th class="'+(i>=3?'report-card-'+['g','y','r'][i-3]:'')+'">'+v+'</th>').join('');
@@ -107,7 +108,7 @@ function reportRosters(m,maxRows){
 }
 function reportOfficialBlocks(m,includeSignatures=true){
  const labels=[['監　　督','アンパイア','スコアリング ジャッジ','テクニカルオフィサー'],['監　　督','アンパイア','タイミング ジャッジ','リザーブ アンパイア']];
- const names=[[team(m.a).manager||'',assignedName(m,'UMP 1'),assignedName(m,'JG 1'),assignedName(m,'TO')],[team(m.b).manager||'',assignedName(m,'UMP 2'),assignedName(m,'JG 2'),assignedName(m,'RUMP')]];
+ const names=[[matchManager(m,m.a),assignedName(m,'UMP 1'),assignedName(m,'JG 1'),assignedName(m,'TO')],[matchManager(m,m.b),assignedName(m,'UMP 2'),assignedName(m,'JG 2'),assignedName(m,'RUMP')]];
  const keys=[['manager-a','ump-1','jg-1','to'],['manager-b','ump-2','jg-2','rump']];
  const signed=includeSignatures?validSignatures(m):{};
  return '<section class="report-official-blocks keep-together">'+labels.map((ls,i)=>'<div class="report-official-side">'+ls.map((label,j)=>'<div class="report-official-box"><span>'+e(label)+'</span><b>'+e(names[i][j])+'</b>'+(signed[keys[i][j]]?signatureImage(signed[keys[i][j]].ink,'report-signature-ink'):'')+'</div>').join('')+'</div>').join('')+'</section>';
@@ -123,7 +124,7 @@ function quarterScores(m){
 function goalRows(m){
  let a=0,b=0;return sortedEvents(m).filter(ev=>isGoal(ev.type)).map(ev=>{
  if(ev.team===m.a)a++;else if(ev.team===m.b)b++;
- const p=playerById(ev.team,ev.player);return [e(team(ev.team).short),e(matchElapsed(ev)),e(p?.number??''),e(ev.type),a+' − '+b]
+ const p=playerById(ev.team,ev.player,m);return [e(team(ev.team).short),e(matchElapsed(ev)),e(p?.number??''),e(ev.type),a+' − '+b]
  });
 }
 function reportGoalGrid(m){
@@ -141,7 +142,7 @@ function reportGoalGrid(m){
  return out;
 }
 function reportWarnings(m){
- const result=[];if(!hasLineup(m,m.a))result.push(team(m.a).name+'の先発選手が未登録');if(!hasLineup(m,m.b))result.push(team(m.b).name+'の先発選手が未登録');
+ const result=[];if(LINKED){for(const tid of [m.a,m.b])if(!matchSheet(m,tid))result.push(team(tid).name+'の試合名簿が未登録')}if(!hasLineup(m,m.a))result.push(team(m.a).name+'の先発選手が未登録');if(!hasLineup(m,m.b))result.push(team(m.b).name+'の先発選手が未登録');
  if(!assignmentComplete(m))result.push('競技役員に未配置の欄があります');
  const scores=quarterScores(m);if(scores.a.reduce((a,b)=>a+b,0)!==m.home||scores.b.reduce((a,b)=>a+b,0)!==m.away)result.push('得点記録の合計と試合結果が一致していません');
  if(soAttempts(m).length&&m.home!==m.away)result.push('SO戦の通常得点を確認してください');
@@ -172,7 +173,7 @@ function officialReportHTML(m,includeSignatures=true){
  return '<article class="official-report report-jha-layout'+(hasSO?' report-with-so':'')+'" style="--report-top:'+topPt.toFixed(1)+'pt"><header class="report-title"><div class="report-title-center"><h1>公　式　試　合　記　録</h1><div class="report-tournament">'+e(tour().name)+'</div><span>'+e(m.status==='done'?'':STAT[m.status][0]+'（途中記録）')+'</span></div><div class="report-jha-mark"><img src="jha-form-logo.png" alt="JAPAN HOCKEY"><div>公益社団法人<br>日本ホッケー協会</div></div></header>'+
  '<div class="report-meta">'+reportHeadingCell('試合番号',String(m.no))+reportHeadingCell('試合日',dateFull(m.date))+reportHeadingCell('開始時間',m.time)+reportHeadingCell('種別/プール/回戦',tour().category+' '+m.group)+reportHeadingCell('試 合 会 場',LINKED?m.pitch:tour().venue+' '+m.pitch)+'</div>'+
  '<div class="report-score-row">'+reportTeamBox(a,'a')+reportScoreBox(m,scores,hasSO,so)+reportTeamBox(b,'b')+'</div>'+
- reportRosters(m,maxRoster)+reportOfficialBlocks(m,includeSignatures)+
+ reportRosters(m,maxRoster)+reportOfficialBlocks(m,includeSignatures)+reportParticipatingStaff(m)+
  '<section class="report-section report-goals"><h2>得点　<span>【種類： FG＝フィールドゴール　PC＝ペナルティコーナー　PS＝ペナルティストローク】</span></h2>'+goalTable+'</section>'+
  '<section class="report-section report-remarks"><div class="report-note"><span class="report-note-label">特記事項：</span>'+noteLines.map(x=>'<div>'+e(x).replace(/\n/g,'<br>')+'</div>').join('')+'</div></section>'+
  (hasSO?reportShootout(m):'')+'<footer class="report-footer">MATCHREPORT_Q（試作版）</footer></article>';
@@ -218,3 +219,7 @@ async function printOfficialReport(mid){
  window.addEventListener('beforeprint',refit);window.addEventListener('afterprint',cleanup,{once:true});
  try{window.print()}catch(err){cleanup();toast('PDFの印刷画面を開けませんでした')}
 }
+
+function reportParticipatingStaff(m){if(!LINKED)return '';const rows=[m.a,m.b].map(tid=>(matchSheet(m,tid)?.staff||[]).filter(s=>s.role!=='監督'));if(!rows.some(x=>x.length))return '';return '<section class="report-participating-staff">'+rows.map((xs,i)=>'<div><b>'+e(team(i?m.b:m.a).name)+' 参加スタッフ：</b>'+xs.map(s=>e(s.role+' '+s.name+(s.roleDetail?'（'+s.roleDetail+'）':''))).join('、')+'</div>').join('')+'</section>'}
+function linkedMatchPanel(m,onlyTid=null,teamView=false){return '<div class="lineup-intro"><strong>試合ごとの出場選手・先発・参加スタッフ</strong><span>大会名簿から出場選手 '+rosterLimit()+' 名まで・先発11名までと参加スタッフを指定します。</span></div><div class="lineup-workspace '+(onlyTid?'single-lineup':'')+'">'+(onlyTid?[onlyTid]:[m.a,m.b]).map(tid=>'<form class="lineup-card" data-match-side="'+e(tid)+'"><h3>'+e(team(tid).name)+'</h3>'+MatchSelection.html(team(tid),{sheet:matchSheet(m,tid),lineup:starters(m,tid)},rosterLimit(),RosterCore.started(m))+'</form>').join('')+'</div>'}
+function bindLinkedMatchForms(m){document.querySelectorAll('[data-match-side]').forEach(f=>{const tid=f.dataset.matchSide;MatchSelection.bind(f,team(tid),rosterLimit(),()=>{},toast);f.onsubmit=ev=>{ev.preventDefault();if(RosterCore.started(m))return toast('記録開始済みです');try{const v=MatchSelection.values(f),sh=RosterCore.build(team(tid),v.players,v.starts,v.staff,rosterLimit());m.sheets={...m.sheets,[tid]:sh};m.lineups={...m.lineups,[tid]:v.starts};m.published=false;save();render();openMatch(m.id,'lineup');toast(team(tid).name+' の試合名簿を登録しました。連携データを保存してください。')}catch(err){toast(err.message)}}})}

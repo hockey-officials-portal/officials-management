@@ -1,3 +1,9 @@
+# Ver.3.75（JHA選手・スタッフ名簿と試合別出場登録）
+
+Ver.3.72～3.74から更新する際は、同梱の **TMS導入手順.md** と **update-v375-tms.sql** を参照。以下は既存システムの旧版からの更新履歴と参考資料です。最新のTMS仕様・更新手順はTMS導入手順.mdを優先してください。
+
+---
+
 # 競技役員管理ポータル Ver.3.62 — Supabase連携試験版
 
 公開先: https://hockey-officials-portal.github.io/officials-management/

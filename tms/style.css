@@ -281,3 +281,19 @@ input[data-ascii-digits]{ime-mode:disabled;font-variant-numeric:tabular-nums}
  }
  body.printing-report #print-report-root.fit-report .report-table thead{display:table-row-group}
 }
+
+/* JHA roster import */
+.jha-import h3{margin:22px 0 10px;font-size:16px}
+.jha-import label{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.jha-import input[type=file]{max-width:100%;padding:10px}
+.jha-team-map-row{display:grid!important;grid-template-columns:minmax(130px,1fr) minmax(170px,1.2fr);align-items:center;padding:7px 0;border-bottom:1px solid var(--border,#dce4df)}
+.jha-team-map-row span{overflow-wrap:anywhere}
+.jha-import-errors{background:#fff1ed;border:1px solid #f0b6aa;color:#9c3328;padding:12px;border-radius:8px;max-height:240px;overflow:auto}
+.jha-import-errors ul{margin:8px 0;padding-left:24px}
+.jha-preview-team{padding:12px 0;border-bottom:1px solid #dce4df}
+.jha-preview-team summary{cursor:pointer;font-weight:600}
+.jha-preview-team p{margin:9px 0}
+@media(max-width:600px){.jha-team-map-row{grid-template-columns:1fr}.jha-import .field-grid{grid-template-columns:1fr}}
+
+/* Match roster: separate roster selection, starting status, and staff. */
+.match-entry-selection{font-size:14px}.match-entry-table{overflow:auto;max-height:480px;border:1px solid var(--border,#dce4df);border-radius:9px}.match-entry-table table{width:100%;border-collapse:collapse}.match-entry-table th,.match-entry-table td{padding:7px 6px;border-bottom:1px solid #dce4df;text-align:left;white-space:nowrap}.match-entry-table td:nth-child(4){white-space:normal}.match-entry-table th{position:sticky;top:0;background:var(--panel,#f2f6f3);z-index:1}.match-entry-table tr.selected{background:#e3f2e7;color:#18372e}.match-entry-table input,.entry-staff-list input{width:20px;height:20px;accent-color:#24764d;cursor:pointer}.entry-count{font-weight:700;margin:12px 0;line-height:1.5}.entry-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.entry-staff-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}.entry-staff-list label{display:flex;align-items:center;gap:7px;padding:7px;border:1px solid #dce4df;border-radius:7px}.entry-staff-list label:has(input:checked){background:#e3f2e7;color:#18372e}.entry-staff-list input{flex:none}.entry-staff-list b{display:block;font-size:12px}.match-entry-selection h4{margin:16px 0 6px}.report-participating-staff{font-size:7.5pt;border:1px solid #222;padding:2pt 3pt;margin-top:2pt;line-height:1.2;display:grid;grid-template-columns:1fr 1fr;gap:4pt}.report-participating-staff div{overflow-wrap:anywhere}
