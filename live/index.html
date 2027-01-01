@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ホッケー大会速報・試合結果</title><meta name="description" content="ホッケー大会の日程、ライブスコア、試合経過、順位、得点ランキング"><link rel="stylesheet" href="style.css?v=376"></head>
+<body><header><div class="head-inner"><a href="./" class="brand"><span class="logo">H<span>•</span></span><span>HOCKEY <b>LIVE</b><small>大会速報・試合結果</small></span></a><span id="connection" class="connection" role="status">接続中</span></div></header>
+<main><div id="demo-banner" hidden>架空データによる試用ページ・本番接続なし <a href="../demo.html" target="_blank" rel="noopener">競技役員入力デモ</a></div><section class="hero"><label for="tournament" class="select-label">大会を選択</label><select id="tournament"></select><h1 id="title">大会情報</h1><div id="meta" class="meta"></div><div id="metrics" class="metrics"></div></section>
+<nav aria-label="大会情報"><button data-tab="matches" class="active">日程・結果</button><button data-tab="standings">順位表</button><button data-tab="scorers">得点ランキング</button></nav>
+<section id="filters"><label>区分<select id="group"></select></label><label id="date-label">開催日<select id="date"></select></label><label id="status-label">試合状況<select id="status"><option value="">すべて</option><option value="live">試合中</option><option value="wait">予定</option><option value="done">終了</option></select></label><button id="refresh" class="subtle">最新情報を取得</button></section>
+<div class="update" id="updated" aria-live="polite"></div><section id="content" aria-live="polite"></section><section id="demo-actions" hidden class="simulation"><h2>ライブ更新を体験</h2><p>架空大会の記録を1件追加すると、同じブラウザで開いた他の公開ページにも反映されます。本番データは変更されません。</p><button id="simulate">得点を追加（デモ）</button><button id="sim-card">カードを追加（デモ）</button><button id="reset">サンプルを初期化</button></section></main>
+<dialog id="detail"><button id="close" aria-label="閉じる">閉じる ×</button><div id="detail-body"></div></dialog>
+<footer>HOCKEY LIVE ・ 大会速報　<span>速報値は変更される場合があります。確定結果のみ順位・得点ランキングに集計。</span></footer>
+<script src="project.js?v=376"></script><script src="config.js?v=376"></script><script src="app.js?v=376"></script></body></html>
