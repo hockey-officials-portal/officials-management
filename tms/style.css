@@ -383,3 +383,14 @@ body:has(.signature-fullscreen){overflow:hidden!important;overscroll-behavior:no
 .starting-sheet .sl-heading{height:20mm}
 .starting-sheet .sl-jha{top:0;text-align:center;font-size:8pt}
 .starting-sheet .sl-jha img{display:block;width:auto;height:11mm;margin:0 auto 1mm}
+
+/* Ver.3.79: the current signer and progress share one compact row. */
+.signature-picker{display:flex;align-items:center;gap:8px;min-width:0;flex:1;color:var(--ink);font-size:14px}
+.signature-picker>span{flex:none;white-space:nowrap;font-weight:700}
+.signature-picker select{min-width:0;width:100%;font-size:16px;font-weight:650;padding:6px 10px;min-height:40px;touch-action:manipulation}
+.signature-pad-progress{flex:none;font-size:13px;font-weight:700;white-space:nowrap;color:#235a3a}
+#modal.signature-fullscreen .signature-signer{gap:6px}
+#modal.signature-fullscreen .signature-picker{gap:5px;font-size:12px}
+#modal.signature-fullscreen .signature-picker select{min-height:34px;height:34px;padding:3px 5px;font-size:16px}
+#modal.signature-fullscreen .signature-pad-progress{font-size:12px}
+@media (orientation:landscape){#modal.signature-fullscreen .signature-pad-heading{grid-column:1/-1}#modal.signature-fullscreen .signature-guidance{display:none}}

@@ -76,7 +76,7 @@ window.TMSBridge={
 let dialog=null;
 function open(){if(!currentTid||!tour(currentTid))return toast('対象大会を選択してください');if(!['admin','um','official'].includes(mode))return toast('利用権限がありません');activeTid=currentTid;
  if(!dialog){dialog=document.createElement('dialog');dialog.id='tms-dialog';dialog.style.cssText='padding:0;border:0;border-radius:10px;width:min(1500px,98vw);height:96vh;max-width:98vw;max-height:96vh;overflow:hidden';dialog.innerHTML='<div style="display:flex;align-items:center;gap:12px;padding:8px 12px;background:#193955;color:white"><strong>大会運営・試合記録（TMS）</strong><span style="flex:1"></span><button id="tms-close" type="button">競技役員管理へ戻る</button></div><iframe title="TMS連携画面" style="border:0;width:100%;height:calc(100% - 52px);background:white"></iframe>';document.body.append(dialog);document.getElementById('tms-close').onclick=close;dialog.addEventListener('cancel',ev=>{ev.preventDefault();close()});}
- dialog.querySelector('iframe').src='tms/index.html?linked=1&v=378';dialog.showModal();
+ dialog.querySelector('iframe').src='tms/index.html?linked=1&v=379';dialog.showModal();
 }
 function close(){if(dialog.querySelector('iframe').contentWindow?.tmsHasUnsaved?.()&&!confirm('未保存の記録があります。保存せずに閉じますか？'))return;dialog.close();dialog.querySelector('iframe').src='about:blank';base=null;activeTid=''}
 const nav=document.querySelector('[data-view="appointments"]');if(nav){const b=document.createElement('button');b.type='button';b.id='open-tms-link';b.textContent='大会運営・試合記録（TMS）';b.onclick=open;nav.after(b);const a=document.createElement('button');a.type='button';a.textContent='一般公開・ライブスコア';a.onclick=()=>window.open('live/index.html'+(DEMO?'?demo=1':''),'_blank','noopener');b.after(a);}

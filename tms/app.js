@@ -474,6 +474,10 @@ function signatureState(m){
  const people=signaturePeople(m),signed=validSignatures(m),count=Object.keys(signed).length;
  return {people,signed,count,total:people.length,complete:count===people.length};
 }
+function nextSignaturePerson(people,signed,key){
+ const i=people.findIndex(p=>p.key===key);
+ return [...people.slice(i+1),...people.slice(0,i+1)].find(p=>p.name&&!signed[p.key])||null;
+}
 function signatureSummary(m){
  const state=signatureState(m);
  return state.complete?'全員署名済み':state.count+' / '+state.total+' 名署名済み';
@@ -521,14 +525,15 @@ function openSignaturePad(mid,key){
  if(publicMode)return;
  const m=match(mid),person=m&&signaturePeople(m).find(x=>x.key===key);
  if(!m||!person||!person.name||signatureCanStart(m)){toast('試合状態と署名者の登録を確認してください');return}
- const old=validSignatures(m)[key];
- const body='<section class="signature-workspace signature-pad-workspace"><div class="signature-pad-heading"><p class="modal-info">M'+m.no+'　'+e(team(m.a).name)+' '+m.home+' − '+m.away+' '+e(team(m.b).name)+(soAttempts(m).length?'　SO '+soScores(m).a+' − '+soScores(m).b:'')+'</p><div class="signature-signer"><div><small>'+e(person.label)+' · '+e(person.detail)+'</small><h3>'+e(person.name)+'</h3></div><span class="status '+(old?'done':'wait')+'">'+(old?'署名済み（書き直し）':'未署名')+'</span></div></div>'+
+ const {people,signed,count,total}=signatureState(m),old=signed[key];
+ const options=people.map(p=>'<option value="'+e(p.key)+'"'+(p.key===key?' selected':'')+(!p.name?' disabled':'')+'>'+e(p.label+'：'+(p.name||'未登録')+'（'+(!p.name?'未登録':signed[p.key]?'署名済':'未署名')+'）')+'</option>').join('');
+ const body='<section class="signature-workspace signature-pad-workspace"><div class="signature-pad-heading"><p class="modal-info">M'+m.no+'　'+e(team(m.a).name)+' '+m.home+' − '+m.away+' '+e(team(m.b).name)+(soAttempts(m).length?'　SO '+soScores(m).a+' − '+soScores(m).b:'')+'</p><div class="signature-signer"><label class="signature-picker" for="signature-person-select"><span>署名者</span><select id="signature-person-select" aria-label="署名者">'+options+'</select></label><span class="signature-pad-progress" aria-live="polite">'+count+' / '+total+' 名署名済み</span></div></div>'+
  '<p class="signature-guidance">公式試合記録を確認のうえ署名してください。<span class="signature-rotate-hint">スマホは横向きにすると広く署名できます。</span></p><div class="signature-canvas-frame"><canvas id="signature-canvas" width="800" height="280" tabindex="0" aria-label="手書き署名欄"></canvas><span class="signature-canvas-hint" id="signature-canvas-hint">ここに署名</span></div><div class="signature-pad-actions"><button class="secondary" id="signature-clear" type="button">書き直す</button><button class="secondary" id="signature-undo" type="button" disabled>1画戻す</button><div class="spacer"></div><button class="primary" id="signature-save" type="button" disabled>確認して署名を保存</button></div><div class="signature-bottom">'+btn('署名一覧へ戻る','openMatch(\''+mid+'\',\'sign\')','secondary')+btn('公式試合記録を確認','openMatch(\''+mid+'\',\'sheet\')','secondary')+'</div><p class="stat-note">試用版のため架空の署名を入力してください。保存するまでは以前の署名を変更しません。</p></section>';
  endSignaturePad();modal('手書き署名',body);beginSignatureLayout();
  currentMatch=mid;matchTab='sign';
  const canvas=$('#signature-canvas');const ctx=canvas.getContext('2d');
  if(!ctx){toast('このブラウザでは手書き入力が利用できません');return}
- const strokes=[];let pointer=null;
+ const strokes=[];let pointer=null,savingSignature=false;
  activeSignaturePad={mid,key,revision:signatureRevision(m),canvas,strokes};
  function draw(){
   ctx.clearRect(0,0,canvas.width,canvas.height);ctx.strokeStyle='#111827';ctx.fillStyle='#111827';ctx.lineWidth=3.5;ctx.lineCap='round';ctx.lineJoin='round';
@@ -543,10 +548,16 @@ function openSignaturePad(mid,key){
  canvas.addEventListener('pointermove',ev=>{if(ev.pointerId!==pointer)return;ev.preventDefault();const batch=ev.getCoalescedEvents?.()||[];for(const p of batch.length?batch:[ev])strokes.at(-1).push(point(p));draw()});
  function end(ev){if(ev.pointerId===pointer){if(ev.type==='pointerup')strokes.at(-1).push(point(ev));pointer=null;draw()}}
  canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('lostpointercapture',end);
+ $('#signature-person-select').onchange=ev=>{
+  const select=ev.currentTarget,next=select.value;
+  if(savingSignature||pointer!==null){select.value=key;return}
+  if(strokes.length&&!confirm('未保存の筆跡を破棄して署名者を切り替えますか？')){select.value=key;return}
+  openSignaturePad(mid,next);
+ };
  $('#signature-clear').onclick=()=>{pointer=null;strokes.length=0;draw()};
  $('#signature-undo').onclick=()=>{if(pointer===null){strokes.pop();draw()}};
- $('#signature-save').onclick=()=>{
-  if(pointer!==null)return;
+ $('#signature-save').onclick=async()=>{
+  if(pointer!==null||savingSignature)return;
   const cur=match(mid),p=cur&&signaturePeople(cur).find(x=>x.key===key);
   if(!cur||!p?.name||signatureRevision(cur)!==activeSignaturePad?.revision||signatureCanStart(cur)){toast('記録が変更されました。再度確認して署名してください');openMatch(mid,'sign');return}
   let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;for(const stroke of strokes)for(const point of stroke){minX=Math.min(minX,point.x);minY=Math.min(minY,point.y);maxX=Math.max(maxX,point.x);maxY=Math.max(maxY,point.y)}if(!Number.isFinite(minX))return;
@@ -560,7 +571,15 @@ function openSignaturePad(mid,key){
   cur.signatures={...validSignatures(cur),[key]:{ink,at:new Date().toISOString(),id:p.id,name:p.name,revision:signatureRevision(cur)}};
   if(Object.keys(cur.signatures).length===SIGNING_ROLES.length)delete cur.signatureInvalidatedAt;
   if(!save()){cur.signatures=before;cur.signatureInvalidatedAt=invalidated;return}
-  activeSignaturePad=null;render();openMatch(mid,'sign');toast(signatureState(cur).complete?'全員の署名が完了しました':p.name+' の署名を保存しました');
+  if(LINKED){
+   savingSignature=true;const select=$('#signature-person-select'),saveButton=$('#signature-save');select.disabled=saveButton.disabled=true;
+   const ok=await linkedCommit(true);savingSignature=false;
+   if(!ok){cur.signatures=before;cur.signatureInvalidatedAt=invalidated;linkedDirty=true;linkedStatus('署名保存に失敗。再度保存してください');if(select.isConnected){select.disabled=false;draw()}return}
+  }
+  const state=signatureState(cur),next=nextSignaturePerson(state.people,state.signed,key);
+  render();
+  if(next){openSignaturePad(mid,next.key);toast(p.name+' の署名を保存しました。次の署名者に切り替えました')}
+  else {openMatch(mid,'sign');toast(state.complete?'全員の署名が完了しました':p.name+' の署名を保存しました。未登録の署名者を確認してください')}
  };
 }
 function removeSignature(mid,key){
@@ -573,7 +592,7 @@ function openTeamPreview(id){if(!LINKED||!linkedRights.demo||!linkedRights.impor
 function saveLinkedManager(ev,form,id){ev.preventDefault();if(!canRoster()||rosterLocked(id))return;team(id).manager=fd(form).manager;finish('監督氏名を保存しました')}
 function linkedAssignmentPanel(m){return panel('競技役員管理から取得したアポイント',table(['役割','氏名'],activeRoles(m).map(r=>[e(roleLabel(r)),e(official(m.assign[r])?.name||'未配置')])),'','変更は競技役員管理のアポイント画面で行ってください')}
 function linkedStatus(message){if(!LINKED)return;const el=$('#linked-status');if(el)el.textContent=message||(linkedSaving?'保存中…':linkedDirty?'自動保存待ち…':'保存済み');$('#linked-save').disabled=linkedSaving||!linkedDirty;$('#linked-reload').disabled=linkedSaving;document.querySelectorAll('.linked-modal-save').forEach(b=>b.disabled=linkedSaving||!linkedDirty);}
-async function linkedCommit(automatic=false){clearTimeout(autoSaveTimer);if(!linkedDirty||linkedSaving)return;linkedSaving=true;document.body.inert=true;linkedStatus();try{await window.parent.TMSBridge.save(tour());linkedDirty=false;linkedStatus('保存完了（速報反映）');if(!automatic)toast('連携データを保存しました')}catch(err){linkedStatus('保存できません：'+err.message);toast('保存失敗。再取得前に未保存内容をご確認ください')}finally{linkedSaving=false;document.body.inert=false;$('#linked-save').disabled=!linkedDirty;$('#linked-reload').disabled=false;document.querySelectorAll('.linked-modal-save').forEach(b=>b.disabled=!linkedDirty)}}
+async function linkedCommit(automatic=false){clearTimeout(autoSaveTimer);if(linkedSaving)return false;if(!linkedDirty)return true;linkedSaving=true;document.body.inert=true;linkedStatus();try{await window.parent.TMSBridge.save(tour());linkedDirty=false;linkedStatus('保存完了（速報反映）');if(!automatic)toast('連携データを保存しました');return true}catch(err){linkedStatus('保存できません：'+err.message);toast('保存失敗。再取得前に未保存内容をご確認ください');return false}finally{linkedSaving=false;document.body.inert=false;$('#linked-save').disabled=!linkedDirty;$('#linked-reload').disabled=false;document.querySelectorAll('.linked-modal-save').forEach(b=>b.disabled=!linkedDirty)}}
 async function linkedInit(reload=false){if(linkedSaving||linkedLoading)return;if(reload&&linkedDirty&&!confirm('未保存の変更を破棄して最新データを取得しますか？'))return;clearTimeout(autoSaveTimer);linkedLoading=true;try{let ctx=await window.parent.TMSBridge.load();linkedRights=ctx.rights;db={active:ctx.tournament.id,tournaments:[ctx.tournament]};normalizeTournamentData(db);linkedDirty=false;$('#linked-toolbar').hidden=false;$('#view-toggle').hidden=true;document.querySelector('.tournament-actions button').hidden=true;document.querySelector('.sidebar-foot strong').textContent='連携版';document.querySelector('.sidebar-foot small').textContent=ctx.demo?'架空データ・端末内保存':'競技役員管理 / Supabase';document.querySelector('.user-label small').textContent=ctx.demo?'連携デモ':'連携アカウント';page='dashboard';render();linkedStatus(ctx.demo?'デモデータ取得済み':'クラウド取得済み');return true}catch(err){$('#page').innerHTML='<div class="notice">取得できません：'+e(err.message)+'</div>';$('#linked-toolbar').hidden=false;linkedStatus('取得失敗');return false}finally{linkedLoading=false}}
 $('#modal').addEventListener('cancel',ev=>{if($('#team-preview-frame')){ev.preventDefault();closeModal()}});
 window.tmsHasUnsaved=()=>linkedDirty||linkedSaving||!!$('#team-preview-frame')?.contentWindow?.teamHasUnsaved?.();
