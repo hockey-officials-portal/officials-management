@@ -205,12 +205,12 @@ async function demoFetch(url,options={}){
 async function startDemo(){
  demoBackend=createDemoBackend();window.fetch=demoFetch;
  cloudSession={access_token:'DEMO-ONLY',refresh_token:'DEMO-ONLY',expires:Date.now()+86400000};
- const panel=document.createElement('div');panel.className='panel';panel.innerHTML='<h2>説明・操作練習モード（架空データ）</h2><p>このページではすべての役割を管理者として試せます。本番Supabaseへの接続・メール送信は行いません。再読み込みすると初期データに戻ります。</p><div class="subgrid">'+selectField('demo-mode-pick','確認する役割',[{id:'admin',name:'管理者'},{id:'chief',name:'審判部長'},{id:'director',name:'競技部長'},{id:'um',name:'UM'},{id:'umpire',name:'アンパイア本人'},{id:'official',name:'TD・TO・JG'}],'admin')+'<label>確認する架空役員<select id="demo-actor-pick"></select></label></div><div class="row wrap"><button id="demo-mode-apply" class="primary">役割・本人を切り替える</button><button id="demo-reset-all">架空データを初期状態に戻す</button></div>';
+ const panel=document.createElement('div');panel.className='panel';panel.innerHTML='<h2>説明・操作練習モード（架空データ）</h2><p>このページではすべての役割を管理者として試せます。本番Supabaseへの接続・メール送信は行いません。再読み込みすると初期データに戻ります。</p><div class="subgrid">'+selectField('demo-mode-pick','確認する役割',[{id:'admin',name:'管理者'},{id:'chief',name:'審判部長'},{id:'director',name:'競技部長'},{id:'um',name:'UM'},{id:'umpire',name:'アンパイア本人'},{id:'official',name:'TD・TO・JG'}],'admin')+'<label>確認する架空役員<select id="demo-actor-pick"></select></label></div><div class="row wrap"><button id="demo-mode-apply" class="primary">役割・本人を切り替える</button><button id="demo-reset-all">操作練習データを初期状態に戻す</button></div>';
  $('#cloud-app').insertBefore(panel,$('.mainnav'));
  function actors(){const m=$('#demo-mode-pick').value,ids=demoList('officials').filter(p=>m==='um'?hasRole(p,'UM'):m==='umpire'?hasRole(p,'UMP'):m==='official'?['TD','TO','JG'].some(r=>hasRole(p,r)):m==='director'?p.id==='director1':false);$('#demo-actor-pick').innerHTML=opt(ids,ids[0]?.id,'—');if(ids.length)$('#demo-actor-pick').value=ids[0].id}
  actors();$('#demo-mode-pick').onchange=actors;
  $('#demo-mode-apply').onclick=async()=>{if(opsBusy||accountBusy)return toast('処理中です');if(!await window.cloudFlush())return; if(!confirm('役割を切り替えます。未登録の入力は破棄されます。'))return;const selected=$('#demo-mode-pick').value;demoDirector=selected==='director';demoRole=demoDirector?'official':selected;demoActor=$('#demo-actor-pick').value;await cloudLoad(demoRole)};
- $('#demo-reset-all').onclick=()=>{if(confirm('すべての架空データを初期状態に戻しますか？'))location.reload()};
+ $('#demo-reset-all').onclick=()=>{if(confirm('すべての架空データ（TMS含む）を初期状態に戻しますか？')){for(let i=localStorage.length-1;i>=0;i--){let k=localStorage.key(i);if(k&&['officials-tms-link-v1:','officials-tms-link-v2:','hockey-public-demo-v376:','hockey-public-demo-v378:','hockey-demo-pub-off:'].some(prefix=>k.startsWith(prefix)))localStorage.removeItem(k)}location.reload()}};
  await cloudLoad('admin');
  $('#cloud-logout').hidden=true;$('#cloud-seed').hidden=true;
 }

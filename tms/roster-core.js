@@ -4,7 +4,7 @@ const RosterCore=(()=>{
  const safeId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(x);
  const positions=['GK','FB','DF','MF','FW','FP'];
  const staffRoles=['監督','部長','コーチ','手当てする者','その他役員'];
- const player=p=>({id:p.id,number:p.number,name:trim(p.name),position:p.position,captain:!!p.captain});
+ const player=p=>({id:p.id,number:p.number,name:trim(p.name),position:p.position,captain:!!p.captain,...(trim(p.kana)?{kana:trim(p.kana).slice(0,100)}:{}),...(trim(p.ageGrade)?{ageGrade:trim(p.ageGrade).slice(0,24)}:{})});
  const staff=s=>({id:s.id,name:trim(s.name),role:trim(s.role),roleDetail:trim(s.roleDetail)});
  function standard(ro){return {manager:trim(ro?.manager),players:arr(ro?.players).map(player),staff:arr(ro?.staff).map(staff),jhaTeamId:trim(ro?.jhaTeamId)}}
  function validate(ro){const r=standard(ro),p=r.players,s=r.staff;

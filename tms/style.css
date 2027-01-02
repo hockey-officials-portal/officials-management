@@ -297,3 +297,89 @@ input[data-ascii-digits]{ime-mode:disabled;font-variant-numeric:tabular-nums}
 
 /* Match roster: separate roster selection, starting status, and staff. */
 .match-entry-selection{font-size:14px}.match-entry-table{overflow:auto;max-height:480px;border:1px solid var(--border,#dce4df);border-radius:9px}.match-entry-table table{width:100%;border-collapse:collapse}.match-entry-table th,.match-entry-table td{padding:7px 6px;border-bottom:1px solid #dce4df;text-align:left;white-space:nowrap}.match-entry-table td:nth-child(4){white-space:normal}.match-entry-table th{position:sticky;top:0;background:var(--panel,#f2f6f3);z-index:1}.match-entry-table tr.selected{background:#e3f2e7;color:#18372e}.match-entry-table input,.entry-staff-list input{width:20px;height:20px;accent-color:#24764d;cursor:pointer}.entry-count{font-weight:700;margin:12px 0;line-height:1.5}.entry-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.entry-staff-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px}.entry-staff-list label{display:flex;align-items:center;gap:7px;padding:7px;border:1px solid #dce4df;border-radius:7px}.entry-staff-list label:has(input:checked){background:#e3f2e7;color:#18372e}.entry-staff-list input{flex:none}.entry-staff-list b{display:block;font-size:12px}.match-entry-selection h4{margin:16px 0 6px}.report-participating-staff{font-size:7.5pt;border:1px solid #222;padding:2pt 3pt;margin-top:2pt;line-height:1.2;display:grid;grid-template-columns:1fr 1fr;gap:4pt}.report-participating-staff div{overflow-wrap:anywhere}
+
+/* Starting list: A4 portrait, one sheet per team. The source form's fields
+   remain editable in preview; only confirmed match data supplies defaults. */
+#starting-print-root{display:none}
+#starting-preview{overflow-x:auto;padding:10px 0}
+.starting-sheet{box-sizing:border-box;width:190mm;max-width:none;margin:0 auto 16px;background:white;color:#111;padding:3mm 2mm 1mm;font-family:"Yu Mincho","Noto Serif CJK JP",serif;font-size:10pt;line-height:1.2}
+.starting-sheet *{box-sizing:border-box}
+.starting-sheet .sl-heading{position:relative;display:flex;align-items:center;justify-content:center;height:14mm;padding:0;background:none;color:#111}
+.starting-sheet .sl-title{font-size:18pt;font-weight:700;letter-spacing:.12em}
+.starting-sheet .sl-jha{position:absolute;right:0;top:1mm;font-size:9pt;text-align:right;line-height:1.25}
+.sl-tournament{min-height:9mm;text-align:center;display:flex;align-items:center;justify-content:center;gap:5mm;font-size:12pt}
+.starting-sheet table{width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #111;margin:0;color:#111;font-size:10pt}
+.starting-sheet th,.starting-sheet td{border:1px solid #111;padding:1mm 1.2mm;vertical-align:middle;background:white;color:#111;white-space:normal;overflow-wrap:anywhere;line-height:1.15;text-align:left}
+.starting-sheet th{font-weight:normal;text-align:center;background:#eee}
+.starting-sheet .sl-meta td{text-align:center;height:8mm;font-size:10pt}
+.starting-sheet .sl-section{font-size:12pt;font-weight:normal;margin:3mm 0 0;padding:1.6mm;border:1px solid #111;border-bottom:none;text-align:center;background:#eee}
+.starting-sheet .sl-players td{height:var(--sl-row);padding:.2mm 1mm}
+.starting-sheet .sl-players td:nth-child(1),.starting-sheet .sl-players td:nth-child(2),.starting-sheet .sl-players td:nth-child(4),.starting-sheet .sl-players td:nth-child(6){text-align:center}
+.starting-sheet input{display:block;width:100%;min-width:0;max-width:none;margin:0!important;padding:0!important;font:inherit;line-height:1.1;height:auto;min-height:1em;color:inherit;border:0;border-bottom:1px dotted #aaa;border-radius:0;background:#fff}
+.starting-sheet .sl-center{text-align:center}
+.starting-sheet .sl-staff{margin-top:2mm}.starting-sheet .sl-staff th,.starting-sheet .sl-staff td{min-height:5mm;height:5.5mm}
+.starting-sheet .sl-uniform{margin-top:2mm}.starting-sheet .sl-uniform th,.starting-sheet .sl-uniform td{height:5mm;padding:.5mm 1mm}
+.starting-sheet .sl-note{margin-top:2mm;font-size:8.5pt;text-align:center}
+.starting-sheet .sl-to{text-align:right;margin:4mm 0 0;font-size:13pt}.starting-sheet .sl-to span{display:inline-block;width:65mm;height:8mm;border-bottom:1px solid #222}
+@page starting-list{size:A4 portrait;margin:8mm 10mm}
+@media print{
+ body.printing-starting{margin:0!important;padding:0!important;overflow:visible!important;background:white!important}
+ body.printing-starting > :not(#starting-print-root){display:none!important}
+ body.printing-starting #starting-print-root{display:block!important;page:starting-list}
+ body.printing-starting .starting-sheet{width:190mm;margin:0!important;padding:0 1mm!important;break-after:page;break-inside:avoid;page:starting-list}
+ body.printing-starting .starting-sheet:last-child{break-after:auto}
+ body.printing-starting .starting-sheet th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body.printing-starting .starting-sheet span{white-space:normal;overflow-wrap:anywhere}
+}
+
+/* Full-screen signature input on smartphones. Only the pad is non-scrolling;
+   the signature list and all other match screens keep their normal scroll. */
+.signature-rotate-hint{display:none}
+body:has(.signature-fullscreen){overflow:hidden!important;overscroll-behavior:none}
+#modal.signature-fullscreen{position:fixed!important;inset:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;overscroll-behavior:none;background:white}
+#modal.signature-fullscreen #modal-content{height:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;padding:0!important}
+#modal.signature-fullscreen .modal-header{display:none!important}
+#modal.signature-fullscreen .signature-pad-workspace{display:flex;flex:1;flex-direction:column;min-height:0;gap:5px;padding: max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overflow:hidden;overscroll-behavior:none;touch-action:none}
+#modal.signature-fullscreen .signature-pad-heading{flex:none;min-width:0}
+#modal.signature-fullscreen .signature-pad-heading .modal-info{display:none}
+#modal.signature-fullscreen .signature-signer{padding:3px 8px;min-height:34px;border-radius:5px}
+#modal.signature-fullscreen .signature-signer>div{display:flex;align-items:baseline;gap:8px;min-width:0}
+#modal.signature-fullscreen .signature-signer h3{font-size:17px;line-height:1.2;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#modal.signature-fullscreen .signature-signer small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal.signature-fullscreen .signature-signer .status{font-size:11px;white-space:nowrap}
+#modal.signature-fullscreen .signature-guidance{flex:none;font-size:12px;line-height:1.2;margin:0}
+#modal.signature-fullscreen .signature-canvas-frame{flex:1;min-height:0;width:100%;border-radius:5px;touch-action:none}
+#modal.signature-fullscreen #signature-canvas{width:100%;height:100%;min-height:0;aspect-ratio:auto;touch-action:none}
+#modal.signature-fullscreen .signature-pad-actions,#modal.signature-fullscreen .signature-bottom{display:flex;flex:none;flex-wrap:nowrap;gap:5px;min-height:0}
+#modal.signature-fullscreen .signature-pad-actions button,#modal.signature-fullscreen .signature-bottom button{font-size:12px;min-height:37px;padding:4px 8px;white-space:nowrap;flex:0 1 auto!important;touch-action:manipulation}
+#modal.signature-fullscreen .signature-pad-actions #signature-save{flex:1!important}
+#modal.signature-fullscreen .signature-pad-actions .spacer{display:none}
+#modal.signature-fullscreen .signature-bottom button{flex:1!important}
+#modal.signature-fullscreen .signature-pad-workspace>.stat-note{display:none}
+@media (orientation:landscape){
+ #modal.signature-fullscreen .signature-pad-workspace{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;gap:5px}
+ #modal.signature-fullscreen .signature-pad-heading{grid-column:1}
+ #modal.signature-fullscreen .signature-guidance{grid-column:2;align-self:center;white-space:nowrap}
+ #modal.signature-fullscreen .signature-canvas-frame{grid-column:1/-1;grid-row:2;height:100%}
+ #modal.signature-fullscreen .signature-pad-actions{grid-column:1;grid-row:3}
+ #modal.signature-fullscreen .signature-bottom{grid-column:2;grid-row:3}
+}
+@media (orientation:portrait){#modal.signature-fullscreen .signature-rotate-hint{display:block}}
+/* Print pagination is owned by the page box, not by the scaled checklist. */
+#print-report-root ~ #starting-print-root.measuring,#starting-print-root.measuring{display:block!important;position:fixed;left:-100000px;top:0;visibility:hidden}
+.starting-print-page{position:relative;width:190mm;height:279mm;box-sizing:border-box;overflow:hidden}
+.starting-print-page .starting-sheet{position:absolute;top:0;left:0;margin:0!important;padding:0 1mm!important;transform-origin:top left}
+@media print{
+ body.printing-starting .starting-print-page{page:starting-list;break-after:page;break-inside:avoid}
+ body.printing-starting .starting-print-page:last-child{break-after:auto}
+ body.printing-starting .starting-print-page .starting-sheet{left:var(--sl-left,0);transform:scale(var(--sl-fit,1));break-after:auto}
+}
+@media (orientation:landscape) and (max-width:700px){
+ #modal.signature-fullscreen .signature-guidance{display:none}
+ #modal.signature-fullscreen .signature-pad-heading{grid-column:1/-1}
+ #modal.signature-fullscreen .signature-bottom button:last-child{display:none}
+ #modal.signature-fullscreen .signature-pad-actions button,#modal.signature-fullscreen .signature-bottom button{padding:4px 6px;font-size:11px}
+}
+.starting-sheet .sl-heading{height:20mm}
+.starting-sheet .sl-jha{top:0;text-align:center;font-size:8pt}
+.starting-sheet .sl-jha img{display:block;width:auto;height:11mm;margin:0 auto 1mm}

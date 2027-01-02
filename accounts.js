@@ -115,7 +115,7 @@ function validateOfficialCSV(raw,existing=db().officials){
   const name=normalizePersonSpaces(parsed.name),kana=normalizePersonSpaces(csvKanaToHiragana(parsed.kana)),contactEmail=v('メールアドレス');
   if(!jhaId)errors.push('JHA-ID未入力');if(seen.has(jhaId)&&jhaId)errors.push('CSV内でJHA-ID重複');if(jhaId)seen.add(jhaId);
   const matches=jhaId?existing.filter(p=>normalizeJhaId(p.jhaId)===jhaId):[],old=matches[0];
-  if(matches.length>1)errors.push('マスター内のJHA-IDが重複しています');
+  if(matches.length>1)errors.push('マスタ内のJHA-IDが重複しています');
   if(!validContactEmail(contactEmail))errors.push('メールアドレスの形式が不正');
   if(!name)errors.push('氏名未入力');
   if(prefecture&&!prefectures.includes(prefecture))errors.push('都道府県が不正');
@@ -175,7 +175,7 @@ function renderAccountRows(){
  const p=official($('#account-person').value),linked=accountRows.filter(a=>a.officialId===p?.id);
  const target=$('#account-detail');
  target.innerHTML=p?(linked.length?linked.map(a=>'<div class="listrow"><strong>'+esc(a.email||'メール未登録')+'</strong> '+badge(!a.active?'利用停止':a.confirmed?'利用可能':'招待中',!a.active||!a.confirmed?'warn':'ok')+'<div class="muted">'+esc(accountRoleNames[a.role]||a.role)+'</div><div class="row wrap">'+(a.active?'<button data-account-action="'+(a.confirmed?'reset':'resend')+'" data-account-id="'+esc(a.id)+'">'+(a.confirmed?'再設定メール':'招待を再送')+'</button><button data-account-action="stop" data-account-id="'+esc(a.id)+'">利用停止</button>':'<button data-account-action="resume" data-account-id="'+esc(a.id)+'">利用再開</button>')+'<button data-account-password="'+esc(a.id)+'">パスワード指定</button></div></div>').join(''):'<label>本人のメールアドレス<input id="account-email" type="email" autocomplete="off" placeholder="name@example.com" value="'+esc(p.contactEmail||'')+'"></label><div class="row wrap"><button id="account-invite" class="primary" '+(!p.active?'disabled':'')+'>発行・招待メール送信</button><button id="account-link" '+(!p.active?'disabled':'')+'>既存アカウントを紐付け</button></div>'):'<p class="muted">登録済み競技役員を選択してください。</p>';
- if(p&&linked.length&&p.contactEmail){target.insertAdjacentHTML('afterbegin','<p class="muted">マスター連絡用メール：'+esc(p.contactEmail)+(linked.some(a=>a.email&&a.email.toLowerCase()!==p.contactEmail.toLowerCase())?' ／ ログインメールと不一致（自動変更なし）':'')+'</p>')}
+ if(p&&linked.length&&p.contactEmail){target.insertAdjacentHTML('afterbegin','<p class="muted">マスタ連絡用メール：'+esc(p.contactEmail)+(linked.some(a=>a.email&&a.email.toLowerCase()!==p.contactEmail.toLowerCase())?' ／ ログインメールと不一致（自動変更なし）':'')+'</p>')}
  if(p&&!linked.length){
   const issue=action=>{const email=$('#account-email').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return accountNotice('メールアドレスを確認してください');
    if(!confirm(p.name+' と '+email+' を紐付け'+(action==='invite'?'、招待メールを送信しますか？':'ますか？ 本人の既存アカウントであることを確認してください。')))return;
@@ -208,7 +208,7 @@ async function loadAccountRows(){
 function renderAccountAdmin(){
  if(mode!=='admin')return;
  csvPreview=[];accountRows=[];accountListLoaded=false;const generation=++accountListGeneration;
- $('#account-admin').innerHTML='<div class="panel"><h2>競技役員・アカウント管理</h2><p class="muted">マスター登録とログイン発行は別管理です。招待後に本人が設定するか、発行済みアカウントのパスワードを管理者が直接指定できます。</p><div class="row wrap"><button id="account-individual" class="primary">競技役員を個別登録</button><button id="account-reload">アカウント一覧を取得</button></div><p id="account-message" role="status" class="notice" aria-live="polite"></p></div>'+
+ $('#account-admin').innerHTML='<div class="panel"><h2>競技役員・アカウント管理</h2><p class="muted">マスタ登録とログイン発行は別管理です。招待後に本人が設定するか、発行済みアカウントのパスワードを管理者が直接指定できます。</p><div class="row wrap"><button id="account-individual" class="primary">競技役員を個別登録</button><button id="account-reload">アカウント一覧を取得</button></div><p id="account-message" role="status" class="notice" aria-live="polite"></p></div>'+
  '<div class="panel"><h2>CSV一括登録</h2><p class="muted">JHAイベント申込者CSV（ダウンロードしたファイルをそのまま使用可）と従来のポータル形式に対応。UTF-8・Shift-JISを自動判定し、氏名カナをひらがなに変換します。新規登録・既存情報の更新候補をJHA-IDで判定（1回最大100人）。既存情報は差分を確認し選択した場合のみ更新します。有効な審判員・UM・TO資格を読み込み、JG・PM・TDの役割は必要に応じ個別設定してください。メールアドレスは管理者専用の連絡用メールとして保存し、発行画面に反映。ログイン用メールを自動変更せず、電話番号等は保存しません。</p><div class="row wrap"><button id="csv-template">ポータル形式テンプレート</button><label>CSVファイル<input id="csv-file" type="file" accept=".csv,text/csv"></label></div><div id="csv-preview"></div><button id="csv-register" class="primary" disabled>選択した役員を登録・更新</button></div>'+
  '<div class="panel"><h2>ログインアカウント</h2><p id="account-summary" class="muted">一覧未取得</p><label>競技役員<select id="account-person" disabled><option>一覧取得中</option></select></label><div id="account-detail"></div><p class="muted">管理者・審判部長のアカウントは対象外です。利用停止はポータルへのアクセスを停止し、評価・アポイント履歴は削除しません。</p></div>'+
  '<div class="panel"><h2>アカウント紐付け一覧</h2><div class="subgrid"><label>検索<input id="account-search" placeholder="氏名・JHA-ID・メールアドレス"></label>'+selectField('account-filter','状態',toOptions(['利用中','招待中','利用停止','未紐付け','未発行']),'','すべて')+'</div><div id="account-table-results"></div><div id="account-link-editor"></div></div><div class="panel"><h2>紐付け変更履歴</h2><button id="account-history-load">最新200件を取得</button><div id="account-history-results"></div></div>';

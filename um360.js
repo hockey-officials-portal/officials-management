@@ -111,7 +111,7 @@ function um360Admin(data){
  const byTarget=[...new Set(status.map(s=>s.target))];
  const attendance='<div class="panel"><h3>大会別 回答状況</h3>'+selectField('um360-tid','大会',catalog.map(x=>({id:x.id,name:x.name+(x.opened?'（受付開始済み）':'（未開始）')})),t?.id||'','大会を選択')+
  (t?(t.opened?byTarget.map(id=>{const rows=status.filter(s=>s.target===id),n=rows.filter(s=>s.answered).length;
- return '<details class="review-q" open><summary>'+esc(rows[0].targetName)+'　'+n+'/'+rows.length+'名回答済み</summary><progress max="'+rows.length+'" value="'+n+'"></progress><table class="um360-table"><thead><tr><th>回答対象者</th><th>状況</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.respondent)+'</td><td>'+badge(r.answered?'回答済':'未回答')+'</td></tr>').join('')+'</tbody></table>'+(!closed&&n<rows.length?'<button type="button" data-um360-copy="'+esc(id)+'">未回答者の一覧をコピー</button>':'')+'</details>'}).join(''):(closed?'<p>年度締切済みのため受付を開始できません。</p>':'<button id="um360-open" class="primary">回答受付を開始</button><p class="muted">開始後に回答対象者を増減することはできません。大会マスターの登録内容をご確認ください。</p>')):'<p class="muted">大会を選択すると回答状況を確認できます。</p>')+'</div>';
+ return '<details class="review-q" open><summary>'+esc(rows[0].targetName)+'　'+n+'/'+rows.length+'名回答済み</summary><progress max="'+rows.length+'" value="'+n+'"></progress><table class="um360-table"><thead><tr><th>回答対象者</th><th>状況</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.respondent)+'</td><td>'+badge(r.answered?'回答済':'未回答')+'</td></tr>').join('')+'</tbody></table>'+(!closed&&n<rows.length?'<button type="button" data-um360-copy="'+esc(id)+'">未回答者の一覧をコピー</button>':'')+'</details>'}).join(''):(closed?'<p>年度締切済みのため受付を開始できません。</p>':'<button id="um360-open" class="primary">回答受付を開始</button><p class="muted">開始後に回答対象者を増減することはできません。大会マスタの登録内容をご確認ください。</p>')):'<p class="muted">大会を選択すると回答状況を確認できます。</p>')+'</div>';
  const annualHtml='<div class="panel"><h3>年度別集計・公開状況</h3><p class="muted">採点結果は審判部長のみ、締切後かつ異なる回答者5名以上の場合に取得できます。管理者は回答状況のみ確認できます。</p>'+
  (annual.length?annual.map((r,i)=>{
   const ready=chief&&Array.isArray(r.scores);
@@ -123,7 +123,7 @@ function um360Admin(data){
  $('#um360').innerHTML=header+attendance+annualHtml;
  $('#um360-year').onchange=e=>{if(um360HasEdits()&&!confirm('未保存の所見を破棄しますか？')){e.target.value=y;return}um360Year=Number(e.target.value);um360Tid='';um360Screen()};
  $('#um360-tid').onchange=e=>{if(um360HasEdits()&&!confirm('未保存の所見を破棄しますか？')){e.target.value=t?.id||'';return}um360Tid=e.target.value;um360Screen()};
- if($('#um360-open'))$('#um360-open').onclick=()=>{if(confirm('大会マスターの参加者で回答受付を開始しますか？'))um360Action('open',year,t.id,'',{})};
+ if($('#um360-open'))$('#um360-open').onclick=()=>{if(confirm('大会マスタの参加者で回答受付を開始しますか？'))um360Action('open',year,t.id,'',{})};
  if($('#um360-close'))$('#um360-close').onclick=()=>{if(confirm(year+'年度の全大会の回答受付を終了します。以降の回答・大会追加はできません。よろしいですか？'))um360Action('close',year,'','',{})};
  $$('[data-um360-copy]').forEach(b=>b.onclick=async()=>{const list=status.filter(s=>s.target===b.dataset.um360Copy&&!s.answered).map(s=>s.respondent).join('\n');try{await navigator.clipboard.writeText(list);toast('未回答者をコピーしました')}catch{prompt('未回答者一覧',list)}});
  $$('[data-um360-publish]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.um360Publish),r=annual[i],checked=$('#um360-check-'+i).checked;if(!checked)return toast('匿名性を確認してください');if(!confirm(r.name+'の'+year+'年度結果を承認し、本人に公開しますか？（公開後の修正はできません）'))return;um360Action('publish',year,'',r.target,{good:$('#um360-good-'+i).value.trim(),improve:$('#um360-improve-'+i).value.trim(),checked,formVersion:r.formVersion||data.formVersion||2})});

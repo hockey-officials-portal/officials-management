@@ -138,8 +138,8 @@ function officialsPage(){const q=officialSearch.toLowerCase(),os=tour().official
 function appointmentsPage(){const ms=sortedMatches();return heading('アポイント','TO、JG（2名）、UMP（2名）、RUMP、SUまたはVUを配置します。',btn('印刷','window.print()','secondary')+btn('CSV出力',"exportCSV('appointments')",'secondary'))+'<div class="panel">'+(ms.length?table(['試合','対戦','日時',...ROLE,'確認',''],ms.map(m=>['M'+m.no,e(team(m.a).short+' vs '+team(m.b).short),e(dateShort(m.date)+' '+m.time),...ROLE.map(r=>!activeRoles(m).includes(r)?'<span style="color:var(--muted)">—</span>':official(m.assign[r])?e(official(m.assign[r]).name):'<span style="color:#a26311;font-weight:700">未配置</span>'),assignmentComplete(m)?'<span class="status done">完了</span>':'<span class="status live">要確認</span>',btn('配置','openMatch(\''+m.id+'\',\'assign\')','secondary small-btn')])):empty('試合が登録されていません'))+'</div><p class="stat-note">同じ試合内での役員重複、および同時刻・別試合の重複配置を保存時に確認します。</p>'}
 function tournamentsPage(){return heading('大会設定','大会ごとのデータを独立して管理します。',btn('＋ 大会を作成','editTournament()'))+'<div class="cards-grid">'+db.tournaments.map(t=>'<div class="panel tournament-card"><div class="row-inline"><div class="tournament-icon">🏑</div><div><h3>'+e(t.name)+'</h3><p>'+e(t.category)+'</p></div></div><p>'+e(range(t))+'<br>'+e(t.venue)+'</p><p>'+t.teams.length+' チーム · '+t.matches.length+' 試合</p><div class="card-foot">'+(db.active===t.id?'<span class="status done">管理中</span>':btn('この大会を開く','selectTournament(\''+t.id+'\')','primary small-btn'))+btn('設定','editTournament(\''+t.id+'\')','secondary small-btn')+'</div></div>').join('')+'</div>'}
 function exportsPage(){return heading('データ出力','大会記録をCSV形式でダウンロードできます。')+'<div class="panel">'+[['matches','試合日程・結果','試合番号、開催日時、会場、対戦、得点、状態、公開状況'],['standings','順位表','グループごとの順位、勝敗、得失点、勝点'],['players','選手名簿','チーム、背番号、氏名、ポジション、キャプテン'],['appointments','アポイント表','試合ごとの競技役員配置'],['events','試合イベント','得点・カード・初出場、経過分、記録担当役員'],['lineups','先発・初出場','試合ごとの先発選手、初出場時間（分）'],['shootout','SO戦','攻撃者、守備者、結果、記録担当役員']].map(([k,n,d])=>'<div class="file-row"><div><b>'+n+'</b><small>'+d+'</small></div>'+btn('CSV出力','exportCSV(\''+k+'\')','secondary')+'</div>').join('')+'<div class="file-row"><div><b>全データのバックアップ</b><small>大会、選手、試合、役員をJSONで保存</small></div>'+btn('JSON出力','downloadBackup()','secondary')+'</div><div class="file-row"><div><b>デモデータの初期化</b><small>追加・変更した全大会のローカルデータを削除</small></div>'+btn('初期化','resetDemo()','danger')+'</div></div>'}
-function modal(title,body){$('#modal').classList.toggle('live-dialog',body.includes('live-workspace')||body.includes('lineup-workspace')||body.includes('official-report')||body.includes('so-workspace')||body.includes('signature-workspace'));$('#modal-content').innerHTML='<div class="modal-header"><h2>'+e(title)+'</h2>'+(LINKED?'<button type="button" class="secondary small-btn linked-modal-save" onclick="linkedCommit()" '+(!linkedDirty||linkedSaving?'disabled':'')+'>連携データを保存</button>':'')+'<button type="button" aria-label="閉じる" onclick="closeModal()">×</button></div>'+body;if(!$('#modal').open)$('#modal').showModal()}
-function closeModal(){const teamPreview=!!$('#team-preview-frame');if(teamPreview&&$('#team-preview-frame').contentWindow?.teamHasUnsaved?.()&&!confirm('未登録の試合名簿選択を破棄しますか？'))return;$('#modal').close();if(teamPreview){$('#modal-content').innerHTML='';linkedInit().then(ok=>{if(ok)go('teams')})}currentMatch=null;eventEditId=null;soEditId=null;eventFilter='all'}
+function modal(title,body){if(!body.includes('signature-pad-workspace'))endSignaturePad();$('#modal').classList.toggle('live-dialog',body.includes('live-workspace')||body.includes('lineup-workspace')||body.includes('official-report')||body.includes('so-workspace')||body.includes('signature-workspace'));$('#modal-content').innerHTML='<div class="modal-header"><h2>'+e(title)+'</h2>'+(LINKED?'<button type="button" class="secondary small-btn linked-modal-save" onclick="linkedCommit()" '+(!linkedDirty||linkedSaving?'disabled':'')+'>連携データを保存</button>':'')+'<button type="button" aria-label="閉じる" onclick="closeModal()">×</button></div>'+body;if(!$('#modal').open)$('#modal').showModal()}
+function closeModal(){endSignaturePad();const teamPreview=!!$('#team-preview-frame');if(teamPreview&&$('#team-preview-frame').contentWindow?.teamHasUnsaved?.()&&!confirm('未登録の試合名簿選択を破棄しますか？'))return;$('#modal').close();if(teamPreview){$('#modal-content').innerHTML='';linkedInit().then(ok=>{if(ok)go('teams')})}currentMatch=null;eventEditId=null;soEditId=null;eventFilter='all'}
 function field(label,inner,full=false){return '<div class="field '+(full?'full':'')+'"><label>'+e(label)+'</label>'+inner+'</div>'}
 // Numeric fields use ASCII digits, even if the user's Japanese IME is active.
 // inputmode is a keyboard hint; the browser/OS ultimately controls its IME.
@@ -197,7 +197,7 @@ function saveMatch(ev,form,id){ev.preventDefault();let v=fd(form),t=tour(),m=id?
 function deleteMatch(id){if(!confirm('この試合と記録を削除しますか？'))return;tour().matches=tour().matches.filter(m=>m.id!==id);finish('試合を削除しました')}
 function openMatch(id,tab){const m=match(id);if(!m)return;if(currentMatch!==id){eventEditId=null;soEditId=null;eventFilter='all'}if(!tab)tab=(!publicMode&&m.status==='live')?'events':'record';currentMatch=id;matchTab=tab;
  const t=tour(),rec=!publicMode,playing=m.status!=='wait';const summary='<p class="modal-info">M'+m.no+' · '+e(dateFull(m.date)+' '+m.time+'　'+m.pitch+'　グループ '+m.group)+'</p><div class="score-board"><div>'+logo(m.a)+'<strong>'+e(team(m.a).name)+'</strong></div><div><div class="score-big">'+(playing?m.home+' : '+m.away:'– : –')+'</div>'+soScoreBadge(m)+status(m)+'</div><div>'+logo(m.b)+'<strong>'+e(team(m.b).name)+'</strong></div></div>';
- const tabs='<div class="tabs">'+[['record','試合記録'],['events',rec?'ライブ記録':'試合経過'],...(rec||soAttempts(m).length?[['so','SO戦']]:[]),...(rec?[['lineup',LINKED?'出場選手・スタッフ':'先発選手'],['assign','役員配置'],['sheet','公式試合記録'],['sign','署名']]:[])].map(([k,n])=>'<button class="tab '+(tab===k?'active':'')+'" onclick="openMatch(\''+id+'\',\''+k+'\')">'+n+'</button>').join('')+'</div>';
+ const tabs='<div class="tabs">'+[['record','試合記録'],['events',rec?'ライブ記録':'試合経過'],...(rec||soAttempts(m).length?[['so','SO戦']]:[]),...(rec?[['lineup',LINKED?'出場選手・スタッフ':'先発選手'],['assign','役員配置'],['starting','スターティングリスト'],['sheet','公式試合記録'],['sign','署名']]:[])].map(([k,n])=>'<button class="tab '+(tab===k?'active':'')+'" onclick="openMatch(\''+id+'\',\''+k+'\')">'+n+'</button>').join('')+'</div>';
  let body='';
  if(tab==='record'){
  if(rec){body='<form onsubmit="saveResult(event,this,\''+id+'\');return false"><div class="field-grid">'+field('試合状態',select('status',[{id:'wait',name:'予定'},{id:'live',name:'試合中'},{id:'done',name:'終了'}],m.status))+field('公開状態',select('published',[{id:'false',name:'未公開（内部記録）'},{id:'true',name:'確定・公開'}],String(m.published)))+field(team(m.a).name+' 得点',inp('home',m.home,'number','min="0" max="99" required'))+field(team(m.b).name+' 得点',inp('away',m.away,'number','min="0" max="99" required'))+recordResultField(m)+field('大会記録・備考','<textarea name="note" rows="3" placeholder="中断、特記事項、確認事項など">'+e(m.note)+'</textarea>',true)+'</div><p class="stat-note">公開済み・終了試合のみ順位表に反映します。得点イベントを登録すると得点が自動更新されます。結果記録担当も登録できます。</p><div class="dialog-actions">'+btn('試合設定','editMatch(\''+id+'\')','secondary').replace('<button ','<button type="button" ')+(m.status==='done'?btn('署名する','openMatch(\''+id+'\',\'sign\')','secondary').replace('<button ','<button type="button" '):'')+'<button class="primary" type="submit">結果を保存</button></div></form>'}
@@ -207,10 +207,11 @@ function openMatch(id,tab){const m=match(id);if(!m)return;if(currentMatch!==id){
  }else if(tab==='so'){
  body=shootoutPanel(m,rec);
  }else if(tab==='lineup'&&rec){
- body=lineupPanel(m);
+ body=lineupPanel(m)+startingListPanel(m);
  }else if(tab==='assign'&&rec){
  body=LINKED?linkedAssignmentPanel(m):assignmentPanel(m);
  }
+ if(tab==='starting'&&rec){body=startingListPanel(m)}
  if(tab==='sheet'&&rec){body=officialReportPanel(m)}
  if(tab==='sign'&&rec){body=signaturePanel(m)}
 
@@ -499,17 +500,33 @@ function signaturePanel(m){
  '<div class="signature-toolbar">'+btn('公式試合記録を確認','openMatch(\''+m.id+'\',\'sheet\')','secondary')+(next&&!reason?btn('次の未署名者：'+e(next.label),'openSignaturePad(\''+m.id+'\',\''+next.key+'\')'):'')+(complete?btn('署名済みPDFを保存／印刷','printOfficialReport(\''+m.id+'\')'):'')+'</div>'+
  '<div class="signature-rows">'+rows+'</div><p class="stat-note">デモ：署名はこのブラウザのみに保存されます。別端末との同期・本人認証はありません。バックアップにも署名が含まれます。実際の署名ではなく試用の筆跡でお試しください。</p></section>';
 }
-let activeSignaturePad=null;
+let activeSignaturePad=null,signatureLayoutCleanup=null;
+function endSignaturePad(){
+ if(signatureLayoutCleanup){signatureLayoutCleanup();signatureLayoutCleanup=null}
+ activeSignaturePad=null;
+}
+function beginSignatureLayout(){
+ const dialog=$('#modal');document.body.classList.add('signature-pad-active');dialog.classList.add('signature-pad-dialog');
+ let outer=null,header=null,frame=null,old=[];
+ const mobile=()=>matchMedia('(max-width: 1000px), (pointer: coarse)').matches;
+ try{if(LINKED&&window.parent!==window){outer=window.parent.document.getElementById('tms-dialog');if(outer){header=outer.firstElementChild;frame=outer.querySelector('iframe');old=[outer.getAttribute('style'),header.getAttribute('style'),frame.getAttribute('style')]}}}catch{}
+ function restoreOuter(){if(!outer)return;[outer,header,frame].forEach((el,i)=>old[i]===null?el.removeAttribute('style'):el.setAttribute('style',old[i]))}
+ function layout(){const on=mobile();dialog.classList.toggle('signature-fullscreen',on);if(on&&outer){outer.style.cssText='position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;overflow:hidden';header.style.display='none';frame.style.cssText='display:block;border:0;width:100%;height:100%;background:white'}else restoreOuter()}
+ layout();window.addEventListener('resize',layout);
+ const close=()=>endSignaturePad();dialog.addEventListener('close',close,{once:true});
+ signatureLayoutCleanup=()=>{window.removeEventListener('resize',layout);dialog.removeEventListener('close',close);document.body.classList.remove('signature-pad-active');dialog.classList.remove('signature-pad-dialog','signature-fullscreen');restoreOuter();};
+}
+
 function openSignaturePad(mid,key){
  if(publicMode)return;
  const m=match(mid),person=m&&signaturePeople(m).find(x=>x.key===key);
  if(!m||!person||!person.name||signatureCanStart(m)){toast('試合状態と署名者の登録を確認してください');return}
  const old=validSignatures(m)[key];
  const body='<section class="signature-workspace signature-pad-workspace"><div class="signature-pad-heading"><p class="modal-info">M'+m.no+'　'+e(team(m.a).name)+' '+m.home+' − '+m.away+' '+e(team(m.b).name)+(soAttempts(m).length?'　SO '+soScores(m).a+' − '+soScores(m).b:'')+'</p><div class="signature-signer"><div><small>'+e(person.label)+' · '+e(person.detail)+'</small><h3>'+e(person.name)+'</h3></div><span class="status '+(old?'done':'wait')+'">'+(old?'署名済み（書き直し）':'未署名')+'</span></div></div>'+
- '<p class="signature-guidance">公式試合記録を確認のうえ、指・タッチペン・マウスで署名してください。</p><div class="signature-canvas-frame"><canvas id="signature-canvas" width="800" height="280" tabindex="0" aria-label="手書き署名欄"></canvas><span class="signature-canvas-hint" id="signature-canvas-hint">ここに署名</span></div><div class="signature-pad-actions"><button class="secondary" id="signature-clear" type="button">書き直す</button><button class="secondary" id="signature-undo" type="button" disabled>1画戻す</button><div class="spacer"></div><button class="primary" id="signature-save" type="button" disabled>確認して署名を保存</button></div><div class="signature-bottom">'+btn('署名一覧へ戻る','openMatch(\''+mid+'\',\'sign\')','secondary')+btn('公式試合記録を確認','openMatch(\''+mid+'\',\'sheet\')','secondary')+'</div><p class="stat-note">試用版のため架空の署名を入力してください。保存するまでは以前の署名を変更しません。</p></section>';
- modal('手書き署名',body);
+ '<p class="signature-guidance">公式試合記録を確認のうえ署名してください。<span class="signature-rotate-hint">スマホは横向きにすると広く署名できます。</span></p><div class="signature-canvas-frame"><canvas id="signature-canvas" width="800" height="280" tabindex="0" aria-label="手書き署名欄"></canvas><span class="signature-canvas-hint" id="signature-canvas-hint">ここに署名</span></div><div class="signature-pad-actions"><button class="secondary" id="signature-clear" type="button">書き直す</button><button class="secondary" id="signature-undo" type="button" disabled>1画戻す</button><div class="spacer"></div><button class="primary" id="signature-save" type="button" disabled>確認して署名を保存</button></div><div class="signature-bottom">'+btn('署名一覧へ戻る','openMatch(\''+mid+'\',\'sign\')','secondary')+btn('公式試合記録を確認','openMatch(\''+mid+'\',\'sheet\')','secondary')+'</div><p class="stat-note">試用版のため架空の署名を入力してください。保存するまでは以前の署名を変更しません。</p></section>';
+ endSignaturePad();modal('手書き署名',body);beginSignatureLayout();
  currentMatch=mid;matchTab='sign';
- const canvas=$('#signature-canvas');const size=canvas.getBoundingClientRect();if(size.width>0)canvas.height=Math.max(1,Math.round(canvas.width*size.height/size.width));const ctx=canvas.getContext('2d');
+ const canvas=$('#signature-canvas');const ctx=canvas.getContext('2d');
  if(!ctx){toast('このブラウザでは手書き入力が利用できません');return}
  const strokes=[];let pointer=null;
  activeSignaturePad={mid,key,revision:signatureRevision(m),canvas,strokes};
@@ -519,6 +536,8 @@ function openSignaturePad(mid,key){
   const ink=strokes.some(s=>s.length>1&&s.some(p=>Math.hypot(p.x-s[0].x,p.y-s[0].y)>3));
   $('#signature-save').disabled=!ink;$('#signature-undo').disabled=!strokes.length;$('#signature-canvas-hint').hidden=strokes.length>0;
  }
+ function resizePad(){if(!canvas.isConnected)return;const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;const w=1000,h=Math.max(1,Math.round(w*r.height/r.width));if(w===canvas.width&&h===canvas.height)return;if(pointer!==null)pointer=null;const sx=w/canvas.width,sy=h/canvas.height;for(const stroke of strokes)for(const p of stroke){p.x*=sx;p.y*=sy}canvas.width=w;canvas.height=h;draw()}
+ const observer=new ResizeObserver(resizePad);observer.observe(canvas);const oldCleanup=signatureLayoutCleanup;signatureLayoutCleanup=()=>{observer.disconnect();oldCleanup?.()};resizePad();
  function point(ev){const r=canvas.getBoundingClientRect();return {x:Math.max(0,Math.min(canvas.width,(ev.clientX-r.left)*canvas.width/r.width)),y:Math.max(0,Math.min(canvas.height,(ev.clientY-r.top)*canvas.height/r.height))}}
  canvas.addEventListener('pointerdown',ev=>{if(pointer!==null||(ev.pointerType==='mouse'&&ev.button!==0))return;ev.preventDefault();pointer=ev.pointerId;canvas.setPointerCapture(pointer);strokes.push([point(ev)]);draw()});
  canvas.addEventListener('pointermove',ev=>{if(ev.pointerId!==pointer)return;ev.preventDefault();const batch=ev.getCoalescedEvents?.()||[];for(const p of batch.length?batch:[ev])strokes.at(-1).push(point(p));draw()});
