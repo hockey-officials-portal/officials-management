@@ -7,7 +7,7 @@ const StartingList=(()=>{
  const rows=(items,n)=>Array.from({length:n},(_,i)=>items[i]||{});
  function sheet({tournament,team,no,date,time,players=[],starters=[],staff=[],manager='',limit=18}){
   const n=Math.max(1,Number(limit)||18,players.length);const starts=new Set(starters),ps=[...players].sort((a,b)=>a.number-b.number);
-  const pRows=rows(ps,n).map(p=>'<tr>'+cell(input(p.id&&starts.has(p.id)?'×':'','sl-center',3))+cell(p.id?esc(p.number):input('','sl-center',2))+cell(p.id?esc(p.name):input())+cell(p.id?esc([p.captain?'C':'',p.position==='GK'?'GK':''].filter(Boolean).join('/')):input('','sl-center',8))+cell(input(p.kana||''))+cell(input(p.ageGrade||'','sl-center',24))+cell(input('','',40))+'</tr>').join('');
+  const pRows=rows(ps,n).map(p=>'<tr>'+cell(input(p.dnp===true?'DNP':p.id&&starts.has(p.id)?'×':'','sl-center',3))+cell(p.id?esc(p.number):input('','sl-center',2))+cell(p.id?esc(p.name):input())+cell(p.id?esc([p.captain?'C':'',p.position==='GK'?'GK':''].filter(Boolean).join('/')):input('','sl-center',8))+cell(input(p.kana||''))+cell(input(p.ageGrade||'','sl-center',24))+cell(input('','',40))+'</tr>').join('');
   const roles=r=>staff.filter(s=>s.role===r).map(s=>s.name),others=staff.filter(s=>!['監督','コーチ','手当てする者'].includes(s.role)).map(s=>s.name+(s.roleDetail?'（'+s.roleDetail+'）':''));
   const med=roles('手当てする者'),coaches=roles('コーチ');
   const staffLine=(a,b,c,d)=>'<tr><th>'+a+'</th><td>'+input(b)+'</td><th>'+c+'</th><td>'+input(d)+'</td></tr>';
@@ -33,6 +33,6 @@ function startingListPanel(m){
 function openStartingList(mid,tid){
  if(publicMode)return;const m=match(mid);if(!m)return;
  const ids=(tid?[tid]:[m.a,m.b]).filter(t=>[m.a,m.b].includes(t)&&hasLineup(m,t)&&(!LINKED||matchSheet(m,t)));if(!ids.length)return toast('試合名簿を登録してください');
- const html=ids.map(t=>{const sh=LINKED?matchSheet(m,t):null;return StartingList.sheet({tournament:tour().name,team:team(t).name,no:m.no,date:dateFull(m.date),time:m.time,players:matchPlayers(m,t),starters:starters(m,t),staff:sh?.staff||[],manager:sh?.manager||team(t).manager,limit:rosterLimit()})}).join('');
- modal('スターティングリスト', '<div class="lineup-workspace single-lineup"><div class="lineup-card"><p>先発欄の「×」は自動反映。年齢・学年、ふりがな、備考、ユニフォーム等は印刷用に補記できます。補記は試合データには保存されません。</p><div class="signature-toolbar"><button class="primary" onclick="StartingList.print(document.getElementById(\'starting-preview\'),\'スターティングリスト_M'+m.no+'\')">PDF保存／印刷</button>'+btn('試合詳細へ戻る','openMatch(\''+m.id+'\',\'lineup\')','secondary')+'</div></div></div><div id="starting-preview">'+html+'</div>');
+ const html=ids.map(t=>{const sh=LINKED?matchSheet(m,t):null;return StartingList.sheet({tournament:tour().name,team:team(t).name,no:m.no,date:dateFull(m.date),time:m.time,players:matchRosterPlayers(m,t),starters:starters(m,t),staff:sh?.staff||[],manager:sh?.manager||team(t).manager,limit:rosterLimit()})}).join('');
+ modal('スターティングリスト', '<div class="lineup-workspace single-lineup"><div class="lineup-card"><p>先発欄の「×」と「DNP」は自動反映。年齢・学年、ふりがな、備考、ユニフォーム等は印刷用に補記できます。補記は試合データには保存されません。</p><div class="signature-toolbar"><button class="primary" onclick="StartingList.print(document.getElementById(\'starting-preview\'),\'スターティングリスト_M'+m.no+'\')">PDF保存／印刷</button>'+btn('試合詳細へ戻る','openMatch(\''+m.id+'\',\'lineup\')','secondary')+'</div></div></div><div id="starting-preview">'+html+'</div>');
 }

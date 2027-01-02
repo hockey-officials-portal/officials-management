@@ -355,12 +355,12 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 #um360 progress{width:100%;margin:8px 0}
 
 .manual-admin-form{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:16px}.manual-list h3{overflow-wrap:anywhere}.manual-note{white-space:pre-wrap;overflow-wrap:anywhere}
-</style><style id="print-page-style"></style><script src="live/project.js?v=379"></script><script src="tms/demo-fixture.js?v=379"></script>
+</style><style id="print-page-style"></style><script src="live/project.js?v=380"></script><script src="tms/demo-fixture.js?v=380"></script>
 </head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="9" fill="#d9f57c"/><path d="M10 14h10l6-5v16h-9a7 7 0 0 1-7-7z" fill="none" stroke="#163d38" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 18h5" stroke="#163d38" stroke-width="2"/></svg><div><strong>OFFICIALS <span>PORTAL</span></strong><small>OFFICIALS MANAGEMENT</small></div></div><button id="theme" class="headbtn" aria-label="表示モード切替">◐</button></header>
 <section class="cloud-login" id="cloud-login" hidden><div class="panel"><h1>競技役員管理ポータル</h1><p>登録済みアカウントでログインしてください。</p><form id="cloud-login-form"><label>メールアドレス<input id="login-email" type="email" autocomplete="username" required></label><label>パスワード<input id="login-password" type="password" autocomplete="current-password" required></label><button id="login-submit" class="primary" type="submit">ログイン</button></form><button id="forgot-password" type="button">パスワードを忘れた方</button><form id="password-setup" hidden><label>新しいパスワード（12文字以上）<input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label><label>新しいパスワード（確認）<input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required></label><button id="password-submit" type="submit" class="primary">パスワードを登録</button></form><p id="login-error" role="alert" class="notice"></p><p class="muted">試験運用版・架空データ専用</p></div></section><main id="cloud-app" hidden>
-<div class="intro"><div><h1>競技役員管理システム・説明用デモ</h1><p>アポイント・評価・活動実績 <strong>Ver.3.79</strong></p></div><span class="pill" id="storage-status">Ver.3.79</span></div>
+<div class="intro"><div><h1>競技役員管理システム・説明用デモ</h1><p>アポイント・評価・活動実績 <strong>Ver.3.80</strong></p></div><span class="pill" id="storage-status">Ver.3.80</span></div>
 <div id="notice" class="notice">架空データによる説明・操作体験専用。本番データには一切接続しません。</div>
 <div id="startup-warning" class="notice" role="alert">読み込み中です。この表示が消えない場合は、通信環境を確認しページを再読み込みしてください。</div><noscript><div class="notice">JavaScriptを有効にして再読み込みしてください。</div></noscript><div class="panel"><div class="sectionhead"><strong id="login-role"></strong><button id="cloud-logout">ログアウト</button></div><p id="cloud-status" aria-live="polite">ログイン後に取得します</p><div class="row wrap"><button id="cloud-refresh">最新データを取得</button><button id="cloud-retry" hidden>保存を再試行</button><button id="cloud-seed" hidden>架空データを登録</button></div></div><div class="panel portalbar"><label id="mode-switch-wrap" hidden>利用モード<select id="mode-select" aria-label="利用モード"></select></label><label hidden>利用者モード（認証済）<select id="demo-role"><option value="admin">管理者</option><option value="um">UM</option><option value="chief">審判部長</option><option value="umpire">アンパイア本人</option></select></label><label id="demo-person-wrap" hidden>利用者<select id="demo-person"></select></label><label>対象大会<select id="current-tournament"></select></label></div>
 <nav class="nav mainnav" aria-label="画面切替">
@@ -387,7 +387,7 @@ table.matrix.matrix-compact{table-layout:fixed;min-width:0;white-space:normal;fo
 <section id="review" class="view" hidden><div class="panel"><div class="sectionhead"><h2>試合後の振り返り</h2><span class="muted">アンパイア別</span></div><div class="tabs two" id="review-tabs"></div><div id="review-memos"></div></div><div class="panel"><h2>項目別評価</h2><p class="muted">FIH 2024の配点を参考にしたJHA向け試案（英語を除外）。100点満点、各項目は10点刻み。未評価の項目がある場合は総合点を算出しません。</p><div id="ratings"></div><div class="scorebox"><div><span class="eyebrow">加重総合点</span><div id="score" class="score">—</div></div><div id="score-info" class="muted"></div></div><details><summary>評価尺度（試案）</summary><p>100・90：現在の級の水準を大きく上回る／80：期待以上／70・60：期待水準／50・40：期待に届かない／30以下：級の水準を下回る。昇格・降格はこの点数のみで判断しません。</p></details></div><div class="panel" id="summary-fields"></div><div class="bottom-actions"><button id="back-live" class="secondary">試合入力へ</button><button id="back-match-picker" class="secondary">試合一覧</button><button id="complete" class="primary">評価を完了</button></div></section>
 <section id="history" class="view" hidden><div class="panel"><div class="sectionhead"><h2>保存済み試合</h2><button id="new-match" class="primary">＋ 新規試合</button></div><input id="search" placeholder="大会・試合番号・氏名で検索"><div id="history-list"></div></div><div class="panel"><h2>データ管理</h2><p class="muted">ログイン権限で取得した評価データを出力できます。復元は管理者の移行手順で行います。ファイルには評価情報が含まれるため、取扱いにご注意ください。</p><div class="row wrap"><button id="export-csv" class="secondary">CSV出力</button><button id="export-json" class="secondary">JSONバックアップ</button><button id="import-json" class="secondary">JSON復元</button><input type="file" id="import-file" accept=".json,application/json" hidden></div><div class="divider"></div><h3>PigeonCloud連携</h3><p class="muted">実送信は未接続です。登録用データの構成を確認できます。</p><button id="preview-api" class="secondary">送信データ確認（JSON）</button><pre id="api-preview" hidden></pre></div></section>
 <div class="panel print-only" id="print-report"></div>
-<div class="footer">競技役員管理ポータル / 試作版・非公式 / v3.79</div>
+<div class="footer">競技役員管理ポータル / 試作版・非公式 / v3.80</div>
 </main><div id="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
@@ -3166,10 +3166,11 @@ const RosterCore=(()=>{
    s.some(x=>!safeId(x.id)||!x.name||x.name.length>100||!staffRoles.includes(x.role)||x.roleDetail.length>100))throw Error('選手・スタッフの氏名、背番号、区分、重複を確認してください');
   return r
  }
- function build(ro,ids,starts,staffIds,limit){
+ function build(ro,ids,starts,staffIds,limit,dnp=[]){
   const r=validate(ro);
   if(!Array.isArray(ids)||!Array.isArray(starts)||!Array.isArray(staffIds)||ids.length<1||ids.length>limit||starts.length<1||starts.length>11||!uniq(ids)||!uniq(starts)||!uniq(staffIds)||ids.some(id=>!r.players.some(p=>p.id===id))||starts.some(id=>!ids.includes(id))||staffIds.some(id=>!r.staff.some(s=>s.id===id)))throw Error('出場選手の上限、先発1～11名、参加スタッフを確認してください');
-  const players=r.players.filter(p=>ids.includes(p.id)).sort((a,b)=>a.number-b.number), selectedStaff=r.staff.filter(s=>staffIds.includes(s.id)), managers=selectedStaff.filter(s=>s.role==='監督');
+  if(!Array.isArray(dnp)||!uniq(dnp)||dnp.some(id=>!ids.includes(id)||starts.includes(id)))throw Error("DNPは登録選手のうち先発以外を選択してください");
+  const players=r.players.filter(p=>ids.includes(p.id)).map(p=>dnp.includes(p.id)?{...p,dnp:true}:p).sort((a,b)=>a.number-b.number), selectedStaff=r.staff.filter(s=>staffIds.includes(s.id)), managers=selectedStaff.filter(s=>s.role==='監督');
   if(managers.length>1)throw Error('参加する監督は1名まで選択してください');
   return {players,staff:selectedStaff,manager:managers[0]?.name||(r.staff.length?'':r.manager)}
  }
@@ -3221,13 +3222,13 @@ function validateDemoGame(g,b,old,d){
   const sh=b.sheets?.[tm],past=old?.sheets?.[tm],line=b.lineups?.[tm];
   if(RosterCore.started(old)&&(JSON.stringify(sh)!==JSON.stringify(past)||JSON.stringify(line)!==JSON.stringify(old?.lineups?.[tm])))throw Error('試合開始後は選手・スタッフを変更できません');
   if(sh&&(!past||JSON.stringify(sh)!==JSON.stringify(past)||JSON.stringify(line)!==JSON.stringify(old?.lineups?.[tm]))){
-   const built=RosterCore.build(d.rosters[tm]?.body,sh.players.map(p=>p.id),line,sh.staff.map(p=>p.id),d.playerLimit);
+   const built=RosterCore.build(d.rosters[tm]?.body,sh.players.map(p=>p.id),line,sh.staff.map(p=>p.id),d.playerLimit,sh.players.filter(p=>p.dnp===true).map(p=>p.id));
    if(JSON.stringify(built)!==JSON.stringify(sh))throw Error('大会名簿の最新版から選択してください')
   }
   if(RosterCore.started(b)&&!sh)throw Error('両チームの試合名簿・先発を登録してください')
  }
- for(const ev of b.events||[])if(!b.sheets?.[ev.team]?.players.some(p=>p.id===ev.player))throw Error('試合出場選手ではありません');
- for(const x of b.shootout?.attempts||[]){let other=x.team===g.teamA?g.teamB:g.teamA;if(!b.sheets?.[x.team]?.players.some(p=>p.id===x.attacker)||!b.sheets?.[other]?.players.some(p=>p.id===x.defender))throw Error('SOの出場選手を確認してください')}
+ for(const ev of b.events||[])if(!b.sheets?.[ev.team]?.players.some(p=>p.id===ev.player&&p.dnp!==true))throw Error('試合出場選手ではありません');
+ for(const x of b.shootout?.attempts||[]){let other=x.team===g.teamA?g.teamB:g.teamA;if(!b.sheets?.[x.team]?.players.some(p=>p.id===x.attacker&&p.dnp!==true)||!b.sheets?.[other]?.players.some(p=>p.id===x.defender&&p.dnp!==true))throw Error('SOの出場選手を確認してください')}
 }
 
 window.TMSBridge={
@@ -3255,13 +3256,13 @@ window.TMSBridge={
   else await rpc('hockey_tms_save_rosters',{tournament_id:activeTid,expected_limit:s.playerLimit,roster_changes:changes,source_type:source});
  },
  demoTeamLoad(tid){if(!DEMO||mode!=='admin'||!activeTid||!participants(tour(activeTid)).includes(tid))throw Error('デモチームがありません');return demoTeamData(activeTid,tid)},
- demoTeamSave(tid,gid,version,rosterVersion,ids,selected,staffIds){if(!DEMO||mode!=='admin'||!activeTid)throw Error('デモ専用です');const d=demoData(activeTid),info=demoTeamData(activeTid,tid),g=info.games.find(x=>x.id===gid);if(!g||g.locked||g.version!==version||info.version!==rosterVersion)throw Error('試合・名簿が更新済み、または記録開始済みです');const sh=RosterCore.build(info.roster,ids,selected,staffIds,d.playerLimit);const old=d.games[gid]?.body||{status:'wait',home:0,away:0,events:[],lineups:{},sheets:{},shootout:{firstTeam:'',attempts:[]},note:'',published:false};const body={...old,lineups:{...old.lineups,[tid]:selected},sheets:{...old.sheets,[tid]:sh}};delete body.signatures;d.games[gid]={version:g.version+1,body};persistDemo(activeTid,d);return demoTeamData(activeTid,tid)}
+ demoTeamSave(tid,gid,version,rosterVersion,ids,selected,staffIds,dnp=[]){if(!DEMO||mode!=='admin'||!activeTid)throw Error('デモ専用です');const d=demoData(activeTid),info=demoTeamData(activeTid,tid),g=info.games.find(x=>x.id===gid);if(!g||g.locked||g.version!==version||info.version!==rosterVersion)throw Error('試合・名簿が更新済み、または記録開始済みです');const sh=RosterCore.build(info.roster,ids,selected,staffIds,d.playerLimit,dnp);const old=d.games[gid]?.body||{status:'wait',home:0,away:0,events:[],lineups:{},sheets:{},shootout:{firstTeam:'',attempts:[]},note:'',published:false};const body={...old,lineups:{...old.lineups,[tid]:selected},sheets:{...old.sheets,[tid]:sh}};delete body.signatures;d.games[gid]={version:g.version+1,body};persistDemo(activeTid,d);return demoTeamData(activeTid,tid)}
 
 };
 let dialog=null;
 function open(){if(!currentTid||!tour(currentTid))return toast('対象大会を選択してください');if(!['admin','um','official'].includes(mode))return toast('利用権限がありません');activeTid=currentTid;
  if(!dialog){dialog=document.createElement('dialog');dialog.id='tms-dialog';dialog.style.cssText='padding:0;border:0;border-radius:10px;width:min(1500px,98vw);height:96vh;max-width:98vw;max-height:96vh;overflow:hidden';dialog.innerHTML='<div style="display:flex;align-items:center;gap:12px;padding:8px 12px;background:#193955;color:white"><strong>大会運営・試合記録（TMS）</strong><span style="flex:1"></span><button id="tms-close" type="button">競技役員管理へ戻る</button></div><iframe title="TMS連携画面" style="border:0;width:100%;height:calc(100% - 52px);background:white"></iframe>';document.body.append(dialog);document.getElementById('tms-close').onclick=close;dialog.addEventListener('cancel',ev=>{ev.preventDefault();close()});}
- dialog.querySelector('iframe').src='tms/index.html?linked=1&v=379';dialog.showModal();
+ dialog.querySelector('iframe').src='tms/index.html?linked=1&v=380';dialog.showModal();
 }
 function close(){if(dialog.querySelector('iframe').contentWindow?.tmsHasUnsaved?.()&&!confirm('未保存の記録があります。保存せずに閉じますか？'))return;dialog.close();dialog.querySelector('iframe').src='about:blank';base=null;activeTid=''}
 const nav=document.querySelector('[data-view="appointments"]');if(nav){const b=document.createElement('button');b.type='button';b.id='open-tms-link';b.textContent='大会運営・試合記録（TMS）';b.onclick=open;nav.after(b);const a=document.createElement('button');a.type='button';a.textContent='一般公開・ライブスコア';a.onclick=()=>window.open('live/index.html'+(DEMO?'?demo=1':''),'_blank','noopener');b.after(a);}

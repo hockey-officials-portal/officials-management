@@ -5,7 +5,7 @@
  const safePosition=v=>['GK','FB','DF','MF','FW','FP'].includes(v)?v:'';
  function project(t){
    const matches=arr(t.matches).map(m=>{
-     const p=tid=>arr(m.sheets?.[tid]?.players).map(x=>({number:num(x.number),position:safePosition(x.position),starter:arr(m.lineups?.[tid]).includes(x.id)}));
+     const p=tid=>arr(m.sheets?.[tid]?.players).filter(x=>x.dnp!==true).map(x=>({number:num(x.number),position:safePosition(x.position),starter:arr(m.lineups?.[tid]).includes(x.id)}));
      return {id:m.id,no:m.no,date:m.date,time:m.time,venue:m.pitch,group:m.group||'全体',a:m.a,b:m.b,status:m.status,home:num(m.home),away:num(m.away),confirmed:m.status==='done'&&m.published===true,
        playersA:m.status==='wait'?[]:p(m.a),playersB:m.status==='wait'?[]:p(m.b),events:m.status==='wait'?[]:arr(m.events).filter(x=>['FG','PC','PS','GC','YC','RC','SUB'].includes(x.type)).map(x=>({minute:num(x.minute),quarter:x.quarter,team:x.team,type:x.type,number:arr(m.sheets?.[x.team]?.players).find(y=>y.id===x.player)?.number??null})),so:arr(m.shootout?.attempts).map(x=>({team:x.team,result:x.result==='goal'?'goal':'miss'}))};
    });

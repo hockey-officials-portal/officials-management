@@ -13,10 +13,11 @@ const RosterCore=(()=>{
    s.some(x=>!safeId(x.id)||!x.name||x.name.length>100||!staffRoles.includes(x.role)||x.roleDetail.length>100))throw Error('選手・スタッフの氏名、背番号、区分、重複を確認してください');
   return r
  }
- function build(ro,ids,starts,staffIds,limit){
+ function build(ro,ids,starts,staffIds,limit,dnp=[]){
   const r=validate(ro);
   if(!Array.isArray(ids)||!Array.isArray(starts)||!Array.isArray(staffIds)||ids.length<1||ids.length>limit||starts.length<1||starts.length>11||!uniq(ids)||!uniq(starts)||!uniq(staffIds)||ids.some(id=>!r.players.some(p=>p.id===id))||starts.some(id=>!ids.includes(id))||staffIds.some(id=>!r.staff.some(s=>s.id===id)))throw Error('出場選手の上限、先発1～11名、参加スタッフを確認してください');
-  const players=r.players.filter(p=>ids.includes(p.id)).sort((a,b)=>a.number-b.number), selectedStaff=r.staff.filter(s=>staffIds.includes(s.id)), managers=selectedStaff.filter(s=>s.role==='監督');
+  if(!Array.isArray(dnp)||!uniq(dnp)||dnp.some(id=>!ids.includes(id)||starts.includes(id)))throw Error("DNPは登録選手のうち先発以外を選択してください");
+  const players=r.players.filter(p=>ids.includes(p.id)).map(p=>dnp.includes(p.id)?{...p,dnp:true}:p).sort((a,b)=>a.number-b.number), selectedStaff=r.staff.filter(s=>staffIds.includes(s.id)), managers=selectedStaff.filter(s=>s.role==='監督');
   if(managers.length>1)throw Error('参加する監督は1名まで選択してください');
   return {players,staff:selectedStaff,manager:managers[0]?.name||(r.staff.length?'':r.manager)}
  }

@@ -36,13 +36,13 @@ function validateDemoGame(g,b,old,d){
   const sh=b.sheets?.[tm],past=old?.sheets?.[tm],line=b.lineups?.[tm];
   if(RosterCore.started(old)&&(JSON.stringify(sh)!==JSON.stringify(past)||JSON.stringify(line)!==JSON.stringify(old?.lineups?.[tm])))throw Error('試合開始後は選手・スタッフを変更できません');
   if(sh&&(!past||JSON.stringify(sh)!==JSON.stringify(past)||JSON.stringify(line)!==JSON.stringify(old?.lineups?.[tm]))){
-   const built=RosterCore.build(d.rosters[tm]?.body,sh.players.map(p=>p.id),line,sh.staff.map(p=>p.id),d.playerLimit);
+   const built=RosterCore.build(d.rosters[tm]?.body,sh.players.map(p=>p.id),line,sh.staff.map(p=>p.id),d.playerLimit,sh.players.filter(p=>p.dnp===true).map(p=>p.id));
    if(JSON.stringify(built)!==JSON.stringify(sh))throw Error('大会名簿の最新版から選択してください')
   }
   if(RosterCore.started(b)&&!sh)throw Error('両チームの試合名簿・先発を登録してください')
  }
- for(const ev of b.events||[])if(!b.sheets?.[ev.team]?.players.some(p=>p.id===ev.player))throw Error('試合出場選手ではありません');
- for(const x of b.shootout?.attempts||[]){let other=x.team===g.teamA?g.teamB:g.teamA;if(!b.sheets?.[x.team]?.players.some(p=>p.id===x.attacker)||!b.sheets?.[other]?.players.some(p=>p.id===x.defender))throw Error('SOの出場選手を確認してください')}
+ for(const ev of b.events||[])if(!b.sheets?.[ev.team]?.players.some(p=>p.id===ev.player&&p.dnp!==true))throw Error('試合出場選手ではありません');
+ for(const x of b.shootout?.attempts||[]){let other=x.team===g.teamA?g.teamB:g.teamA;if(!b.sheets?.[x.team]?.players.some(p=>p.id===x.attacker&&p.dnp!==true)||!b.sheets?.[other]?.players.some(p=>p.id===x.defender&&p.dnp!==true))throw Error('SOの出場選手を確認してください')}
 }
 
 window.TMSBridge={
@@ -70,7 +70,7 @@ window.TMSBridge={
   else await rpc('hockey_tms_save_rosters',{tournament_id:activeTid,expected_limit:s.playerLimit,roster_changes:changes,source_type:source});
  },
  demoTeamLoad(tid){if(!DEMO||mode!=='admin'||!activeTid||!participants(tour(activeTid)).includes(tid))throw Error('デモチームがありません');return demoTeamData(activeTid,tid)},
- demoTeamSave(tid,gid,version,rosterVersion,ids,selected,staffIds){if(!DEMO||mode!=='admin'||!activeTid)throw Error('デモ専用です');const d=demoData(activeTid),info=demoTeamData(activeTid,tid),g=info.games.find(x=>x.id===gid);if(!g||g.locked||g.version!==version||info.version!==rosterVersion)throw Error('試合・名簿が更新済み、または記録開始済みです');const sh=RosterCore.build(info.roster,ids,selected,staffIds,d.playerLimit);const old=d.games[gid]?.body||{status:'wait',home:0,away:0,events:[],lineups:{},sheets:{},shootout:{firstTeam:'',attempts:[]},note:'',published:false};const body={...old,lineups:{...old.lineups,[tid]:selected},sheets:{...old.sheets,[tid]:sh}};delete body.signatures;d.games[gid]={version:g.version+1,body};persistDemo(activeTid,d);return demoTeamData(activeTid,tid)}
+ demoTeamSave(tid,gid,version,rosterVersion,ids,selected,staffIds,dnp=[]){if(!DEMO||mode!=='admin'||!activeTid)throw Error('デモ専用です');const d=demoData(activeTid),info=demoTeamData(activeTid,tid),g=info.games.find(x=>x.id===gid);if(!g||g.locked||g.version!==version||info.version!==rosterVersion)throw Error('試合・名簿が更新済み、または記録開始済みです');const sh=RosterCore.build(info.roster,ids,selected,staffIds,d.playerLimit,dnp);const old=d.games[gid]?.body||{status:'wait',home:0,away:0,events:[],lineups:{},sheets:{},shootout:{firstTeam:'',attempts:[]},note:'',published:false};const body={...old,lineups:{...old.lineups,[tid]:selected},sheets:{...old.sheets,[tid]:sh}};delete body.signatures;d.games[gid]={version:g.version+1,body};persistDemo(activeTid,d);return demoTeamData(activeTid,tid)}
 
 };
 let dialog=null;
